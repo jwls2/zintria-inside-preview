@@ -228,32 +228,6 @@ nav{display:grid;gap:3px}
 .hidden{display:none!important}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
-/* Signature executive overview (My Day hero) — champagne form. */
-.day-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,.65fr);gap:26px;align-items:center;min-height:260px;padding:30px 32px 50px;margin-bottom:17px;overflow:hidden;border:1px solid #77766f;border-radius:22px;background:radial-gradient(ellipse at 12% 0%,#efd9a511,transparent 43%),radial-gradient(ellipse at 88% 90%,#ffffff08,transparent 36%),linear-gradient(120deg,#111317 0%,#090a0d 58%,#111215 100%);box-shadow:0 24px 70px #0008,inset 0 1px #ffffff10}
-.day-hero:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#fff5d50a 42.2%,transparent 42.5%)}
-.day-hero-main,.day-hero-side{position:relative;z-index:1}
-.day-hero-kicker{display:flex;align-items:center;gap:9px;color:#f2dfb2;font-size:9px;font-weight:750;letter-spacing:.18em}
-.day-hero-kicker i{width:7px;height:7px;border-radius:50%;background:#fff2d0;box-shadow:0 0 13px #f3dfb299}
-.day-hero-kicker span{color:#c4c7cc;font-weight:500;letter-spacing:.04em}
-.day-hero h1{margin:17px 0 10px;font:750 clamp(29px,3.7vw,45px)/1.08 Manrope,sans-serif;letter-spacing:-.055em;color:#fff}
-.day-hero h1 em{font-style:normal;background:linear-gradient(100deg,#fffdf4 0%,#f2dfb2 48%,#fff8e7 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.day-hero-main>p{max-width:560px;margin:0;color:#c4c7cc;font-size:12px;line-height:1.75}
-.day-hero-actions{display:flex;align-items:center;gap:9px;margin-top:21px;flex-wrap:wrap}
-.day-hero-actions .btn-quiet{border:1px solid #41454b;border-radius:9px;padding:10px 13px;color:#e7e8e9}
-.day-hero-actions .btn-quiet:hover{background:#1a1c20;border-color:#d9c18e}
-.day-hero-side{display:flex;align-items:center;justify-content:center;gap:17px;min-width:0;padding:16px 0 12px 20px;border-left:1px solid #ffffff20}
-.day-hero-emblem{position:relative;flex:none;width:104px;height:104px;display:grid;place-items:center}
-.day-hero-ring{position:absolute;inset:5px;border:1px solid #f1dfb277;border-radius:50%;transform:rotate(-24deg) scaleY(.72)}
-.day-hero-ring.ring-two{inset:15px;border-color:#fff9e6aa;transform:rotate(48deg) scaleY(.72)}
-.day-hero-core{width:48px;height:48px;display:grid;place-items:center;border:1px solid #fff6da;border-radius:15px;background:linear-gradient(120deg,#fffdf4 0%,#f1dfb2 35%,#fff9e8 58%,#ddc184 100%);color:#111214;font-size:27px;box-shadow:0 0 38px #eed9a22b,inset 0 1px 3px #fff}
-.day-hero-side-copy{min-width:0}
-.day-hero-side-copy small{display:block;color:#f2dfb2;font-size:8px;font-weight:750;letter-spacing:.17em;margin-bottom:8px}
-.day-hero-side-copy b{display:block;color:#fff;font:700 19px/1.2 Manrope;letter-spacing:-.04em}
-.day-hero-side-copy p{max-width:190px;margin:8px 0 0;color:#c4c7cc;font-size:9px;line-height:1.65}
-.day-hero-foot{position:absolute;left:32px;right:32px;bottom:16px;display:flex;justify-content:space-between;gap:12px;padding-top:11px;border-top:1px solid #ffffff20;color:#c3c6cb;font-size:7px;font-weight:700;letter-spacing:.16em}
-@media(max-width:900px){.day-hero{grid-template-columns:1fr;gap:14px;padding:25px 24px 48px}.day-hero-side{justify-content:flex-start;border-left:0;border-top:1px solid #ffffff12;padding:15px 0 0}.day-hero-emblem{width:76px;height:76px}.day-hero-core{width:38px;height:38px;border-radius:12px;font-size:21px}.day-hero-foot{left:24px;right:24px}}
-@media(max-width:560px){.day-hero{min-height:0;padding:22px 19px 47px;border-radius:17px}.day-hero h1{font-size:31px}.day-hero-main>p{font-size:11px}.day-hero-side{gap:12px}.day-hero-side-copy b{font-size:16px}.day-hero-foot{left:19px;right:19px;font-size:6px;letter-spacing:.1em}}
-
 /* Visual summaries: data-driven doughnut and bar charts. */
 .visual-insights-section{display:grid;gap:12px}
 .visual-insights-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
@@ -613,11 +587,6 @@ nav{display:grid;gap:3px}
 .gia-quick-panel{z-index:95}
 
 /* alignment fixes for ported renderer class names */
-.day-hero-copy{position:relative;z-index:1}
-.day-hero-copy>p{max-width:560px;margin:0;color:#c4c7cc;font-size:12px;line-height:1.75}
-.day-hero-side>div:last-child small{display:block;color:#f2dfb2;font-size:8px;font-weight:750;letter-spacing:.17em;margin-bottom:8px}
-.day-hero-side>div:last-child b{display:block;color:#fff;font:700 19px/1.2 Manrope;letter-spacing:-.04em}
-.day-hero-side>div:last-child p{max-width:190px;margin:8px 0 0;color:#c4c7cc;font-size:9px;line-height:1.65}
 .tackle-main{flex:1;min-width:0}
 .tackle-main b{font-size:11px;font-weight:600;display:block}
 .tackle-main small{font-size:9px;color:#8f968d;display:block;margin-top:5px;line-height:1.5}
@@ -917,8 +886,6 @@ function renderDay() {
   const unpaidCount = state.invoices.filter(i => !['Paid', 'Void', 'Draft'].includes(i.status)).length;
   const todayEvents = state.events.filter(e => e.date === TODAY).sort((a, b) => a.time.localeCompare(b.time));
   const tackleAdvice = { 'Gia recommendation': 'Prepared from the latest business activity.', 'Finance admin': 'Follow up the unpaid amount and keep the client informed.', 'Babies room': 'Check the medication record is signed off on time.', 'Meeting follow-up': 'Review the linked meeting notes before starting.' };
-  const heroDate = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
-  const hero = `<section class="day-hero"><div class="day-hero-copy"><div class="day-hero-kicker">YOUR EXECUTIVE OVERVIEW · ${heroDate}</div><h1>Your business,<br><em>in one clear picture.</em></h1><p>People, priorities, money and decisions — brought together so you spend less time chasing and more time leading.</p><div class="day-hero-actions"><button class="btn-primary" data-action="go-gia">Talk to Gia <span aria-hidden="true">↗</span></button><button class="btn btn-quiet" data-action="go-calendar">Open diary <span aria-hidden="true">→</span></button></div></div><aside class="day-hero-side"><div class="day-hero-emblem" aria-hidden="true"><span class="day-hero-ring ring-one"></span><span class="day-hero-ring ring-two"></span><span class="day-hero-core">✧</span></div><div><small>THE ZINTRIA DIFFERENCE</small><b>Less chasing.<br>More control.</b><p>One calm place to see what matters and decide what happens next.</p></div></aside><div class="day-hero-foot"><span>ONE OPERATING PICTURE</span><span>PREPARE · PRIORITISE · APPROVE</span></div></section>`;
   const stats = `<section class="stat-grid grid-4 section-spacer">${[['☷', 'Open tasks', openTasks.length, `${openTasks.filter(t => t.priority === 'High').length} marked high priority`], ['☑', 'Awaiting your approval', pending.length, 'Nothing is sent or committed'], ['£', 'Outstanding invoices', fmtMoney(outstanding), `${unpaidCount} unpaid invoice${unpaidCount === 1 ? '' : 's'}`], ['▦', "Today's meetings", todayEvents.length, `First one ${todayEvents[0]?.time || 'not scheduled'}`]].map(([icon, label, value, foot]) => `<article class="stat-card"><div class="stat-top"><span class="stat-icon">${icon}</span><span class="stat-label">${label}</span></div><div class="stat-value">${value}</div><div class="stat-foot">${foot}</div></article>`).join('')}</section>`;
   const visuals = visualInsightsSection('Your business at a glance', renderTaskVisuals(openTasks.length, state.tasks.filter(t => t.done).length) + renderInvoiceVisual() + renderBarChart('Attention queue', [{ label: 'Open tasks', value: openTasks.length }, { label: 'Pending approvals', value: pending.length }, { label: 'Overdue invoices', value: state.invoices.filter(i => i.status === 'Overdue').length }]));
   const tackle = `<section class="card"><div class="card-header"><div><div class="card-title">Tackle first</div><div class="card-subtitle">Gia has ordered the most important open work for today.</div></div></div><div class="card-body">${openTasks.slice().sort((a, b) => (b.priority === 'High') - (a.priority === 'High')).slice(0, 3).map((task, i) => `<div class="tackle-item"><span class="tackle-number">${i + 1}</span><div class="tackle-main"><b>${esc(task.title)}</b><small>${esc(tackleAdvice[task.source] || 'A clear next step is ready for review.')} · ${esc(task.due)}</small></div><span class="priority-tag ${task.priority === 'High' ? '' : 'medium'}">${esc(task.priority)}</span></div>`).join('') || '<div class="empty"><h3>Clear runway</h3><p>There are no open tasks in the demo workspace.</p></div>'}</div></section>`;
@@ -928,7 +895,7 @@ function renderDay() {
   const activeRecords = state.records.filter(r => ['Active', 'In progress'].includes(r.status)).length;
   const overdueCount = state.invoices.filter(i => i.status === 'Overdue').length;
   const pulse = `<section class="card"><div class="card-header"><div><div class="card-title">Business pulse</div><div class="card-subtitle">A short health check across the workspace.</div></div></div><div class="card-body"><div class="pulse-list"><div class="pulse-row"><div><b>Outstanding client work</b><small>${activeRecords} active workspace records</small></div><span>In view</span></div><div class="pulse-row"><div><b>Overdue invoices</b><small>${overdueCount} need attention</small></div><span>${overdueCount ? 'Review' : 'None'}</span></div><div class="pulse-row"><div><b>Connected services</b><small>Demo environment</small></div><span class="status draft">Not connected</span></div></div></div></section>`;
-  return hero + stats + visuals + `<div class="content-grid section-spacer"><div class="stack">${tackle}${diary}</div><div class="stack">${giaNote}${queue}${pulse}</div></div>`;
+  return stats + visuals + `<div class="content-grid section-spacer"><div class="stack">${tackle}${diary}</div><div class="stack">${giaNote}${queue}${pulse}</div></div>`;
 }
 
 /* ---------- Gia (comparison renderGia, app.js L663 + domain.js replies) ---------- */
