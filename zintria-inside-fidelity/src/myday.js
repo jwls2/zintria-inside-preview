@@ -1100,6 +1100,18 @@ function buildRoi(ctx) {
     how.appendChild(el("p", "md-roi-explainer", me.rate_basis === "own"
       ? "Each thing Zintria does for you has an agreed time estimate — the human time that task would have taken. Money is valued at your pay rate from your staff record, and is only shown to the owner and CEO."
       : "Each thing Zintria does for you has an agreed time estimate — the human time that task would have taken. With no pay rate on your staff record, money is valued at £16.41 an hour — an Office Manager benchmark (£32,000 a year, 37.5-hour week; Manchester average £31,627, Indeed). It is only shown to the owner and CEO."));
+    // Scope, stated on the card (skeptic fix, 24 Dec 2026): these
+    // figures are the WHOLE OFFICE's handled work, not one person's
+    // list — the sentence that makes a month here read as scope, not
+    // inflation, next to the landing page's one-person worked example.
+    how.appendChild(el("p", "md-roi-explainer",
+      "These figures cover the whole office's handled work — everything the office handed to Gia — not one person's list."));
+    // "Saved" means the same here as on the landing page (skeptic
+    // fix, 24 Dec 2026): by-hand time minus the time you still spend
+    // checking and approving what Gia prepared. The per-task figures
+    // in the workings above are those saved figures.
+    how.appendChild(el("p", "md-roi-explainer",
+      "The minutes shown are time saved: the time each task would have taken by hand, minus the time you still spend reading, checking and approving what Gia prepared. Drafting a reply or letter takes 15 minutes by hand and 45 seconds to check, so 14.25 minutes count as saved. A short routine message counts 5 minutes by hand and 30 seconds to check, so 4.5 minutes saved; every other task likewise has a small check allowance (30 seconds for routine items, 1–2 minutes for longer ones) taken off before counting."));
     const tbl = el("table", "md-roi-rules");
     const hr = el("tr");
     for (const h of ["What", "Minutes each", "Status"]) hr.appendChild(el("th", "", h));

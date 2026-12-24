@@ -791,51 +791,258 @@ const CN = {
 };
 
 // ------------------------------------------------------------ Return on time:
-// the handled-items log (roiEvents, 24 Dec 2026, Julie's rebuild spec).
-// A believable month of Gia-handled items per demo dataset, dated across
-// the current month up to TODAY, WORKING days only (Mon–Fri), timestamps
-// inside working hours. Generation is DETERMINISTIC: every count derives
-// from a small FNV-1a hash of (dataset code + ISO date), never
-// Math.random, so an independent tester recomputing from these records
-// gets identical totals. Volumes per working day: gia.ask ×3–6,
-// record.created ×2–4, record.changed ×1–3, message_draft ×1–2,
-// leave ×0–1, absence ×0–1, plus governance.prepared ×0–1 per week
-// (decided once per week, placed on its Monday) and an occasional hire
-// step / gdpr export across the month. These records are the twin's
-// roiEvents source ONLY — the drafts/activity/leave-approval items the
-// twin also counts are separate underlying items, never duplicated here.
+// the handled-items log (roiEvents, 24 Dec 2026, Julie's rebuild spec;
+// demo VOLUME rebuilt later on 24 Dec on Julie's ruling that the first
+// log described a quiet business — about a dozen items and under an
+// hour saved a day — when Gia does the work in seconds and a real
+// office day hands her far more than that).
+// CREDIBILITY FIX (24 Dec 2026, skeptic FAIL round): the first volume
+// build stamped every day out of the same template in plan order, so
+// item type determined time of day, cover was "arranged" at closing
+// for an absence logged after it, no day was ever quiet, and two
+// frequencies (fee invoices, cover) contradicted the businesses' own
+// records. This replacement fixes the SHAPE of the log, in place:
+//  (a) PLACEMENT IS INTERLEAVED — the day's unpinned items are
+//      shuffled deterministically (same FNV-1a hash family) before
+//      being spaced across the window, so any type can land anywhere
+//      in the day: questions in the afternoon, messages in the
+//      morning, and so on. No type has a fixed position.
+//  (b) JOBS SIT AT THE TIME THE JOB HAPPENS — an absence is logged in
+//      the morning (this dataset's own absences are phoned in ~07:45)
+//      and its cover is arranged the same morning, shortly after it;
+//      cover NEVER appears on a day with no logged absence. lh
+//      registers sit at the start of the day (morning sign-in); rt's
+//      two logs sit at opening and at closing; cn's sign-in register
+//      is morning and its site diary is at closing. Governance packs
+//      are shuffled into the day like everything else and are never
+//      forced to be the closing item.
+//  (c) QUIET DAYS EXIST — a per-day hash weight makes ~a quarter of
+//      days genuinely quiet (variable counts roughly halved), most
+//      days normal and some busy, with a pre-Christmas taper
+//      (22–23 Dec lighter) and an early close on Christmas Eve.
+//      There is no guaranteed floor: the fixed daily registers are
+//      the only items a quiet day is sure of.
+//  (d) FREQUENCIES FOLLOW EACH BUSINESS'S OWN RECORDS — lh fee
+//      invoices run on a monthly cycle for the 3 families on roll
+//      (Quinn, Brooks, Lang) plus Isla Brooks's December starter;
+//      cn invoices/valuations are stage/milestone raises for its 2
+//      live jobs (Riverside mews, Oak Street); absences run at the
+//      landing page's own convention of ~4 a month and cover follows
+//      an absence (~3 in 4 staff absences need phoning around);
+//      recurring question/message/record volumes are scaled to the
+//      people and entities actually in each dataset (rt keeps higher
+//      guest/supplier volume because a restaurant's flow is not
+//      limited to its named contacts).
+//  (e) MESSAGES ARE SPLIT — letter-class drafts keep the evidenced
+//      drafting rate; short routine messages (confirmations,
+//      reminders, two-line replies) are a separate action with their
+//      own conservative rate (see the twin's RULES).
+// The twin counts SAVED minutes — by-hand minutes minus the time the
+// user still spends checking/approving Gia's work, on the landing
+// page's own definition (see the /return-on-time twin below).
+// Dated across the current month up to TODAY, WORKING days only
+// (Mon–Fri, Christmas Day & Boxing Day excluded). Generation is
+// DETERMINISTIC: every count, weight, shuffle and time derives from
+// a small FNV-1a hash of (dataset code + ISO date + item kind), never
+// Math.random, so an independent tester recomputing from these
+// records gets identical totals. These records are the twin's
+// roiEvents source ONLY — the drafts/activity/leave-approval items
+// the twin also counts are separate underlying items, never
+// duplicated here. There is no volume multiplier and no second
+// counting path: the totals are whatever these records add up to.
 function roiHash(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
+// The trades' real working days, minutes from midnight. lh: the
+// nursery opens to parents at 07:30 (staff sign in from 07:28 in this
+// dataset) and the last children leave by 18:00. rt: deliveries and
+// prep from 08:30, evening service ends 22:00. cn: site day 07:30 to
+// 17:30, office admin inside the same hours.
+const ROI_DAY_WINDOWS = { lh: [7 * 60 + 30, 18 * 60], rt: [8 * 60 + 30, 22 * 60], cn: [7 * 60 + 30, 17 * 60 + 30] };
+// One day per trade, as [action, count] pairs BEFORE the per-day
+// weight is applied. `n(lo, hi)` is a deterministic count in range;
+// `some(pct)` a deterministic yes/no. The counts are the design; the
+// SAVED minutes each action is worth live in the twin's RULES
+// (by-hand minutes net of the check/approve time — see the
+// /return-on-time twin below). Frequencies are tied to each dataset's
+// own entities, as the header comment states. In every plan the
+// absence is decided FIRST and cover is gated on it: cover can only
+// exist on a day an absence is logged, and the placer below puts the
+// cover shortly after that morning absence.
+const ROI_DAY_PLANS = {
+  lh: (n, some, dow) => { // Little Horizons — nursery: 3 families (Quinn, Brooks, Lang), 4 children, 3 staff + owner, 1 supplier
+    const abs = some("abs", 22) ? 1 : 0; // ~4 absences a month — the landing page's own convention
+    return [
+      ["gia.ask", n("ask", 3, 4)],                    // questions from 3 families, 3 staff and 1 supplier — the people actually in the dataset
+      ["message_draft.created", some("msgL", 35) ? 1 : 0], // a letter-class draft (settling-in reply, fee letter) on about a third of days
+      ["message_short.created", n("msgS", 2, 3)],     // short routine messages: confirmations, reminders, two-line replies
+      ["record.created", n("new", 2, 3)],             // child, incident, observation and contact records filed — 4 children on roll
+      ["record.changed", n("chg", 2, 3)],             // records updated: sessions, contacts, funding, notes
+      ["register.updated", 3],                        // the three rooms' registers — Babies, Toddlers, Pre-school, every day (fixed: a trade fact)
+      ["invoice.raised", some("inv", 28) ? 1 : 0],    // monthly fee cycle: 3 families' December fees + Isla's starter + a session change ≈ 4–5 in the month, NOT a daily billing run
+      ["invoice.chased", some("chase", 15) ? 1 : 0],  // the dataset shows ONE overdue fee (Helen Ellis, LY-P-1041): a chase every few days at most
+      ["meeting.arranged", some("mtg", 30) ? 1 : 0],  // settling-in visits, parent meetings, training — the dataset's own diary runs at this pace
+      ["meeting.writeup", some("wup", 20) ? 1 : 0],
+      ["document.found", some("doc", 60) ? 1 : 0],    // a policy, child record or fee statement found and shared
+      ["receipt.entered", some("rcpt", 70) ? 1 : 0],  // shop and supplier receipts (milk, craft, consumables) — one supplier in the dataset
+      ["absence.logged", abs],
+      ["cover.arranged", abs && some("cover", 75) ? 1 : 0], // ~3 in 4 logged absences need phoning around; NEVER without a same-day absence
+      ["leave.request", some("leave", 25) ? 1 : 0],   // a 3-person team's leave traffic
+      ["governance.prepared", dow === 1 && some("gov", 50) ? 1 : 0], // a Monday pack, most weeks
+    ];
+  },
+  rt: (n, some, dow) => { // The Local Table — restaurant: 3 staff + owner, 2 named guest bookings, 3 suppliers, plus the day's passing guest flow
+    const abs = some("abs", 18) ? 1 : 0; // ~4 absences a month — the landing page's own convention
+    return [
+      ["gia.ask", n("ask", 4, 5)],                    // guest, supplier and staff questions — a restaurant's flow is not limited to its named contacts
+      ["message_draft.created", some("msgL", 40) ? 1 : 0], // a letter-class draft (party confirmation, supplier letter)
+      ["message_short.created", n("msgS", 2, 3)],     // short routine messages: booking confirmations, reminders, two-line guest replies
+      ["record.created", n("new", 2, 3)],             // bookings and supplier records filed
+      ["record.changed", n("chg", 3, 4)],             // bookings changed, menus and stock records updated
+      ["register.updated", 2],                        // opening log + closing log — fridge checks and the booking diary (fixed: placed at opening/closing below)
+      ["invoice.raised", some("inv", 30) ? 1 : 0],    // party/group-booking invoices: the dataset's bookings are weekly-scale events, not a daily run
+      ["invoice.chased", some("chase", 30) ? 1 : 0],  // an unpaid bill or party balance chased
+      ["meeting.arranged", some("mtg", 35) ? 1 : 0],  // supplier catch-up or briefing booked in
+      ["meeting.writeup", some("wup", 20) ? 1 : 0],
+      ["document.found", n("doc", 1, 2)],             // allergen matrix, licence or menu found and shared
+      ["receipt.entered", n("rcpt", 3, 4)],           // the day's delivery receipts — produce, dairy, wines (3 suppliers in the dataset, daily deliveries)
+      ["absence.logged", abs],
+      ["cover.arranged", abs && some("cover", 75) ? 1 : 0],
+      ["leave.request", some("leave", 25) ? 1 : 0],
+      ["governance.prepared", dow === 1 && some("gov", 50) ? 1 : 0],
+    ];
+  },
+  cn: (n, some, dow) => { // Hartley Builders — construction: 2 live jobs (Riverside mews, Oak Street) + 1 quoted, 4 staff, 3 clients, named suppliers/subcontractors
+    const abs = some("abs", 22) ? 1 : 0; // ~4 absences a month — the landing page's own convention
+    return [
+      ["gia.ask", n("ask", 3, 4)],                    // client, subcontractor and supplier questions across 2 live jobs
+      ["message_draft.created", some("msgL", 35) ? 1 : 0], // a letter-class draft (client progress note, formal reply)
+      ["message_short.created", n("msgS", 2, 2)],     // short routine messages: delivery confirmations, reminders, two-line replies
+      ["record.created", n("new", 2, 3)],             // site, delivery and induction records filed — 2 live jobs
+      ["record.changed", n("chg", 2, 3)],             // job and programme records updated — 2 live jobs
+      ["register.updated", 2],                        // the site sign-in register (morning) and the site diary (closing) — fixed, placed below
+      ["invoice.raised", some("inv", 28) ? 1 : 0],    // stage/milestone valuations for the 2 live jobs ≈ 4 in the month, NOT 1–2 every day
+      ["invoice.chased", some("chase", 35) ? 1 : 0],  // the dataset's live invoices: HB-2207 overdue, HB-2208 due — chases follow those, a few a month
+      ["meeting.arranged", some("mtg", 40) ? 1 : 0],  // a site or client meeting booked in
+      ["meeting.writeup", some("wup", 25) ? 1 : 0],   // site meeting notes written up
+      ["document.found", n("doc", 1, 1)],              // drawings, certificates and method statements — a document-heavy trade, 2 live jobs
+      ["receipt.entered", n("rcpt", 2, 3)],           // materials receipts turned into entries
+      ["absence.logged", abs],
+      ["cover.arranged", abs && some("cover", 75) ? 1 : 0],
+      ["leave.request", some("leave", 25) ? 1 : 0],
+      ["governance.prepared", dow === 1 && some("gov", 50) ? 1 : 0],
+    ];
+  },
+};
+// Actions whose daily count the per-day weight scales. Fixed trade
+// facts (registers), the already-rare absence/cover pair and the
+// Monday governance pack are NOT scaled — a quiet day is quiet
+// because the variable work dries up, not because registers vanish.
+const ROI_SCALABLE = new Set(["gia.ask", "message_draft.created", "message_short.created", "record.created", "record.changed", "invoice.chased", "meeting.arranged", "meeting.writeup", "document.found", "receipt.entered", "leave.request"]);
+// (invoice.raised is deliberately NOT scaled: a monthly-cycle or
+// stage/milestone raise lands on the day it lands, quiet day or not.)
+// Christmas Eve early closing, minutes from midnight: the nursery
+// and the sites finish at lunchtime; the restaurant does lunch only.
+const ROI_XMAS_EVE_END = { lh: 13 * 60, rt: 15 * 60, cn: 13 * 60 };
 function buildRoiEvents(code) {
   const out = [];
   const monthStart = TODAY.slice(0, 8) + "01";
+  const [dayStart, dayEndFull] = ROI_DAY_WINDOWS[code] || [8 * 60, 17 * 60 + 40];
   let n = 0;
-  const push = (day, action, slot) => {
-    // Working-hours timestamps: 08:00–17:39, spread deterministically.
-    const mins = 8 * 60 + ((slot * 53 + (roiHash(code + "|" + day) % 41)) % (9 * 60 + 40));
-    const hh = String(Math.floor(mins / 60)).padStart(2, "0");
-    const mm = String(mins % 60).padStart(2, "0");
-    out.push({ id: "roi-" + code + "-" + day + "-" + (++n), action, handled_at: at(day, hh + ":" + mm), when: at(day, hh + ":" + mm) });
-  };
   for (let day = monthStart; day <= TODAY; day = addDays(day, 1)) {
     const dow = new Date(day + "T12:00:00").getDay();
     if (dow === 0 || dow === 6) continue; // working days only
     if (day.slice(5) === "12-25" || day.slice(5) === "12-26") continue; // Christmas Day & Boxing Day: shut, never working days
-    const h = roiHash(code + "|" + day);
-    let slot = 0;
-    const emit = (action, count) => { for (let i = 0; i < count; i++) push(day, action, slot++); };
-    emit("gia.ask", 3 + (h % 4));
-    emit("record.created", 2 + (Math.floor(h / 7) % 3));
-    emit("record.changed", 1 + (Math.floor(h / 13) % 3));
-    emit("message_draft.created", 1 + (Math.floor(h / 17) % 2));
-    emit("leave.request", Math.floor(h / 19) % 2);
-    emit("absence.logged", Math.floor(h / 23) % 2);
-    if (dow === 1 && roiHash(code + "|gov|" + day) % 2 === 1) emit("governance.prepared", 1);
-    if (roiHash(code + "|hire|" + day) % 11 === 0) emit("hire.step", 1);
-    if (roiHash(code + "|gdpr|" + day) % 17 === 0) emit("gdpr.export", 1);
+    const salt = (key) => roiHash(code + "|" + day + "|" + key);
+    const nIn = (key, lo, hi) => lo + (salt(key) % (hi - lo + 1));
+    const some = (key, pct) => salt(key) % 100 < pct;
+    // Per-day weight (skeptic fix): ~24% of days are genuinely quiet
+    // (variable counts roughly halved), ~56% normal, ~20% busy; then
+    // a pre-Christmas taper — 22–23 Dec at ×0.75 and Christmas Eve at
+    // ×0.5 with an early close. No floor props a day up.
+    const wRoll = salt("dayweight") % 100;
+    let factor = wRoll < 24 ? 0.45 : wRoll < 80 ? 1 : 1.3;
+    const md = day.slice(5);
+    if (md === "12-22" || md === "12-23") factor *= 0.75;
+    const dayEnd = md === "12-24" ? (ROI_XMAS_EVE_END[code] || dayEndFull) : dayEndFull;
+    if (md === "12-24") factor *= 0.5;
+    const plan = (ROI_DAY_PLANS[code] || ROI_DAY_PLANS.lh)(nIn, some, dow);
+    const actions = [];
+    for (const [action, count] of plan) {
+      const c = ROI_SCALABLE.has(action) ? Math.round(count * factor) : count;
+      for (let i = 0; i < c; i++) actions.push(action);
+    }
+    if (salt("hire") % 13 === 0) actions.push("hire.step"); // an occasional hiring step across the month
+    if (salt("gdpr") % 19 === 0) actions.push("gdpr.export"); // a rare data request
+    // ---- Placement -------------------------------------------------
+    // Pinned items are lifted out and given the time the JOB happens;
+    // everything else is shuffled (deterministic Fisher–Yates on the
+    // hash stream) and spaced across the window, so item type no
+    // longer determines time of day.
+    const timed = []; // { action, mins }
+    const take = (action) => { const i = actions.indexOf(action); if (i < 0) return false; actions.splice(i, 1); return true; };
+    // Absence: logged in the MORNING — phoned in at ~07:45 in this
+    // dataset's own story, so within the first ~45 minutes of the day.
+    let absenceMins = null;
+    if (take("absence.logged")) {
+      absenceMins = dayStart + 5 + (salt("absTime") % 40);
+      timed.push({ action: "absence.logged", mins: absenceMins });
+    }
+    // Cover: arranged the SAME MORNING, shortly after the absence it
+    // covers (the plan only emits cover when an absence was logged).
+    if (take("cover.arranged") && absenceMins != null) {
+      timed.push({ action: "cover.arranged", mins: absenceMins + 12 + (salt("coverTime") % 30) });
+    }
+    // Registers/logs at the time the job happens, per trade.
+    const regCount = actions.filter((a) => a === "register.updated").length;
+    for (let i = 0; i < regCount; i++) take("register.updated");
+    if (regCount) {
+      if (code === "rt") { // opening log near opening, closing log near closing
+        timed.push({ action: "register.updated", mins: dayStart + 4 + (salt("regOpen") % 25) });
+        if (regCount > 1) timed.push({ action: "register.updated", mins: dayEnd - 32 + (salt("regClose") % 27) });
+      } else if (code === "cn") { // sign-in register in the morning, site diary at closing
+        timed.push({ action: "register.updated", mins: dayStart + 5 + (salt("regOpen") % 35) });
+        if (regCount > 1) timed.push({ action: "register.updated", mins: dayEnd - 28 + (salt("regClose") % 23) });
+      } else { // lh: the three rooms' registers from morning sign-in, early in the day
+        for (let i = 0; i < regCount; i++) timed.push({ action: "register.updated", mins: dayStart + 28 + i * 21 + (salt("reg" + i) % 13) });
+      }
+    }
+    // Governance packs are never the day's closing item: after the
+    // shuffle, if a pack sits in the last slot it is swapped into the
+    // middle of the day. The shuffle is a hash-sort: each item gets a
+    // deterministic hash key and the day is sorted by it, so no
+    // plan-order position survives into the day's order.
+    const keyed = actions.map((a, k) => ({ a, key: salt("ord" + k + ":" + a) }));
+    keyed.sort((x, y) => x.key - y.key);
+    actions.length = 0;
+    for (const x of keyed) actions.push(x.a);
+    const govIdx = actions.indexOf("governance.prepared");
+    if (govIdx >= 0 && govIdx === actions.length - 1 && actions.length > 2) {
+      const mid = Math.floor(actions.length / 2);
+      const tmp = actions[govIdx]; actions[govIdx] = actions[mid]; actions[mid] = tmp;
+    }
+    // Space the shuffled remainder evenly across the whole window
+    // with a small deterministic jitter — interleaved by construction.
+    actions.forEach((action, i) => {
+      const centre = dayStart + ((i + 0.5) * (dayEnd - dayStart)) / Math.max(1, actions.length);
+      let mins = Math.round(centre + (salt("t" + i) % 17) - 8);
+      mins = Math.max(dayStart, Math.min(dayEnd - 1, mins));
+      timed.push({ action, mins });
+    });
+    // Merge pinned + shuffled, order by time, enforce strictly
+    // increasing unique minutes inside the window.
+    timed.sort((a, b) => a.mins - b.mins);
+    let prev = dayStart - 1;
+    for (const t of timed) {
+      let mins = Math.max(t.mins, prev + 1);
+      if (mins > dayEnd - 1) mins = dayEnd - 1;
+      prev = mins;
+      const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+      const mm = String(mins % 60).padStart(2, "0");
+      out.push({ id: "roi-" + code + "-" + day + "-" + (++n), action: t.action, handled_at: at(day, hh + ":" + mm), when: at(day, hh + ":" + mm) });
+    }
   }
   out.sort((a, b) => String(a.handled_at).localeCompare(String(b.handled_at)));
   return out;
@@ -1385,29 +1592,77 @@ export function demoResolve(code, url) {
     // period total is hard-coded anywhere. Sources: the dataset's
     // roiEvents log (all rule patterns) PLUS the pre-existing three
     // sources (drafts, activity, leave approvals); those items are
-    // NOT in roiEvents, so nothing is counted twice. Minutes are the
-    // HUMAN time each task would have taken, by the server's DEFAULT
-    // rule minutes (packages/roi DEFAULTS, all approved).
+    // NOT in roiEvents, so nothing is counted twice — with ONE
+    // deliberate exclusion (skeptic fix, 24 Dec 2026): lh's activity
+    // item act-lh-1, "Attendance register filed for Babies, Toddlers
+    // and Pre-school", describes the SAME morning register job the
+    // log already counts as that day's register updates, so it is
+    // skipped here — one job, counted once.
+    // Minutes are SAVED minutes, on the SAME definition as the
+    // landing page's worked example (welcome.html, "The value, worked
+    // out"): by-hand minutes MINUS the "with Zintria" time the user
+    // still spends reading, checking and approving what Gia prepared.
+    // Where that page's table (derived from real executive assistant
+    // job descriptions published by Indeed, Find a Job, Reed and
+    // Hays) prices the task, both figures are taken from it exactly:
+    // drafting a reply or letter 15 by hand − 45s to check = 14.25
+    // saved; arranging a meeting 10 − 1m = 9; writing up a meeting
+    // 20 − 2m = 18; finding a document 12 − 30s = 11.5; arranging
+    // cover 30 − 30s = 29.5; chasing an invoice 15 − 30s = 14.5;
+    // turning a receipt into an entry 5 − 30s = 4.5.
+    // The remaining rules keep their conservative by-hand estimates
+    // (stated in the volume-fix builder report) minus a small stated
+    // check allowance in the same spirit — 30 seconds for routine
+    // items, 1 minute for an arranging-class item, 2 minutes for a
+    // pack/request-class item: record filed 5 − 0.5 = 4.5; record
+    // updated 3 − 0.5 = 2.5; register or log updated 3 − 0.5 = 2.5;
+    // invoice raised 8 − 0.5 = 7.5; question answered 4 − 0.5 = 3.5;
+    // leave handled 5 − 0.5 = 4.5; absence logged 3 − 0.5 = 2.5;
+    // hiring step 10 − 1 = 9; governance pack 30 − 2 = 28; data
+    // request 20 − 2 = 18.
+    // MESSAGES ARE SPLIT (skeptic fix): the evidenced drafting rate
+    // applies only to letter-class drafts (message_draft — the
+    // dataset's own saved drafts are substantive letters, and the log
+    // emits that action sparingly). Short routine messages are a
+    // separate action (message_short): a two-line confirmation,
+    // reminder or reply takes ~5 minutes by hand — the receipt-entry
+    // class of small job, the evidenced figure for that class —
+    // minus the same 30-second check allowance = 4.5 saved. No
+    // blanket rate is applied to an uninspectable mix.
     const period = (() => { const m = /[?&]period=(today|week|month)/.exec(url); return m ? m[1] : "today"; })();
     const monday = (() => { const d = new Date(TODAY + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); })();
     const monthStart = TODAY.slice(0, 8) + "01";
     const inPeriod = (isoDay) => { const day = String(isoDay || "").slice(0, 10); if (!day || day > TODAY) return false; return period === "today" ? day === TODAY : period === "week" ? day >= monday : day >= monthStart; };
+    // RULES minutes are SAVED minutes (by-hand − check time), per
+    // the derivation in the comment above — the workings lines and
+    // the rules table therefore show saved figures throughout.
     const RULES = [
-      ["gia.ask", "Question answered or drafted by Gia", 4],
-      ["record.created", "Record added and filed", 3],
-      ["record.changed", "Record updated", 2],
-      ["hire.%", "Hiring step handled", 10],
-      ["governance.prepared", "Meeting or governance pack prepared", 30],
-      ["leave.%", "Leave request handled", 5],
-      ["absence.%", "Absence logged", 3],
-      ["message_draft.%", "Message drafted", 8],
-      ["gdpr.export", "Data request answered", 20],
+      ["gia.ask", "Question answered or drafted by Gia", 3.5],
+      ["message_draft.%", "Message drafted", 14.25],
+      ["message_short.%", "Short message drafted", 4.5],
+      ["record.created", "Record added and filed", 4.5],
+      ["record.changed", "Record updated", 2.5],
+      ["register.updated", "Register or log updated", 2.5],
+      ["invoice.raised", "Invoice raised", 7.5],
+      ["invoice.chased", "Invoice chased", 14.5],
+      ["meeting.arranged", "Meeting arranged", 9],
+      ["meeting.writeup", "Meeting written up", 18],
+      ["document.found", "Document found", 11.5],
+      ["receipt.entered", "Receipt turned into an entry", 4.5],
+      ["cover.arranged", "Cover arranged", 29.5],
+      ["governance.prepared", "Meeting or governance pack prepared", 28],
+      ["leave.%", "Leave request handled", 4.5],
+      ["absence.%", "Absence logged", 2.5],
+      ["hire.%", "Hiring step handled", 9],
+      ["gdpr.export", "Data request answered", 18],
     ];
     const matchRule = (action) => RULES.find(([pat]) => pat.endsWith("%") ? String(action).startsWith(pat.slice(0, -1)) : action === pat) || null;
     const events = [];
     for (const e of ds.roiEvents || []) events.push({ action: e.action, when: e.handled_at || e.when });
     for (const d of ds.drafts || []) events.push({ action: "message_draft.created", when: d.created_at });
-    for (const a of ds.activity || []) events.push({ action: "record.created", when: a.when });
+    // act-lh-1 excluded: it is the same morning register job the log
+    // already counts as register updates — one job, counted once.
+    for (const a of ds.activity || []) { if (a.id === "act-lh-1") continue; events.push({ action: "record.created", when: a.when }); }
     for (const a of ds.approvals || []) if (/holiday|leave/i.test(a.action_summary || "")) events.push({ action: "leave.request", when: a.created_at });
     // Load-time cap (skeptic fix, 24 Dec 2026): an item counts only
     // once its timestamp has actually arrived — "today" means "so
