@@ -623,78 +623,6 @@ select option { background: #101318; color: #fff; }
   font-size: 9px; font-weight: 700; letter-spacing: .19em; color: #f3e7ca;
   text-transform: uppercase;
 }
-/* Hero (§9.2). */
-.myday .day-hero {
-  position: relative; overflow: hidden; border-radius: 22px;
-  border: 1px solid #555d68; margin-bottom: 17px; min-height: 260px;
-  padding: 30px 32px 50px;
-  background:
-    radial-gradient(ellipse at 82% 0%, #ffffff0c, transparent 36%),
-    radial-gradient(ellipse at 8% 100%, #ffffff06, transparent 40%),
-    linear-gradient(125deg, #090b0e 0%, #171b21 52%, #050608 100%);
-  box-shadow: 0 26px 78px #000c, inset 0 1px #ffffff16, inset 0 -1px #ffffff09;
-  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(250px, .65fr);
-  gap: 26px; align-items: center;
-}
-.myday .day-hero:before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(118deg, transparent 38%, #ffffff08 48%, #f3e7ca0b 50%, transparent 60%);
-}
-.myday .hero-main, .myday .hero-aside { position: relative; z-index: 1; }
-.myday .hero-kicker {
-  display: flex; align-items: center; gap: 9px; margin: 0;
-  font-size: 9px; font-weight: 750; letter-spacing: .18em; color: #f3e7ca;
-  /* Round-11 geometry fix: reference kicker line is 10px, ours 12px —
-     same ~2px font-metric difference as the demo banner. */
-  line-height: 1.1;
-}
-.myday .eyebrow-dot {
-  width: 7px; height: 7px; border-radius: 50%; flex: none;
-  background: #fff8e8; box-shadow: 0 0 13px #f3e7ca99;
-}
-.myday .hero-date { color: #c5cbd3; font-weight: 500; letter-spacing: .04em; }
-/* The hero title ("Your business, in one clear picture.") was REMOVED
-   on Julie's ruling (24 Dec 2026 — "thats just advertising"), with its
-   .hero-title/.hero-title-em rules: the sub now follows the eyebrow
-   directly and carries the gap the title's top margin used to set. */
-.myday .hero-sub { margin: 14px 0 0; font-size: 12px; line-height: 1.75; color: #c5cbd3; max-width: 560px; }
-.myday .hero-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 21px; }
-.myday .hero-actions .btn-quiet { padding: 10px 13px; }
-.myday .hero-aside {
-  display: flex; align-items: center; justify-content: center; gap: 17px;
-  padding: 16px 0 12px 20px; border-left: 1px solid #ffffff20;
-}
-.myday .hero-emblem {
-  position: relative; width: 104px; height: 104px; flex: none;
-  display: grid; place-items: center;
-}
-.myday .hero-ring {
-  position: absolute; inset: 5px; border-radius: 50%;
-  border: 1px solid #f3e7ca88; transform: rotate(-24deg) scaleY(.72);
-}
-.myday .hero-ring-2 { inset: 15px; transform: rotate(48deg) scaleY(.72); border-color: #e7ebf0aa; }
-.myday .hero-core {
-  width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center;
-  background: linear-gradient(120deg, #fffef8 0%, #e9dfc8 38%, #fffdf4 62%, #e3e6eb 100%);
-  border: 1px solid #fff8e6; color: #111317; font-size: 27px;
-  box-shadow: 0 0 38px #e8dfc426, inset 0 1px 3px #fff;
-}
-.myday .hero-aside-eyebrow {
-  margin: 0 0 8px; font-size: 8px; font-weight: 750; letter-spacing: .17em; color: #f3e7ca;
-}
-.myday .hero-aside-title {
-  margin: 0; font-size: 19px; line-height: 1.2; font-weight: 700;
-  letter-spacing: -.04em; color: #fff;
-}
-.myday .hero-aside-title span { display: block; }
-.myday .hero-aside-sub { margin: 8px 0 0; font-size: 9px; line-height: 1.65; color: #c5cbd3; max-width: 190px; }
-.myday .hero-foot {
-  position: absolute; left: 32px; right: 32px; bottom: 16px; z-index: 1;
-  display: flex; justify-content: space-between; gap: 12px; flex-wrap: nowrap;
-  padding-top: 11px; border-top: 1px solid #ffffff20;
-  font-size: 7px; font-weight: 700; letter-spacing: .16em; color: #c5cbd3;
-  white-space: nowrap;
-}
 /* Stat cards (§9.3): label sentence-case, glyph top-right. */
 .myday .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .myday .stat-card {
@@ -1123,16 +1051,6 @@ button.stat-card:hover { border-color: #3d454f; }
   .myday .visual-grid .visual-card:last-child { grid-column: 1 / -1; }
   .myday .md-donut-wrap { width: clamp(112px, 14vw, 145px); }
 }
-@media (max-width: 900px) {
-  .myday .day-hero { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 25px 24px 48px; }
-  .myday .hero-aside {
-    justify-content: flex-start; border-left: none;
-    border-top: 1px solid #ffffff20; padding: 15px 0 0;
-  }
-  .myday .hero-emblem { width: 76px; height: 76px; }
-  .myday .hero-core { width: 38px; height: 38px; border-radius: 12px; font-size: 21px; }
-  .myday .hero-foot { left: 24px; right: 24px; }
-}
 @media (max-width: 850px) {
   .myday .content-grid { grid-template-columns: minmax(0, 1fr); }
   .myday .below-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1152,15 +1070,6 @@ button.stat-card:hover { border-color: #3d454f; }
   .myday .stat-card { padding: 13px; }
   .myday .stat-value { font-size: 21px; }
   .myday .stat-label { padding-right: 24px; }
-  .myday .day-hero { min-height: 0; padding: 22px 19px 47px; border-radius: 17px; }
-  .myday .hero-sub { font-size: 11px; }
-  .myday .hero-aside { gap: 12px; }
-  .myday .hero-aside-title { font-size: 16px; }
-  .myday .hero-foot { left: 19px; right: 19px; font-size: 6px; letter-spacing: .1em; }
-  /* F7: the kicker date takes its own line instead of wrapping mid-phrase
-     over the wave; the foot strip stays one line at 390 and 320. */
-  .myday .hero-kicker { flex-wrap: wrap; }
-  .myday .hero-date { flex-basis: 100%; padding-left: 16px; }
   .myday .md-foot-note { display: none; }
   .md-search { width: 34px; padding: 7px 0; justify-content: center; cursor: pointer; }
   .md-search .md-search-box, .md-search .search-kbd { display: none; }
@@ -3464,8 +3373,6 @@ html[data-appearance="light"] #shell-main .myday .md-detail h3 { color: #191d23;
 html[data-appearance="light"] #shell-main .myday .page-footer { color: #4d5561; border-top-color: #ddd3bd; }
 html[data-appearance="light"] #shell-main .myday .md-foot-demo { color: #7c5f1e; }
 /* Deliberate dark surfaces: undo the generic light rules that leaked
-   onto them — the stat-card label (dark cards) and the hero's quiet
-   button (dark hero panel) keep their dark-mode values. */
+   onto them — the stat-card label (dark cards) keeps its
+   dark-mode values. */
 html[data-appearance="light"] #shell-main .myday .stat-label { color: #9ea49b; }
-html[data-appearance="light"] #shell-main .myday .day-hero .btn-quiet { background: transparent; border-color: #454c56; color: #f0f2f4; }
-html[data-appearance="light"] #shell-main .myday .day-hero .btn-quiet:hover { background: #ffffff0a; border-color: #e8dec6; }

@@ -17,7 +17,7 @@ import { apiFetch, authHeaders } from "./api.js";
 import { openGiaPanel, readAloud } from "./gia.js";
 import { getState, consumeDirty, canOpen, subscribe } from "./state.js";
 import { navigate, onNavigate, currentSection } from "./router.js";
-import { t, localeTag } from "./i18n.js";
+import { t } from "./i18n.js";
 import { DEMOS, activeDemo, enterDemo, exitDemoMode } from "./domain.js";
 import { isInvoiceRow, isOutstandingInvoice } from "./finance.js";
 import { paintScoutReport } from "./scout.js";
@@ -220,7 +220,6 @@ export function mountMyDay(root, { openOverlay } = {}) {
     comp: {},
   };
   const builders = {
-    hero: () => buildHero(ctx),
     glance: () => buildGlance(ctx),
     needs: () => buildNeeds(ctx),
     meetings: () => buildDiary(ctx),
@@ -230,11 +229,11 @@ export function mountMyDay(root, { openOverlay } = {}) {
     scout: () => buildScout(ctx),
     roi: () => buildRoi(ctx),
   };
-  // The screen names itself for assistive tech; the hero is the visible
-  // heading (D-C14). Round-10 fidelity fix: the reference's only H1 on
-  // this screen is the hero tagline, so this subordinate label is a
-  // plain visually-hidden element, not a heading — its text stays in
-  // the accessibility tree as static text, exactly as before.
+  // The screen names itself for assistive tech (D-C14): this
+  // subordinate label is a plain visually-hidden element, not a
+  // heading — its text stays in the accessibility tree as static
+  // text, exactly as before. (The hero banner that was the visible
+  // heading was deleted entirely, Julie's ruling 24 Dec 2026.)
   const pageTitle = el("div", "md-page-title md-visually-hidden", t("My Day"));
   root.appendChild(pageTitle);
   // Composition placement: DOM order = state.js order (the demo's). The
@@ -242,7 +241,7 @@ export function mountMyDay(root, { openOverlay } = {}) {
   // right Gia + Approval queue + Business pulse; below-fold sections pair
   // two-up in the demo's card language.
   const built = {};
-  for (const key of ["hero", "glance", "needs", "meetings", "gia", "approval-queue", "pulse"]) if (builders[key]) built[key] = builders[key](); // fixed render order = theirs renderDay L644 (hero, stats, glance, tackle+diary, gia+approvals+pulse) — no order machinery
+  for (const key of ["glance", "needs", "meetings", "gia", "approval-queue", "pulse"]) if (builders[key]) built[key] = builders[key](); // fixed render order = theirs renderDay L644 (stats, glance, tackle+diary, gia+approvals+pulse) — no order machinery
   // Any further registered builder (the below-grid sections — Scout,
   // restored 24 Dec 2026) is built too; the placement loops below pick
   // each built section up by key, so registration alone is enough.
@@ -257,7 +256,6 @@ export function mountMyDay(root, { openOverlay } = {}) {
   for (const k of ["email", "drafts", "reminders", "daylists", "docs", "money", "intake", "roi", "week", "scout", "demo"]) {
     if (built[k]) belowGrid.appendChild(built[k]);
   }
-  if (built.hero) root.appendChild(built.hero);
   if (built.glance) root.appendChild(built.glance);
   root.appendChild(contentGrid);
   if (built.urgent) root.appendChild(built.urgent);
@@ -353,61 +351,6 @@ function loadAll(ctx) {
   ctx.fresh = {};
   ctx.dashboard = null;
   for (const fn of ctx.loaders || []) fn();
-}
-
-// ------------------------------------------------------------ hero
-function buildHero(ctx) {
-  const s = el("section", "day-hero");
-  s.dataset.mdSection = "hero";
-  const main = el("div", "hero-main");
-  const dateLine = new Date().toLocaleDateString(localeTag(), { weekday: "long", day: "numeric", month: "long" });
-  const eyebrow = el("div", "hero-kicker");
-  const dateSpan = el("span", "hero-date", "· " + dateLine);
-  eyebrow.append(el("span", "eyebrow-dot"),
-    el("span", "hero-kicker-text", "YOUR EXECUTIVE OVERVIEW"),
-    dateSpan);
-  // A15: the date is a composed string no catalogue can key, and My Day
-  // mounts before the saved language is known — re-derive it when the
-  // locale activates (i18n.js dispatches the product's zintria:lang).
-  ctx.repaintLocale = () => {
-    dateSpan.textContent = "· " + new Date().toLocaleDateString(localeTag(), { weekday: "long", day: "numeric", month: "long" });
-  };
-  // Julie's ruling (24 Dec 2026, from the preview): the hero title
-  // "Your business, in one clear picture." is REMOVED — "thats just
-  // advertising". A deliberate, ruled exception: the reference build
-  // carries the same line as its My Day hero title. The date/context
-  // eyebrow above and everything below (sub, actions, aside, foot)
-  // stay; the layout closes up in styles.css (.hero-sub margin).
-  const sub = el("p", "hero-sub", "People, priorities, money and decisions — brought together so you spend less time chasing and more time leading.");
-  const actions = el("div", "hero-actions");
-  const talk = btn("btn btn-primary", "", () => navigate("gia"));
-  talk.append(document.createTextNode("Talk to Gia "), el("span", "btn-arrow", "↗"));
-  actions.appendChild(talk);
-  ctx.repaintComp.push(() => {
-    const old = actions.querySelector(".hero-diary");
-    const diary = navEl("btn btn-quiet hero-diary", "meetings", null,
-      [document.createTextNode("Open diary "), el("span", "btn-arrow", "→")]);
-    if (old) old.replaceWith(diary); else actions.appendChild(diary);
-  });
-  main.append(eyebrow, sub, actions);
-  const aside = el("div", "hero-aside");
-  const emblem = el("div", "hero-emblem");
-  emblem.setAttribute("aria-hidden", "true");
-  emblem.append(el("span", "hero-ring hero-ring-1"), el("span", "hero-ring hero-ring-2"), el("span", "hero-core", "✧"));
-  const asideCopy = el("div", "hero-aside-copy");
-  const asideTitle = el("p", "hero-aside-title");
-  asideTitle.append(el("span", null, "Less chasing."), document.createTextNode(" "),
-    el("span", null, "More control."));
-  asideCopy.append(
-    el("p", "hero-aside-eyebrow", "THE ZINTRIA DIFFERENCE"),
-    asideTitle,
-    el("p", "hero-aside-sub", "One calm place to see what matters and decide what happens next."),
-  );
-  aside.append(emblem, asideCopy);
-  const foot = el("div", "hero-foot");
-  foot.append(el("span", "", "ONE OPERATING PICTURE"), el("span", "", "PREPARE · PRIORITISE · APPROVE"));
-  s.append(main, aside, foot);
-  return s;
 }
 
 // ------------------------------------------------------------ glance: stats + visuals
