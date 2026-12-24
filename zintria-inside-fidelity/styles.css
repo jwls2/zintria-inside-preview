@@ -563,7 +563,7 @@ select option { background: #101318; color: #fff; }
    research/restyle-myday-composition-spec-2026-12-20.md §9; FIX ROUND
    21 Dec 2026, tester F1/F2/F7: repainted line by line to the demo's
    FINAL cascade values — no house palette, no enlarged type) — Julie's
-   reference composition: hero with the champagne wave inside it, four
+   reference composition: four
    stat cards, visual overview (rings + bars), content grid, paired
    below-fold cards. Pearl primaries govern My Day (D-C15); solid gold
    stays logo/wave/confirm-Yes only. ---- */
@@ -856,7 +856,6 @@ button.stat-card:hover { border-color: #3d454f; }
 .myday .md-side-title { font-weight: 600; color: #fff; font-size: 11px; margin: 0; }
 .myday .md-side-when { color: #8f968d; font-size: 9px; margin: 4px 0 0; }
 /* Urgent strip + below-fold pairs (§9.7). */
-.myday .md-urgent { margin-top: 15px; }
 .myday .md-trip-row, .c5-screen .md-trip-row {
   display: flex; align-items: center; gap: 12px; padding: 13px 0;
   border-bottom: 1px solid #292f37; font-size: 11px; color: #fbfbfa;
@@ -867,8 +866,6 @@ button.stat-card:hover { border-color: #3d454f; }
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px; margin-top: 15px; align-items: start;
 }
-.myday .md-paste { margin-top: 15px; }
-.myday .md-meetings-list { margin-top: 15px; }
 .myday .md-sec { padding: 18px 19px; min-width: 0; overflow: hidden; }
 .myday .md-sec > .md-h {
   margin: -18px -19px 18px; padding: 17px 19px;
@@ -886,41 +883,14 @@ button.stat-card:hover { border-color: #3d454f; }
 .myday input:focus, .myday select:focus, .myday textarea:focus {
   border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a;
 }
-.myday .md-status { color: #aeb4bd; font-size: 10px; min-height: 1em; }
-.myday .md-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-.myday .md-chip, .myday .md-target, .myday .md-save-btn, .myday .md-roi-tab,
-.myday .md-demo-open, .myday .md-demo-exit, .myday .md-demo-exit2,
-.myday .md-preview-btn, .myday .md-cancel-btn, .myday .md-retry,
-.myday .md-approve, .myday .md-reject, .myday .md-roi-approve,
-.myday .md-draft-del, .myday .md-tick {
+.myday .md-roi-tab, .myday .md-roi-approve {
   background: #11151a; border: 1px solid #3b424c; color: #d7dce2; border-radius: 22px;
   padding: 7px 10px; font-size: 9px; cursor: pointer; font-family: inherit;
 }
-.myday .md-chip:hover, .myday .md-target:hover, .myday .md-save-btn:hover { border-color: #e8dec6; color: #fff; }
-.myday .md-target.is-on {
-  background: linear-gradient(112deg, #fffef8 0%, #f5edda 44%, #fffdf4 72%, #e9dfc8 100%);
-  border-color: #fff8e6; color: #111317;
-}
-.myday .md-mail-send, .myday .md-draft-save, .myday .md-send-btn, .myday .md-money-open {
-  background: linear-gradient(112deg, #fffef8 0%, #f7f0df 18%, #e8dec6 38%, #fffdf5 54%, #f0e6cf 76%, #fffef8 100%);
-  background-size: 180% 100%; border: 1px solid #fff9e9; color: #111317;
-  box-shadow: 0 5px 22px #e8dfc426, inset 0 1px 2px #fff;
-  border-radius: 9px; padding: 10px 14px; font-size: 10px; font-weight: 600;
-  cursor: pointer; font-family: inherit;
-}
-.myday .md-draft-check, .myday .md-draft-send {
-  background: linear-gradient(145deg, #181c22, #0b0d10); border: 1px solid #464d58;
-  color: #f4f5f6; border-radius: 9px; padding: 10px 14px; font-size: 10px;
-  font-weight: 600; cursor: pointer; font-family: inherit;
-}
-.myday .md-paste-label { font-size: 12px; font-weight: 650; color: #fff; }
-.myday ul.md-reminders, .myday ul.md-meetings, .myday ul.md-docs, .myday ul.md-money-list,
-.myday ul.md-drafts, .myday ul.md-week-list, .myday ul.md-scout-list,
-.myday ul.md-sugg, .myday ul.md-rcpt, .myday ul.md-activity {
+.myday ul.md-scout-list, .myday ul.md-sugg {
   list-style: none; margin: 0; padding: 0;
 }
-.myday .md-reminder-row, .myday .md-meeting-row, .myday .md-doc-row, .myday .md-money-row,
-.myday .md-draft-row, .myday .md-week-row, .myday .md-sugg-row {
+.myday .md-sugg-row {
   display: block; width: 100%; text-align: left; background: none; border: none;
   border-bottom: 1px solid #292f37; padding: 13px 0; font-family: inherit;
   font-size: 11px; font-weight: 600; color: #fbfbfa; cursor: pointer;
@@ -928,12 +898,11 @@ button.stat-card:hover { border-color: #3d454f; }
 .myday .md-scout-line { font-size: 10px; line-height: 1.65; color: #c3c9d1; }
 .myday .md-scout-list li { font-size: 10px; line-height: 1.6; color: #c3c9d1; padding: 13px 0; border-bottom: 1px solid #292f37; }
 .myday .md-scout-disclaimer { font-size: 9px; color: #8f968d; line-height: 1.5; }
-.myday .md-week-h { font-size: 11px; font-weight: 600; color: #fff; margin: 12px 0 6px; }
 .myday .md-roi-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .myday .md-roi-big { font-size: 24px; font-weight: 700; letter-spacing: -.04em; color: #fbfbfa; margin: 9px 0 5px; }
 .myday .md-roi-line, .myday .md-roi-team { font-size: 9px; color: #b6bac0; }
 /* Slim executive-overview line (24 Dec 2026): the ONE line kept from
-   the deleted day-hero banner — a quiet eyebrow kicker, no box, no
+   the deleted banner — a quiet eyebrow kicker, no box, no
    background panel, no border of its own (.eyebrow carries the type). */
 .myday .md-overview-line { margin: 0 0 12px; }
 /* Return on time & money (rebuilt 24 Dec 2026): headline pair + the
@@ -949,28 +918,6 @@ button.stat-card:hover { border-color: #3d454f; }
 .myday .md-roi-axis { stroke: #3a414b; stroke-width: 1; }
 .myday .md-roi-bar-val { fill: #fbfbfa; font-size: 8px; font-weight: 600; }
 .myday .md-roi-bar-lab { fill: #b6bac0; font-size: 8px; }
-.myday .md-demo-note { font-size: 11px; font-weight: 600; color: #f3e7ca; }
-.myday .md-demo-own { font-size: 9px; color: #b6bac0; }
-.myday .md-demo-body { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.myday .md-intake-row, .myday .md-day-row {
-  display: flex; align-items: center; gap: 10px; padding: 13px 0;
-  border-bottom: 1px solid #292f37; font-size: 11px; color: #fbfbfa;
-}
-.myday .md-intake-title, .myday .md-day-label { flex: 1; font-weight: 600; }
-.myday .md-mail-chips { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 8px; }
-.myday .md-mail-chip {
-  display: inline-flex; gap: 7px; align-items: center; font-size: 9px;
-  border: 1px solid #3b424c; background: #11151a; border-radius: 22px;
-  padding: 7px 10px; color: #d7dce2;
-}
-.myday .md-chip-x { background: none; border: none; color: #aeb4bd; cursor: pointer; font-family: inherit; }
-.myday .md-extra { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
-.myday .md-targets { display: flex; flex-wrap: wrap; gap: 8px; }
-.myday .md-preview h4 { margin: 10px 0 6px; font-size: 12px; color: #fff; }
-.myday .md-rcpt li { font-size: 10px; color: #c3c9d1; padding: 3px 0; }
-.myday .md-save-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
-.myday .md-save-lab { font-size: 10px; color: #aeb4bd; }
-.myday .md-draft-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .myday .md-detail { margin-top: 15px; padding: 18px 19px; color: #fbfbfa; font-size: 10px; }
 .myday .md-detail h3 { margin: 0 0 8px; font-size: 12px; font-weight: 650; }
 /* Footer (§9.5 footer-note; horizontal padding is the measure's 34px —

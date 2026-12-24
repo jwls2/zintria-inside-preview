@@ -237,13 +237,13 @@ export function mountMyDay(root, { openOverlay } = {}) {
   const pageTitle = el("div", "md-page-title md-visually-hidden", t("My Day"));
   root.appendChild(pageTitle);
   // Slim heading line (Julie's ruling, 24 Dec 2026): ONLY this line
-  // returns from the deleted day-hero banner — "YOUR EXECUTIVE
+  // returns from the deleted banner — "YOUR EXECUTIVE
   // OVERVIEW · <today's date>", the date computed live at render in
   // the old eyebrow's form (weekday long, day numeric, month long)
   // and repainted on locale change via ctx.repaintLocale. Everything
   // else from the banner stays deleted: no sub line, no aside, no
-  // emblem, no Talk to Gia / Open diary buttons, no hero-foot strip,
-  // no hero section. This is a quiet kicker line, not a banner: no
+  // emblem, no Talk to Gia / Open diary buttons, no foot strip,
+  // no banner section. This is a quiet kicker line, not a banner: no
   // box, no background panel, no border of its own.
   const overviewLine = el("p", "md-overview-line eyebrow", "");
   const paintOverviewLine = () => {
