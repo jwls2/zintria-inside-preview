@@ -1,0 +1,478 @@
+// public.js — the public pages, Phase 2 Wave 7 (spec: research/wave7-spec-
+// 2026-12-20.md §5). ONE implementation of the plan cards, shared by the
+// pricing page and the sign-up plan picker (§5.3). Prices paint from the
+// server catalogue carried by /billing/checkout-status (the same payload
+// the server /pricing page renders from), falling back to domain.js —
+// the ONE pricing source (§4.4) — when the API payload carries no plans;
+// /billing/plans is never read.
+// Fix programme B3 (21 Dec 2026, FIN-064…081): the plans-surface controls
+// the Phase 3 census found ABSENT on this surface are restored here with
+// the legacy /ui/ Plans behaviour (uib-1.js bindPricingCheckout, read as
+// the behaviour reference): Subscribe / Start Solo / Start Team / Start
+// Business wired to POST /tenants/{id}/billing/checkout-session, the
+// Solo seat stepper (#seat-count, −/+), the Meeting-notes add-on
+// checkbox, selectable plan cards, the "More than 5 people?" line and
+// the glossary term buttons. The controls are ALWAYS present — while
+// /billing/checkout-status reports paused:true they still render, and
+// exercising one paints the server's honest refusal (503
+// paid_signups_paused, exactly as FIN-099's Manage billing paints its
+// 503): no fake success, no suppressed control. "Create an account"
+// (FIN-078/079) keeps its config rule: it renders only when checkout is
+// not paused — that PARTIAL is staging config, not a build absence.
+// This module runs only on the static public pages (pricing.html,
+// support.html, affiliates.html, offline.html) — the app shell never
+// imports it.
+
+import { apiFetch, authHeaders } from "./api.js";
+import { getState, loadSession } from "./state.js";
+import { PLANS, EXTRA_SEAT_PENCE_PER_MONTH, TRIAL_DAYS, YEARLY_MONTHS_CHARGED, formatMoney, yearlyPence } from "./domain.js";
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function btn(cls, label, onClick) {
+  const b = el("button", cls, label);
+  if (typeof label === "string" && label.startsWith("＋")) b.classList.add("btn-plus"); // 24 Dec shell fix: glyph-led .btn keeps theirs' 37px line box (styles.css .btn-plus)
+  b.type = "button";
+  if (onClick) b.addEventListener("click", onClick);
+  return b;
+}
+
+export const TRIAL_LINE = "Every plan starts with a " + TRIAL_DAYS + "-day free trial.";
+const ADDRESS_LINE = "Zintria · 26 Chorlton Street, Manchester M16 9HN";
+
+// One card builder for every plan mount (§5.3). checkoutStatus is the P-A
+// payload; when it is absent (page opened without the API) the cards still
+// paint from domain.js and offer no checkout start.
+// Wave 7 fix round correction 2 (D-2): a card carries NO description line
+// restating its own figures (the old planLine sentences are gone), and the
+// server's pause sentence is painted ONCE per card set by planCards below
+// — never once per card.
+// ------------------------------------------------------------ B3: catalogue + checkout wiring
+// The server catalogue (checkout-status payload) is the price source for
+// the interactive presentation: plan amounts, seat caps and the Meeting
+// notes add-on price all read from it. domain.js is the fallback when the
+// payload carries no plans (offline open / fixture), never a second
+// hard-coded ladder.
+function catalogPlan(checkoutStatus, plan) {
+  // R5(ii): the catalogue's plans field is only trusted when it really is
+  // an array — a malformed (non-array) plans value falls back to no row
+  // (and therefore to domain.js figures) instead of throwing in render.
+  const rows = checkoutStatus && Array.isArray(checkoutStatus.plans) ? checkoutStatus.plans : [];
+  return rows.find((r) => r && r.code === plan.id) || null;
+}
+function catalogYearlyPlan(checkoutStatus, plan) {
+  const rows = checkoutStatus && Array.isArray(checkoutStatus.yearly_plans) ? checkoutStatus.yearly_plans : [];
+  return rows.find((r) => r && r.code === plan.id) || null;
+}
+function monthlyPenceFor(checkoutStatus, plan) {
+  const row = catalogPlan(checkoutStatus, plan);
+  return row && row.price_pence != null ? row.price_pence : plan.monthlyPence;
+}
+// R5(iii): the yearly figure is catalogue-first, per the FIN-103 ruling
+// that the backend catalogue is the source of truth. The payload's own
+// yearly_plans price wins; failing that, the yearly figure is derived
+// from the catalogue MONTHLY price (× YEARLY_MONTHS_CHARGED, the same
+// 10× rule the backend catalogue's yearly prices are built on).
+// domain.js yearlyPence remains only as the no-catalogue fallback (page
+// opened without the API / fixture), exactly as monthlyPenceFor falls
+// back for the monthly figure — it is no longer a competing source when
+// a catalogue is present.
+function yearlyPenceFor(checkoutStatus, plan) {
+  const row = catalogYearlyPlan(checkoutStatus, plan);
+  if (row && row.price_pence != null) return row.price_pence;
+  const monthlyRow = catalogPlan(checkoutStatus, plan);
+  if (monthlyRow && monthlyRow.price_pence != null) return monthlyRow.price_pence * YEARLY_MONTHS_CHARGED;
+  return yearlyPence(plan);
+}
+// R5(i): the ONE seat clamp (1–500), shared by the stepper, Subscribe,
+// Start Solo and startCheckout itself — no caller reads a seat count
+// with a bare parseInt any more.
+function clampSeatCount(value) {
+  const n = parseInt(value, 10);
+  if (!Number.isFinite(n) || n < 1) return 1;
+  if (n > 500) return 500;
+  return n;
+}
+function notesAddonPence(checkoutStatus) {
+  const a = checkoutStatus && checkoutStatus.notes_addon;
+  return a && a.price_pence != null ? a.price_pence : 995;
+}
+function notesAddonCode(checkoutStatus) {
+  const a = checkoutStatus && checkoutStatus.notes_addon;
+  return (a && a.code) || "meeting_notes";
+}
+
+// The one checkout attempt, shared by Subscribe / Start Solo / Start
+// Team / Start Business (legacy startCheckout's contract): no session →
+// the sign-in note; with a session → the real checkout-session POST; the
+// server's refusal (paused / not configured / forbidden) is painted
+// verbatim in the surface status line. A returned https url is followed.
+// B3 residual R3 (21 Dec 2026): the attempt is BOUNDED. An AbortController
+// aborts the POST after CHECKOUT_TIMEOUT_MS, so a request that never
+// answers cannot leave "Opening checkout…" on screen forever; the abort
+// lands in the same catch as any network failure and paints the same
+// honest failure line. While an attempt is in flight the clicked button
+// (opts.button, passed by every call site below) is disabled, so repeat
+// clicks cannot stack further attempts, and it is always re-enabled when
+// the attempt settles — success, refusal, failure or timeout alike.
+export const CHECKOUT_TIMEOUT_MS = 15000;
+let checkoutInFlight = false;
+export async function startCheckout(planId, opts, say) {
+  const plan = PLANS[planId];
+  if (!plan) return;
+  opts = opts || {};
+  const button = opts.button || null;
+  if (button && button.disabled) return; // an attempt from this button is already in flight
+  if (checkoutInFlight) return; // one checkout attempt at a time, whichever button started it
+  try { loadSession(); } catch { /* storage blocked: treated as signed out */ }
+  const { token, tenantId } = getState();
+  if (!token || !tenantId) { say("Sign in first, then press Subscribe."); return; }
+  const checkoutPlan = planId === "solo" ? "per_seat" : planId;
+  const body = {
+    plan: checkoutPlan,
+    seats: planId === "solo" ? clampSeatCount(opts.seats) : (catalogPlan(opts.checkoutStatus, plan) || plan).max_seats || plan.maxSeats,
+    currency: "GBP",
+    addons: planId === "solo" && opts.notes ? [notesAddonCode(opts.checkoutStatus)] : [],
+  };
+  say("Opening checkout…");
+  checkoutInFlight = true;
+  const timeoutMs = Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : CHECKOUT_TIMEOUT_MS;
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null; // lint-ok: the R3 checkout bound — aborts one hung POST, never re-fires or repaints on a cycle
+  if (button) button.disabled = true;
+  try {
+    const r = await apiFetch("/tenants/" + tenantId + "/billing/checkout-session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify(body),
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    const data = await r.json().catch(() => null);
+    const detail = (data && (data.detail || data)) || {};
+    if (r.ok && data && data.url && /^https:\/\//.test(data.url)) {
+      say("Taking you to secure checkout…");
+      window.location.assign(data.url);
+      return;
+    }
+    if (r.status === 401) { say("Sign in first, then press Subscribe."); return; }
+    if (r.status === 403) { say("Only the owner or an admin can subscribe for this company."); return; }
+    say(detail.message || "Checkout could not be started. Please try again.");
+  } catch {
+    say("Checkout could not be started. Please try again.");
+  } finally {
+    if (timer) clearTimeout(timer);
+    checkoutInFlight = false;
+    if (button) button.disabled = false;
+  }
+}
+
+// The Solo buy box (FIN-064/065/066/067/068/076): seat stepper with the
+// legacy ids and aria labels, the Meeting-notes checkbox and Subscribe.
+// The total line is recomputed from the catalogue on every change:
+// seats × plan price (+ the add-on price when ticked) — nothing else.
+function soloBuyBox(plan, checkoutStatus, say) {
+  const wrap = el("div", "pub-buy");
+  const unitPence = monthlyPenceFor(checkoutStatus, plan);
+  const addonPence = notesAddonPence(checkoutStatus);
+  const stepper = el("div", "pub-seat-stepper");
+  stepper.setAttribute("role", "group");
+  stepper.setAttribute("aria-label", "Number of seats");
+  const minus = btn("pub-seat-step", "−");
+  minus.id = "seat-minus"; minus.setAttribute("aria-label", "One fewer seat");
+  const label = el("label", "pub-sr-only", "Seats");
+  label.htmlFor = "seat-count";
+  const input = el("input", "pub-seat-count");
+  input.id = "seat-count"; input.type = "number"; input.inputMode = "numeric";
+  input.min = "1"; input.max = "500"; input.step = "1"; input.value = "1";
+  const plus = btn("pub-seat-step", "+");
+  plus.id = "seat-plus"; plus.setAttribute("aria-label", "One more seat");
+  const unit = el("span", "pub-seat-unit", "seat");
+  unit.id = "seat-unit";
+  stepper.append(minus, label, input, plus, unit);
+  const addonLabel = el("label", "pub-addon-pick");
+  addonLabel.dataset.addon = notesAddonCode(checkoutStatus);
+  const box = el("input", "pub-addon-box");
+  box.type = "checkbox"; box.name = "addon"; box.value = notesAddonCode(checkoutStatus);
+  addonLabel.append(box, document.createTextNode(" Add Meeting notes (" + formatMoney(addonPence) + " a month)"));
+  const total = el("p", "pub-solo-total");
+  total.id = "pub-solo-total"; total.setAttribute("role", "status");
+  const seats = () => clampSeatCount(input.value);
+  const render = () => {
+    const n = seats();
+    input.value = String(n);
+    minus.disabled = n <= 1; plus.disabled = n >= 500;
+    unit.textContent = n === 1 ? "seat" : "seats";
+    const totalPence = n * unitPence + (box.checked ? addonPence : 0);
+    total.textContent = "Total: " + formatMoney(totalPence) + " a month for " + n + (n === 1 ? " seat" : " seats") + (box.checked ? ", including Meeting notes" : "") + ".";
+  };
+  minus.addEventListener("click", () => { input.value = String(seats() - 1); render(); });
+  plus.addEventListener("click", () => { input.value = String(seats() + 1); render(); });
+  input.addEventListener("change", render);
+  input.addEventListener("input", render);
+  box.addEventListener("change", render);
+  const subscribe = btn("primary pub-card-action pub-subscribe", "Subscribe",
+    () => startCheckout("solo", { seats: seats(), notes: box.checked, checkoutStatus, button: subscribe }, say));
+  subscribe.id = "price-subscribe";
+  wrap.append(stepper, addonLabel, total, subscribe);
+  render();
+  return wrap;
+}
+
+export function planCard(plan, checkoutStatus, { onPick, say, picker } = {}) {
+  const card = el("div", "pub-card");
+  card.dataset.plan = plan.id;
+  card.appendChild(el("h3", "pub-card-h", plan.name));
+  card.appendChild(el("p", "pub-card-monthly", formatMoney(monthlyPenceFor(checkoutStatus, plan)) + " a month"));
+  card.appendChild(el("p", "pub-card-yearly", formatMoney(yearlyPenceFor(checkoutStatus, plan)) + " a year"));
+  if (plan.setupPence) card.appendChild(el("p", "pub-card-setup", formatMoney(plan.setupPence) + " set-up fee"));
+  card.appendChild(el("p", "pub-card-trial", TRIAL_DAYS + "-day free trial"));
+  const paused = !checkoutStatus || checkoutStatus.paused || !checkoutStatus.enabled;
+  const note = say || (() => {});
+  if (plan.id === "enterprise") {
+    const a = el("a", "pub-card-action pub-contact", "Contact us");
+    a.href = "support.html";
+    card.appendChild(a);
+    const talk = el("a", "pub-talk", "Talk to us — support@zintria.co.uk");
+    talk.href = "mailto:support@zintria.co.uk";
+    card.appendChild(talk);
+  } else {
+    if (plan.id === "solo") card.appendChild(soloBuyBox(plan, checkoutStatus, note));
+    if (plan.id === "solo") {
+      // FIN-073: Start Solo — the sign-up surface's Solo start control
+      // (legacy signup: Start Solo/Team pick the plan and start it);
+      // present on both mounts of this one card implementation.
+      const startSolo = btn("primary pub-card-action pub-start-solo", "Start Solo", () => {
+        if (onPick) onPick("solo");
+        const input = card.querySelector("#seat-count");
+        const boxEl = card.querySelector('input[name="addon"]');
+        startCheckout("solo", { seats: clampSeatCount(input ? input.value : 1), notes: !!(boxEl && boxEl.checked), checkoutStatus, button: startSolo }, note);
+      });
+      startSolo.id = "price-start-solo";
+      card.appendChild(startSolo);
+    }
+    if (plan.id === "team") {
+      const start = btn("primary pub-card-action pub-start-team", "Start Team",
+        () => startCheckout("team", { checkoutStatus, button: start }, note));
+      start.id = "price-subscribe-team";
+      card.appendChild(start);
+      const more = el("p", "pub-more");
+      more.append(document.createTextNode("More than 5 people? Enterprise, "));
+      const c = el("a", "pub-more-link", "contact us");
+      c.href = "support.html";
+      more.appendChild(c);
+      more.append(document.createTextNode("."));
+      card.appendChild(more);
+    }
+    if (plan.id === "business") {
+      const start = btn("primary pub-card-action pub-start-business", "Start Business",
+        () => startCheckout("business", { checkoutStatus, button: start }, note));
+      start.id = "price-subscribe-business";
+      card.appendChild(start);
+    }
+    // FIN-078/079 config rule: Create an account renders only when
+    // checkout is not paused (the paused suppression is staging config).
+    if (!paused) {
+      card.appendChild(btn("primary pub-card-action", "Create an account", () => { if (onPick) onPick(plan.id); }));
+    }
+  }
+  if (onPick && plan.id !== "enterprise") {
+    card.appendChild(btn("pub-pick", "Choose " + plan.name, () => onPick(plan.id)));
+  }
+  // FIN-077: the card itself is selectable — click / Enter / Space picks
+  // it (clicks on controls inside the card keep their own action).
+  card.setAttribute("role", "button");
+  card.tabIndex = 0;
+  card.setAttribute("aria-pressed", "false");
+  const pick = () => { if (onPick) onPick(plan.id); };
+  card.addEventListener("click", (e) => { if (!e.target.closest("button, a, input, label")) pick(); });
+  card.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target === card) { e.preventDefault(); pick(); }
+  });
+  return card;
+}
+
+export function planCards(host, checkoutStatus, opts = {}) {
+  host.textContent = "";
+  // One status line for the whole surface: checkout outcomes (incl. the
+  // server's paused refusal) and card picks are painted here.
+  const status = el("p", "pub-buy-note");
+  status.id = "price-buy-note";
+  status.setAttribute("role", "status");
+  const say = (t) => { status.textContent = t || ""; };
+  const innerPick = opts.onPick;
+  const onPick = (id) => {
+    for (const c of host.querySelectorAll(".pub-card")) {
+      const on = c.dataset.plan === id;
+      c.classList.toggle("pub-card-chosen", on);
+      c.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    host.dataset.chosen = id;
+    if (innerPick) innerPick(id);
+  };
+  for (const plan of Object.values(PLANS)) host.appendChild(planCard(plan, checkoutStatus, { onPick, say, picker: !!opts.picker }));
+  host.appendChild(status);
+  const paused = !checkoutStatus || checkoutStatus.paused || !checkoutStatus.enabled;
+  if (paused && checkoutStatus && checkoutStatus.message) {
+    // The pause sentence, painted exactly once for the whole set (D-2).
+    host.appendChild(el("p", "pub-pause-msg", checkoutStatus.message));
+  }
+  const extra = el("p", "pub-extra-seat", "Extra seats: " + formatMoney(EXTRA_SEAT_PENCE_PER_MONTH) + " per person a month.");
+  host.appendChild(extra);
+  host.appendChild(el("p", "pub-trial-line", TRIAL_LINE));
+  return host;
+}
+
+// FIN-072: glossary term buttons — the legacy Plans page's .term pattern:
+// a button naming the term, toggling its plain-English note.
+const GLOSSARY = [
+  ["automated tasks", "An automated task is one job the AI completes for you — filing a document, chasing an email, processing an invoice. Each plan includes a set number."],
+  ["Meeting notes", "Meeting notes is an optional add-on. It stays off until you add it. It does not join the call. You can paste the text onto the day for free instead."],
+  ["Automated tasks", "We warn you when you have used 80% of the included automated tasks, and again when you have used 80% of the maximum."],
+];
+export function glossary(host) {
+  const wrap = el("div", "pub-glossary");
+  wrap.appendChild(el("h2", "pub-h2", "What the words mean"));
+  for (const [term, noteText] of GLOSSARY) {
+    const row = el("div", "pub-term-wrap");
+    const b = btn("pub-term", term);
+    b.setAttribute("aria-expanded", "false");
+    const note = el("p", "pub-term-note", noteText);
+    note.hidden = true;
+    b.addEventListener("click", () => {
+      const open = note.hidden;
+      note.hidden = !open;
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    row.append(b, note);
+    wrap.appendChild(row);
+  }
+  host.appendChild(wrap);
+  return wrap;
+}
+
+// The sign-up plan picker (§5.3): all four plans + the trial sentence.
+export function signUpPicker(host, checkoutStatus) {
+  const wrap = el("div", "pub-picker");
+  const chosen = el("p", "pub-picker-chosen");
+  chosen.setAttribute("role", "status");
+  planCards(wrap, checkoutStatus, { picker: true, onPick: (id) => { chosen.textContent = PLANS[id].name; wrap.dataset.chosen = id; } });
+  wrap.appendChild(chosen);
+  host.appendChild(wrap);
+  return wrap;
+}
+
+function footer(host) {
+  const f = el("footer", "pub-footer");
+  // FIN-081: the five-link set the server /pricing footer carries —
+  // Support / Privacy / Terms / About / Sign in — plus the clean set.
+  const links = [["Support", "support.html"], ["Privacy", "/ui/legal/privacy.html"], ["Terms", "/ui/legal/terms.html"], ["About", "/ui/legal/about.html"], ["Sign in", "index.html#signin"], ["Cookies", "/ui/legal/cookies.html"], ["Accessibility", "/ui/legal/accessibility.html"], ["Status", "/status"], ["Affiliates", "/affiliates"], ["Pricing", "pricing.html"]];
+  for (const [label, href] of links) {
+    const a = el("a", "pub-foot-link", label);
+    a.href = href; f.appendChild(a);
+  }
+  f.appendChild(el("p", "pub-address", ADDRESS_LINE));
+  host.appendChild(f);
+  return f;
+}
+
+async function checkoutStatus() {
+  try {
+    const r = await apiFetch("/billing/checkout-status", {});
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}
+
+// ------------------------------------------------------------ pricing page
+async function pricingPage() {
+  const host = document.getElementById("pub-pricing");
+  if (!host) return;
+  const status = await checkoutStatus();
+  // ONE card set only (D-2): the sign-up picker is a separate component
+  // (signUpPicker, §5.3) and is NOT mounted on this page — mounting it
+  // here painted all four cards a second time on the same page.
+  planCards(host, status);
+  glossary(host);
+  footer(document.body);
+}
+
+// ------------------------------------------------------------ public support page
+async function supportPage() {
+  const host = document.getElementById("pub-support");
+  if (!host) return;
+  host.appendChild(el("h1", "pub-h", "Support"));
+  host.appendChild(el("p", "pub-line", "Email only: support@zintria.co.uk"));
+  const mail = el("a", "pub-mail", "support@zintria.co.uk");
+  mail.href = "mailto:support@zintria.co.uk";
+  host.appendChild(mail);
+  const input = el("input", "pub-help-search");
+  input.type = "search"; input.setAttribute("aria-label", "Search help");
+  const status = el("p", "pub-status"); status.setAttribute("role", "status");
+  const list = el("ul", "pub-help-list");
+  const view = el("div", "pub-help-article");
+  const all = [];
+  const render = (q) => {
+    list.textContent = ""; view.textContent = "";
+    const rows = q ? all.filter((a) => (a.title + " " + (a.body || "")).toLowerCase().includes(q.toLowerCase())) : all;
+    // Grouped by the server's categories, as on the signed-in Support
+    // screen (Wave 7 fix round, fidelity pass) — not one flat column.
+    let lastCat = null;
+    for (const a of rows) {
+      if (a.category && a.category !== lastCat) {
+        lastCat = a.category;
+        const head = el("li", "pub-help-cat-li");
+        head.appendChild(el("h3", "pub-help-cat", a.category));
+        list.appendChild(head);
+      }
+      const li = el("li");
+      li.appendChild(btn("pub-help-row", a.title, () => {
+        view.textContent = "";
+        view.appendChild(el("h2", "pub-help-h", a.title));
+        view.appendChild(el("p", "pub-line", a.body || ""));
+        view.appendChild(btn("pub-help-back", "Back to all help", () => { view.textContent = ""; }));
+      }));
+      list.appendChild(li);
+    }
+  };
+  try {
+    const r = await apiFetch("/help/articles", {});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    for (const c of j.categories || []) for (const a of c.articles || []) all.push({ ...a, category: c.category || c.name || "" });
+    render("");
+  } catch {
+    status.textContent = "Help could not load. Email support@zintria.co.uk for help.";
+  }
+  input.addEventListener("input", () => render(input.value.trim()));
+  host.append(input, status, list, view);
+  footer(document.body);
+}
+
+// ------------------------------------------------------------ affiliates page (link surface, §5.2)
+function affiliatesPage() {
+  const host = document.getElementById("pub-affiliates");
+  if (!host) return;
+  host.appendChild(el("h1", "pub-h", "Affiliates"));
+  const a = el("a", "pub-affiliates-link", "Zintria Affiliate Programme");
+  a.href = "/affiliates";
+  host.appendChild(a);
+  footer(document.body);
+}
+
+// ------------------------------------------------------------ offline page
+function offlinePage() {
+  const host = document.getElementById("pub-offline");
+  if (!host) return;
+  host.appendChild(el("h1", "pub-h", "You're offline"));
+  host.appendChild(el("p", "pub-line", "Check your connection, then try again."));
+  host.appendChild(btn("primary pub-retry", "Try again", () => window.location.reload()));
+}
+
+pricingPage();
+supportPage();
+affiliatesPage();
+offlinePage();

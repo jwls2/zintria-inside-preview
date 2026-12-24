@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en-GB" class="z-public">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Privacy Policy — Zintria</title>
+<link rel="icon" href="/ui/favicon.svg?v=20261206-fw2" type="image/svg+xml" />
+<style>
+@font-face{font-family:'Cormorant Garamond';src:url(/ui/fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url(/ui/fonts/cormorant-garamond-latin-500-italic.woff2) format('woff2');font-weight:500;font-style:italic;font-display:swap}
+@font-face{font-family:'Inter';src:url(/ui/fonts/inter-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url(/ui/fonts/inter-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+:root { --ink:#f3ecdd; --paper:#070707; --rule:rgba(201,168,106,.35); --accent:#e6c98c; --muted:#b8b0a0; --gold:#c9a86a; }
+* { box-sizing:border-box; }
+body { margin:0; background:linear-gradient(180deg,#0a0a0a,#050505 480px,#000000); color:var(--ink); font-family:'Inter',system-ui,sans-serif; font-size:17px; line-height:1.65; }
+header.mast { border-bottom:1px solid var(--rule); padding:1rem 1.5rem; display:flex; justify-content:space-between; align-items:center; background:rgba(7,7,7,.88); }
+header.mast a { color:var(--accent); text-decoration:none; font-family:'Cormorant Garamond',serif; font-size:1.8rem; letter-spacing:.14em; }
+header.mast nav a { font-family:'Inter',sans-serif; font-size:1rem; margin-left:1.2rem; text-decoration:underline; color:var(--muted); letter-spacing:normal; }
+main { max-width:46rem; margin:0 auto; padding:2rem 1.5rem 4rem; }
+h1 { font-family:'Cormorant Garamond',serif; font-weight:500; font-size:3rem; line-height:1.1; margin:.5rem 0 1rem; color:var(--ink); }
+h2 { font-family:'Cormorant Garamond',serif; font-weight:500; font-size:1.9rem; margin:2.4rem 0 .6rem; color:var(--ink); }
+h3 { font-size:1.1rem; margin:1.6rem 0 .4rem; color:var(--ink); }
+hr { display:none; }
+a { color:var(--accent); }
+strong { color:var(--ink); }
+table { border-collapse:collapse; width:100%; font-size:.92rem; margin:1rem 0; background:#101010; }
+th, td { border:1px solid rgba(201,168,106,.3); padding:.5rem .6rem; text-align:left; vertical-align:top; }
+th { background:#171717; color:var(--accent); }
+footer { border-top:1px solid var(--rule); padding:1rem 1.5rem; font-size:.9rem; color:var(--muted); text-align:center; }
+@media print { header.mast nav, footer { display:none; } body { background:#fff; color:#000; } }
+</style>
+</head>
+<body>
+<header class="mast"><a href="/ui/">Zintria</a><nav><a href="/ui/legal/terms.html">Terms</a><a href="/ui/legal/privacy.html">Privacy</a><a href="/ui/legal/cookies.html">Cookies</a><a href="/ui/#support">Support</a></nav></header>
+<main>
+<h1>Privacy Policy</h1>
+<p><strong>Last updated:</strong> 19 November 2026</p>
+<p>This notice explains who we are, what personal information we collect, why we use it, how long we keep it, who we share it with, and the rights you have. It is written in plain English. A short table is also on <a href="data-we-hold.html">What we collect and why</a>. Questions: <a href="mailto:support@zintria.co.uk">support@zintria.co.uk</a> or the <a href="/ui/#support">Support page</a>.</p>
+
+<h2 id="who-we-are">1. Who we are</h2>
+<p>Zintria is an executive operating system for businesses, available at <strong>zintria.co.uk</strong>.</p>
+<p>Zintria is run by <strong>Julie Mohabier</strong>, trading as <strong>Zintria</strong>. The controller’s postal address is 26 Chorlton Street, Manchester M16 9HN. You can also contact us at <a href="mailto:support@zintria.co.uk">support@zintria.co.uk</a>.</p>
+<ul>
+<li>Privacy contact: the Zintria team — Support form or <a href="mailto:support@zintria.co.uk">support@zintria.co.uk</a>.</li>
+</ul>
+<p>In this policy, “we”, “us” and “our” mean the business that trades as Zintria. “You” means anyone whose personal information we handle.</p>
+
+<h2 id="roles">2. Controller and processor</h2>
+<p><strong>Controller.</strong> We decide how we use account details, billing information, and security or technical records needed to run the service.</p>
+<p><strong>Processor.</strong> Each customer decides what goes into their workspace and which apps to connect. For that content the customer is the controller and Zintria is the processor. We use it only to provide the service on their instructions.</p>
+<p>If your details appear in a customer’s workspace, contact that business first. We will help them respond. A Data Processing Agreement is not published yet — ask support if you need one.</p>
+
+<h2 id="what-we-collect">3. What information we collect</h2>
+<ul>
+<li><strong>Account:</strong> name, email, bcrypt-hashed password, role, sign-in sessions and password-reset codes (hashed).</li>
+<li><strong>Billing:</strong> Stripe customer and subscription references, plan and usage. Card details go to Stripe only — we never store them.</li>
+<li><strong>Workspace content:</strong> tasks, contacts, documents, invoices, leave and similar records you add.</li>
+<li><strong>Connected apps:</strong> access keys (encrypted) and data you authorise Zintria to copy (for example recent mail, calendar events, accounting contacts).</li>
+<li><strong>Assistant:</strong> questions you ask and information needed to answer them. Not used to train AI models.</li>
+<li><strong>Voice:</strong> text of what you said (speech-to-text happens in your browser).</li>
+<li><strong>Technical:</strong> audit records, security logs, server logs (14 days), and IP/browser details from your visit. The fonts our pages use are stored on and served from our own hosting, so no IP or browser details are sent to Google or any other font service for fonts.</li>
+</ul>
+
+<h2 id="how-we-use">4. How we use it and legal bases</h2>
+<p>We use information to provide Zintria, apply roles, run approved actions in connected apps, bill the subscription, keep the service secure, answer support requests, and meet legal duties.</p>
+<table>
+<thead><tr><th>Information</th><th>Legal basis</th></tr></thead>
+<tbody>
+<tr><td>Account and sign-in</td><td>Contract (or legitimate interests for invited users)</td></tr>
+<tr><td>Billing</td><td>Contract and legal obligation</td></tr>
+<tr><td>Security, audit, logs</td><td>Legitimate interests</td></tr>
+<tr><td>Support</td><td>Legitimate interests</td></tr>
+<tr><td>Workspace content</td><td>Customer’s instructions (we are processor)</td></tr>
+</tbody>
+</table>
+<p>Sickness absence is health data. The customer needs a suitable legal basis and an Article 9 condition. Record only what is needed.</p>
+
+<h2 id="sharing">5. Who we share information with</h2>
+<ul>
+<li>Apps you connect (Microsoft, Google, Slack, Meta, Xero, Intuit, email hosts) on your instructions.</li>
+<li><strong>Render</strong> — hosts the app and database. The service is hosted by Render in Frankfurt, Germany (EU).</li>
+<li><strong>Stripe</strong> — payments.</li>
+<li><strong>AI provider</strong> — assistant questions, for that request only.</li>
+<li><strong>Brevo</strong> — transactional email.</li>
+<li><strong>Fonts</strong> — the typefaces our pages use are stored on and served from our own hosting, so we do not share anything with Google or any other font service for fonts.</li>
+<li>Advisers, law enforcement where required, or a buyer if the business is sold.</li>
+</ul>
+
+<h2 id="international">6. International transfers</h2>
+<p>Hosting is by Render in Frankfurt, Germany (EU). Other providers may also process data outside the UK. Where data leaves the UK we rely on UK-recognised protections (for example the UK–US data bridge or standard contractual clauses). Ask support if you need the detail for a specific provider.</p>
+
+<h2 id="retention">7. How long we keep information</h2>
+<ul>
+<li>Account and workspace content: while the account is active, then until deleted after closure or on request.</li>
+<li>Sessions: up to 7 days or until sign-out. Reset codes: 30 minutes.</li>
+<li>Connected-app keys: until you disconnect, then deleted.</li>
+<li>Finance records: default setting 7 years. Audit: default 10 years. Automatic deletion is not switched on yet.</li>
+<li>Server logs: 14 days. Backups: nightly, kept 30 days.</li>
+</ul>
+
+<h2 id="security">8. Security</h2>
+<ul>
+<li>Passwords and tokens stored hashed; connected-app keys encrypted (AES-256-GCM).</li>
+<li>Roles control what each person can see.</li>
+<li>Nothing is sent or posted in a connected app without approval under your rules.</li>
+<li>HTTPS on zintria.co.uk; role-based access; idle sign-out.</li>
+</ul>
+<p>If a breach is likely to put people’s rights at risk, we will notify those affected and the ICO as required.</p>
+
+<h2 id="export">9. Export and deletion in the product</h2>
+<p>Signed in, open Support → <strong>Your data</strong>:</p>
+<ul>
+<li><strong>Download my data</strong> — JSON of what Zintria holds about you.</li>
+<li><strong>Download all business data (ZIP)</strong> — owners/admins get JSON and CSV per record type, plus photos.</li>
+<li><strong>Erase my account</strong> / delete business — removes or anonymises personal details as described in the product.</li>
+</ul>
+
+<h2 id="cookies">10. Cookies</h2>
+<p>One cookie (<code>zintria_ref</code>) for partner referrals, plus necessary browser storage. No analytics or advertising cookies. See the <a href="cookies.html">Cookies page</a>.</p>
+
+<h2 id="rights">11. Your rights</h2>
+<p>You can ask to access, correct, erase, restrict, port, or object to processing of your personal information, and to withdraw consent where we rely on it. Use Support or email us. We reply within one month. If your information is in a customer’s workspace, contact them first.</p>
+<p>You can complain to the ICO: <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk/make-a-complaint</a>, 0303 123 1113.</p>
+
+<h2 id="children">12. Children</h2>
+<p>Zintria accounts are for adults (18+). We do not knowingly collect children’s account data. Some customer workspaces may hold children’s records as part of their own operations; the customer is the controller for that content.</p>
+
+<h2 id="google">13. Google user data</h2>
+<p>When you connect Gmail or Google Calendar, use of Google API data follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including Limited Use.</p>
+
+<h2 id="changes">14. Changes</h2>
+<p>We will update this page when our practices change and tell account owners about significant changes before they take effect.</p>
+
+<h2 id="contact">15. Contact</h2>
+<p><a href="mailto:support@zintria.co.uk">support@zintria.co.uk</a> · <a href="/ui/#support">Support page</a></p>
+</main>
+<footer>Zintria · <a href="/ui/legal/cookies.html">Cookies</a> · <a href="/ui/#support">Support</a></footer>
+</body>
+</html>

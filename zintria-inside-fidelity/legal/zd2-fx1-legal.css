@@ -1,0 +1,17 @@
+/* 20261024-fx1 legal pages: slim headings with no rules or boxes; nothing wider than a phone. */
+html body h2, html body main h2 { border: 0 !important; border-top: 0 !important; padding-top: 0 !important; background: none !important; box-shadow: none !important; }
+html body .ph { background: none !important; color: inherit !important; padding: 0 !important; }
+html, body { max-width: 100%; overflow-x: hidden; }
+html body main { overflow-wrap: anywhere; }
+html body main table { max-width: 100%; }
+@media (max-width: 640px) {
+  html body main { padding-left: 1rem; padding-right: 1rem; }
+  html body main table:not(.fx1-stack) { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  html body table.fx1-stack, html body table.fx1-stack tbody, html body table.fx1-stack tr, html body table.fx1-stack td { display: block; width: 100%; }
+  html body table.fx1-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  html body table.fx1-stack tr { margin: 0 0 1rem; border: 1px solid var(--z-line, rgba(212, 175, 117, 0.18)); border-radius: 8px; overflow: hidden; }
+  html body table.fx1-stack td { border: 0 !important; border-bottom: 1px solid var(--z-line, rgba(212, 175, 117, 0.18)) !important; }
+  html body table.fx1-stack td:last-child { border-bottom: 0 !important; }
+  html body table.fx1-stack td::before { content: attr(data-label); display: block; font-size: .85rem; color: var(--z-gold, #D4AF75); font-weight: 600; }
+  html body table.fx1-stack td:first-child { font-weight: 600; }
+}

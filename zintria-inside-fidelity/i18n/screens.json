@@ -1,0 +1,1666 @@
+{
+ "languages": [
+  {
+   "code": "en",
+   "name": "English",
+   "dir": "ltr"
+  },
+  {
+   "code": "pl",
+   "name": "Polski",
+   "dir": "ltr"
+  },
+  {
+   "code": "ur",
+   "name": "اردو",
+   "dir": "rtl"
+  },
+  {
+   "code": "pa",
+   "name": "ਪੰਜਾਬੀ",
+   "dir": "ltr"
+  },
+  {
+   "code": "ro",
+   "name": "Română",
+   "dir": "ltr"
+  },
+  {
+   "code": "es",
+   "name": "Español",
+   "dir": "ltr"
+  },
+  {
+   "code": "fr",
+   "name": "Français",
+   "dir": "ltr"
+  },
+  {
+   "code": "ar",
+   "name": "العربية",
+   "dir": "rtl"
+  }
+ ],
+ "labels": {
+  "My Day": {
+   "pl": "Mój dzień",
+   "ur": "میرا دن",
+   "pa": "ਮੇਰਾ ਦਿਨ",
+   "ro": "Ziua mea",
+   "es": "Mi día",
+   "fr": "Ma journée",
+   "ar": "يومي"
+  },
+  "Reports": {
+   "pl": "Raporty",
+   "ur": "رپورٹیں",
+   "pa": "ਰਿਪੋਰਟਾਂ",
+   "ro": "Rapoarte",
+   "es": "Informes",
+   "fr": "Rapports",
+   "ar": "التقارير"
+  },
+  "Starter value": {
+   "pl": "Wartość",
+   "ur": "قدر",
+   "pa": "ਮੁੱਲ",
+   "ro": "Valoare",
+   "es": "Valor",
+   "fr": "Valeur",
+   "ar": "القيمة"
+  },
+  "Pricing": {
+   "pl": "Cennik",
+   "ur": "قیمتیں",
+   "pa": "ਕੀਮਤਾਂ",
+   "ro": "Prețuri",
+   "es": "Precios",
+   "fr": "Prix",
+   "ar": "الأسعار"
+  },
+  "Your business": {
+   "pl": "Twoja firma",
+   "ur": "آپ کا کاروبار",
+   "pa": "ਤੁਹਾਡਾ ਕਾਰੋਬਾਰ",
+   "ro": "Afacerea ta",
+   "es": "Tu negocio",
+   "fr": "Votre entreprise",
+   "ar": "عملك"
+  },
+  "Help": {
+   "pl": "Pomoc",
+   "ur": "مدد",
+   "pa": "ਮਦਦ",
+   "ro": "Ajutor",
+   "es": "Ayuda",
+   "fr": "Aide",
+   "ar": "مساعدة"
+  },
+  "Reminders": {
+   "pl": "Przypomnienia",
+   "ur": "یاددہانیاں",
+   "pa": "ਯਾਦਾਂ",
+   "ro": "Reamintiri",
+   "es": "Recordatorios",
+   "fr": "Rappels",
+   "ar": "التذكيرات"
+  },
+  "Urgent": {
+   "pl": "Pilne",
+   "ur": "فوری",
+   "pa": "ਫੌਰੀ",
+   "ro": "Urgent",
+   "es": "Urgente",
+   "fr": "Urgent",
+   "ar": "عاجل"
+  },
+  "Approvals": {
+   "pl": "Do zatwierdzenia",
+   "ur": "منظوریاں",
+   "pa": "ਮਨਜ਼ੂਰੀਆਂ",
+   "ro": "De aprobat",
+   "es": "Aprobaciones",
+   "fr": "À approuver",
+   "ar": "الموافقات"
+  },
+  "Messages": {
+   "pl": "Wiadomości",
+   "ur": "پیغامات",
+   "pa": "ਸੁਨੇਹੇ",
+   "ro": "Mesaje",
+   "es": "Mensajes",
+   "fr": "Messages",
+   "ar": "الرسائل"
+  },
+  "Blocked": {
+   "pl": "Zablokowane",
+   "ur": "رکا ہوا",
+   "pa": "ਰੁਕਿਆ ਹੋਇਆ",
+   "ro": "Blocat",
+   "es": "Bloqueado",
+   "fr": "Bloqué",
+   "ar": "متوقف"
+  },
+  "Meetings": {
+   "pl": "Spotkania",
+   "ur": "میٹنگیں",
+   "pa": "ਮੀਟਿੰਗਾਂ",
+   "ro": "Ședințe",
+   "es": "Reuniones",
+   "fr": "Réunions",
+   "ar": "الاجتماعات"
+  },
+  "Documents": {
+   "pl": "Dokumenty",
+   "ur": "دستاویزات",
+   "pa": "کاغذات",
+   "ro": "Documente",
+   "es": "Documentos",
+   "fr": "Documents",
+   "ar": "المستندات"
+  },
+  "Finance": {
+   "pl": "Pieniądze",
+   "ur": "پیسے",
+   "pa": "ਪੈਸੇ",
+   "ro": "Bani",
+   "es": "Dinero",
+   "fr": "Argent",
+   "ar": "المال"
+  },
+  "Team": {
+   "pl": "Zespół",
+   "ur": "ٹیم",
+   "pa": "ਟੀਮ",
+   "ro": "Echipa",
+   "es": "Equipo",
+   "fr": "Équipe",
+   "ar": "الفريق"
+  },
+  "Leave": {
+   "pl": "Urlopy",
+   "ur": "چھٹی",
+   "pa": "ਛੁੱਟੀ",
+   "ro": "Concedii",
+   "es": "Ausencias",
+   "fr": "Congés",
+   "ar": "الإجازات"
+  },
+  "Settings": {
+   "pl": "Ustawienia",
+   "ur": "ترتیبات",
+   "pa": "ਸੈਟਿੰਗਾਂ",
+   "ro": "Setări",
+   "es": "Ajustes",
+   "fr": "Réglages",
+   "ar": "الإعدادات"
+  },
+  "User management": {
+   "pl": "Użytkownicy",
+   "ur": "صارفین",
+   "pa": "ਵਰਤੋਂਕਾਰ",
+   "ro": "Utilizatori",
+   "es": "Usuarios",
+   "fr": "Utilisateurs",
+   "ar": "المستخدمون"
+  },
+  "New hire": {
+   "pl": "Nowa osoba",
+   "ur": "نیا ملازم",
+   "pa": "ਨਵਾਂ ਵਿਅਕਤੀ",
+   "ro": "Persoană nouă",
+   "es": "Nueva persona",
+   "fr": "Nouvelle personne",
+   "ar": "شخص جديد"
+  },
+  "HR approvals": {
+   "pl": "Zgody kadr",
+   "ur": "عملے کی منظوریاں",
+   "pa": "ਸਟਾਫ ਦੀ ਮਨਜ਼ੂਰੀ",
+   "ro": "Aprobări de personal",
+   "es": "Aprobaciones de personal",
+   "fr": "Accords du personnel",
+   "ar": "موافقات الموظفين"
+  },
+  "HR": {
+   "pl": "Kadry",
+   "ur": "عملہ",
+   "pa": "ਸਟਾਫ",
+   "ro": "Personal",
+   "es": "Personal",
+   "fr": "Personnel",
+   "ar": "الموظفون"
+  },
+  "People and access": {
+   "pl": "Osoby i dostęp",
+   "ur": "لوگ اور رسائی",
+   "pa": "ਲੋਕ ਅਤੇ ਪਹੁੰਚ",
+   "ro": "Persoane și acces",
+   "es": "Personas y acceso",
+   "fr": "Personnes et accès",
+   "ar": "الأشخاص والوصول"
+  },
+  "Travel": {
+   "pl": "Podróże",
+   "ur": "سفر",
+   "pa": "ਯਾਤਰਾ",
+   "ro": "Călătorii",
+   "es": "Viajes",
+   "fr": "Voyages",
+   "ar": "السفر"
+  },
+  "Sign out": {
+   "pl": "Wyloguj się",
+   "ur": "سائن آؤٹ",
+   "pa": "ਬਾਹਰ ਜਾਓ",
+   "ro": "Ieși din cont",
+   "es": "Salir",
+   "fr": "Se déconnecter",
+   "ar": "تسجيل الخروج"
+  },
+  "Menu": {
+   "pl": "Menu",
+   "ur": "فہرست",
+   "pa": "ਮੀਨੂ",
+   "ro": "Meniu",
+   "es": "Menú",
+   "fr": "Menu",
+   "ar": "القائمة"
+  },
+  "Close": {
+   "pl": "Zamknij",
+   "ur": "بند کریں",
+   "pa": "ਬੰਦ ਕਰੋ",
+   "ro": "Închide",
+   "es": "Cerrar",
+   "fr": "Fermer",
+   "ar": "إغلاق"
+  },
+  "More": {
+   "pl": "Więcej",
+   "ur": "مزید",
+   "pa": "ਹੋਰ",
+   "ro": "Mai mult",
+   "es": "Más",
+   "fr": "Plus",
+   "ar": "المزيد"
+  },
+  "Search": {
+   "pl": "Szukaj",
+   "ur": "تلاش",
+   "pa": "ਖੋਜੋ",
+   "ro": "Caută",
+   "es": "Buscar",
+   "fr": "Chercher",
+   "ar": "بحث"
+  },
+  "Generate report": {
+   "pl": "Zrób raport",
+   "ur": "رپورٹ بنائیں",
+   "pa": "ਰਿਪੋਰਟ ਬਣਾਓ",
+   "ro": "Fă raportul",
+   "es": "Crear informe",
+   "fr": "Faire le rapport",
+   "ar": "أنشئ التقرير"
+  },
+  "Add to the day": {
+   "pl": "Dodaj do dnia",
+   "ur": "دن میں شامل کریں",
+   "pa": "ਦਿਨ ਵਿੱਚ ਜੋੜੋ",
+   "ro": "Adaugă la zi",
+   "es": "Añadir al día",
+   "fr": "Ajouter à la journée",
+   "ar": "أضف إلى اليوم"
+  },
+  "Back to the day": {
+   "pl": "Wróć do dnia",
+   "ur": "دن پر واپس",
+   "pa": "ਦਿਨ ਤੇ ਵਾਪਸ",
+   "ro": "Înapoi la zi",
+   "es": "Volver al día",
+   "fr": "Retour à la journée",
+   "ar": "العودة إلى اليوم"
+  },
+  "See the demos": {
+   "pl": "Zobacz pokazy",
+   "ur": "نمونے دیکھیں",
+   "pa": "ਨਮੂਨੇ ਵੇਖੋ",
+   "ro": "Vezi prezentările",
+   "es": "Ver las demos",
+   "fr": "Voir les démos",
+   "ar": "شاهد العروض"
+  },
+  "Tell Zintria about your business": {
+   "pl": "Opowiedz Zintrii o firmie",
+   "ur": "زینٹریا کو اپنے کاروبار کے بارے میں بتائیں",
+   "pa": "ਜ਼ਿੰਟਰੀਆ ਨੂੰ ਆਪਣੇ ਕਾਰੋਬਾਰ ਬਾਰੇ ਦੱਸੋ",
+   "ro": "Spune-i Zintria despre afacerea ta",
+   "es": "Cuéntale a Zintria sobre tu negocio",
+   "fr": "Parlez de votre entreprise à Zintria",
+   "ar": "أخبر زينتريا عن عملك"
+  },
+  "Daily": {
+   "pl": "Dzień",
+   "ur": "روزانہ",
+   "pa": "ਰੋਜ਼ਾਨਾ",
+   "ro": "Zi",
+   "es": "Día",
+   "fr": "Jour",
+   "ar": "اليوم"
+  },
+  "Weekly": {
+   "pl": "Tydzień",
+   "ur": "ہفتہ وار",
+   "pa": "ਹਫ਼ਤੇਵਾਰ",
+   "ro": "Săptămână",
+   "es": "Semana",
+   "fr": "Semaine",
+   "ar": "الأسبوع"
+  },
+  "Monthly": {
+   "pl": "Miesiąc",
+   "ur": "ماہانہ",
+   "pa": "ਮਹੀਨੇਵਾਰ",
+   "ro": "Lună",
+   "es": "Mes",
+   "fr": "Mois",
+   "ar": "الشهر"
+  },
+  "Send to": {
+   "pl": "Wyślij do",
+   "ur": "بھیجیں",
+   "pa": "ਭੇਜੋ",
+   "ro": "Trimite către",
+   "es": "Enviar a",
+   "fr": "Envoyer à",
+   "ar": "أرسل إلى"
+  },
+  "Save": {
+   "pl": "Zapisz",
+   "ur": "محفوظ کریں",
+   "pa": "ਸੰਭਾਲੋ",
+   "ro": "Salvează",
+   "es": "Guardar",
+   "fr": "Enregistrer",
+   "ar": "حفظ"
+  },
+  "Cancel": {
+   "pl": "Anuluj",
+   "ur": "منسوخ",
+   "pa": "ਰੱਦ",
+   "ro": "Anulează",
+   "es": "Cancelar",
+   "fr": "Annuler",
+   "ar": "إلغاء"
+  },
+  "Yes": {
+   "pl": "Tak",
+   "ur": "ہاں",
+   "pa": "ਹਾਂ",
+   "ro": "Da",
+   "es": "Sí",
+   "fr": "Oui",
+   "ar": "نعم"
+  },
+  "No": {
+   "pl": "Nie",
+   "ur": "نہیں",
+   "pa": "ਨਹੀਂ",
+   "ro": "Nu",
+   "es": "No",
+   "fr": "Non",
+   "ar": "لا"
+  },
+  "Continue": {
+   "pl": "Dalej",
+   "ur": "آگے",
+   "pa": "ਅੱਗੇ",
+   "ro": "Continuă",
+   "es": "Continuar",
+   "fr": "Continuer",
+   "ar": "متابعة"
+  },
+  "Send": {
+   "pl": "Wyślij",
+   "ur": "بھیجیں",
+   "pa": "ਭੇਜੋ",
+   "ro": "Trimite",
+   "es": "Enviar",
+   "fr": "Envoyer",
+   "ar": "إرسال"
+  },
+  "Ask for help": {
+   "pl": "Poproś o pomoc",
+   "ur": "مدد مانگیں",
+   "pa": "ਮਦਦ ਮੰਗੋ",
+   "ro": "Cere ajutor",
+   "es": "Pedir ayuda",
+   "fr": "Demander de l'aide",
+   "ar": "اطلب المساعدة"
+  },
+  "Needs attention": {
+   "pl": "Wymaga uwagi",
+   "ur": "توجہ چاہیے",
+   "pa": "ਧਿਆਨ ਚਾਹੀਦਾ ਹੈ",
+   "ro": "Cere atenție",
+   "es": "Necesita atención",
+   "fr": "Demande attention",
+   "ar": "يحتاج إلى انتباه"
+  },
+  "Language for this business": {
+   "pl": "Język tej firmy",
+   "ur": "اس کاروبار کی زبان",
+   "pa": "ਇਸ ਕਾਰੋਬਾਰ ਦੀ ਭਾਸ਼ਾ",
+   "ro": "Limba acestei afaceri",
+   "es": "Idioma de este negocio",
+   "fr": "Langue de cette entreprise",
+   "ar": "لغة هذا العمل"
+  },
+  "This sets the language for My Day, the menu, the buttons, reports, and Gia's written answers.": {
+   "pl": "To ustawia język dla Mojego dnia, menu, przycisków, raportów i pisemnych odpowiedzi Gii.",
+   "ur": "یہ میرا دن، فہرست، بٹن، رپورٹیں اور جیا کے لکھے جوابات کی زبان مقرر کرتا ہے۔",
+   "pa": "ਇਹ ਮੇਰਾ ਦਿਨ، ਮੀਨੂ، ਬਟਨ، ਰਿਪੋਰਟਾਂ ਅਤੇ ਜੀਆ ਦੇ ਲਿਖੇ ਜਵਾਬਾਂ ਦੀ ਭਾਸ਼ਾ ਰੱਖਦਾ ਹੈ।",
+   "ro": "Asta setează limba pentru Ziua mea, meniu, butoane, rapoarte și răspunsurile scrise ale Gia.",
+   "es": "Esto fija el idioma de Mi día, el menú, los botones, los informes y las respuestas escritas de Gia.",
+   "fr": "Ceci règle la langue de Ma journée, du menu, des boutons, des rapports et des réponses écrites de Gia.",
+   "ar": "هذا يضبط لغة يومي والقائمة والأزرار والتقارير وإجابات جيا المكتوبة."
+  },
+  "Saved.": {
+   "pl": "Zapisane.",
+   "ur": "محفوظ ہو گیا۔",
+   "pa": "ਸੰਭਾਲ ਲਿਆ।",
+   "ro": "Salvat.",
+   "es": "Guardado.",
+   "fr": "Enregistré.",
+   "ar": "تم الحفظ."
+  },
+  "That did not save. Please try again.": {
+   "pl": "Nie zapisano. Spróbuj jeszcze raz.",
+   "ur": "محفوظ نہیں ہوا۔ دوبارہ کوشش کریں۔",
+   "pa": "ਸੰਭਾਲਿਆ ਨਹੀਂ ਗਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+   "ro": "Nu s-a salvat. Încearcă din nou.",
+   "es": "No se guardó. Inténtalo de nuevo.",
+   "fr": "Ce n'est pas enregistré. Réessayez.",
+   "ar": "لم يُحفظ. حاول مرة أخرى."
+  },
+  "Choose one of the listed languages.": {
+   "pl": "Wybierz jeden z podanych języków.",
+   "ur": "دی گئی زبانوں میں سے ایک چنیں۔",
+   "pa": "ਦਿੱਤੀਆਂ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚੋਂ ਇੱਕ ਚੁਣੋ।",
+   "ro": "Alege una dintre limbile din listă.",
+   "es": "Elige uno de los idiomas de la lista.",
+   "fr": "Choisissez une des langues de la liste.",
+   "ar": "اختر لغة من القائمة."
+  },
+  "My Day report": {
+   "pl": "Raport z mojego dnia",
+   "ur": "میرے دن کی رپورٹ",
+   "pa": "ਮੇਰੇ ਦਿਨ ਦੀ ਰਿਪੋਰਟ",
+   "ro": "Raportul zilei mele",
+   "es": "Informe de mi día",
+   "fr": "Rapport de ma journée",
+   "ar": "تقرير يومي"
+  },
+  "Weekly report": {
+   "pl": "Raport tygodnia",
+   "ur": "ہفتے کی رپورٹ",
+   "pa": "ਹਫ਼ਤੇ ਦੀ ਰਿਪੋਰਟ",
+   "ro": "Raportul săptămânii",
+   "es": "Informe de la semana",
+   "fr": "Rapport de la semaine",
+   "ar": "تقرير الأسبوع"
+  },
+  "Monthly report": {
+   "pl": "Raport miesiąca",
+   "ur": "مہینے کی رپورٹ",
+   "pa": "ਮਹੀਨੇ ਦੀ ਰਿਪੋਰਟ",
+   "ro": "Raportul lunii",
+   "es": "Informe del mes",
+   "fr": "Rapport du mois",
+   "ar": "تقرير الشهر"
+  },
+  "Daily snapshot": {
+   "pl": "Obraz dnia",
+   "ur": "دن کا خلاصہ",
+   "pa": "ਦਿਨ ਦਾ خلاصہ",
+   "ro": "Imaginea zilei",
+   "es": "Resumen del día",
+   "fr": "Image du jour",
+   "ar": "ملخص اليوم"
+  },
+  "Weekly summary": {
+   "pl": "Podsumowanie tygodnia",
+   "ur": "ہفتے کا خلاصہ",
+   "pa": "ਹਫ਼ਤੇ ਦਾ خلاصہ",
+   "ro": "Rezumatul săptămânii",
+   "es": "Resumen de la semana",
+   "fr": "Résumé de la semaine",
+   "ar": "ملخص الأسبوع"
+  },
+  "Monthly summary": {
+   "pl": "Podsumowanie miesiąca",
+   "ur": "مہینے کا خلاصہ",
+   "pa": "ਮਹੀਨੇ ਦਾ خلاصہ",
+   "ro": "Rezumatul lunii",
+   "es": "Resumen del mes",
+   "fr": "Résumé du mois",
+   "ar": "ملخص الشهر"
+  },
+  "Everything from My Day in one scannable view — daily snapshot or weekly roll-up.": {
+   "pl": "Wszystko z Mojego dnia w jednym widoku — obraz dnia albo podsumowanie tygodnia.",
+   "ur": "میرے دن کی ہر چیز ایک نظر میں — دن کا خلاصہ یا ہفتے کا خلاصہ۔",
+   "pa": "ਮੇਰੇ ਦਿਨ ਦੀ ਹਰ ਚੀਜ਼ ਇੱਕ ਨਜ਼ਰ ਵਿੱਚ — ਦਿਨ ਦਾ ਜਾਂ ਹਫ਼ਤੇ ਦਾ خلاصہ।",
+   "ro": "Tot din Ziua mea, într-o singură privire — ziua sau săptămâna.",
+   "es": "Todo lo de Mi día en una sola vista — el día o la semana.",
+   "fr": "Tout de Ma journée en un seul regard — le jour ou la semaine.",
+   "ar": "كل ما في يومي في نظرة واحدة — ملخص اليوم أو الأسبوع."
+  },
+  "Send to puts it on chosen people’s My Day and bell in Zintria.": {
+   "pl": "Wyślij do kładzie to na Moim dniu i dzwonku wybranych osób w Zintrii.",
+   "ur": "بھیجیں اسے منتخب لوگوں کے میرے دن اور گھنٹی پر رکھتا ہے۔",
+   "pa": "ਭੇਜੋ ਇਸ ਨੂੰ ਚੁਣੇ ਲੋਕਾਂ ਦੇ ਮੇਰੇ ਦਿਨ ਅਤੇ ਘੰਟੀ ਉੱਤੇ ਰੱਖਦਾ ਹੈ।",
+   "ro": "Trimite către îl pune în Ziua mea și în clopoțelul persoanelor alese.",
+   "es": "Enviar a lo pone en Mi día y en la campana de las personas elegidas.",
+   "fr": "Envoyer à le place dans Ma journée et la cloche des personnes choisies.",
+   "ar": "أرسل إلى يضعه في يومي وجرس الأشخاص الذين تختارهم."
+  },
+  "None in this period.": {
+   "pl": "Nic w tym czasie.",
+   "ur": "اس عرصے میں کچھ نہیں۔",
+   "pa": "ਇਸ ਸਮੇਂ ਕੁਝ ਨਹੀਂ।",
+   "ro": "Nimic în această perioadă.",
+   "es": "Nada en este período.",
+   "fr": "Rien sur cette période.",
+   "ar": "لا شيء في هذه الفترة."
+  },
+  "Still overdue": {
+   "pl": "Nadal po terminie",
+   "ur": "اب بھی دیر",
+   "pa": "ਅਜੇ ਵੀ دیر",
+   "ro": "Încă întârziat",
+   "es": "Aún con retraso",
+   "fr": "Encore en retard",
+   "ar": "ما زال متأخرًا"
+  },
+  "No date": {
+   "pl": "Bez daty",
+   "ur": "بغیر تاریخ",
+   "pa": "ਬਿਨਾਂ ਤਾਰੀਖ",
+   "ro": "Fără dată",
+   "es": "Sin fecha",
+   "fr": "Sans date",
+   "ar": "بدون تاريخ"
+  },
+  "Nobody away": {
+   "pl": "Nikt nie jest nieobecny",
+   "ur": "کوئی غیر حاضر نہیں",
+   "pa": "ਕੋਈ ਗੈਰਹਾਜ਼ਰ ਨਹੀਂ",
+   "ro": "Nimeni nu lipsește",
+   "es": "Nadie está ausente",
+   "fr": "Personne n'est absent",
+   "ar": "لا أحد غائب"
+  },
+  "away, cover in place": {
+   "pl": "nieobecnych, zastępstwo jest",
+   "ur": "غیر حاضر، متبادل موجود ہے",
+   "pa": "ਗੈਰਹਾਜ਼ਰ، ਬਦਲੀ ਹੈ",
+   "ro": "absenți, înlocuitorul este aici",
+   "es": "ausentes, el reemplazo está listo",
+   "fr": "absents, le remplaçant est là",
+   "ar": "غائبون، والبديل موجود"
+  },
+  "Empty": {
+   "pl": "Pusto",
+   "ur": "خالی",
+   "pa": "ਖਾਲੀ",
+   "ro": "Gol",
+   "es": "Vacío",
+   "fr": "Vide",
+   "ar": "فارغ"
+  },
+  "1 item": {
+   "pl": "1 pozycja",
+   "ur": "1 چیز",
+   "pa": "1 چیز",
+   "ro": "1 element",
+   "es": "1 elemento",
+   "fr": "1 élément",
+   "ar": "عنصر واحد"
+  },
+  "{n} items": {
+   "pl": "{n} pozycji",
+   "ur": "{n} چیزیں",
+   "pa": "{n} چیزاں",
+   "ro": "{n} elemente",
+   "es": "{n} elementos",
+   "fr": "{n} éléments",
+   "ar": "{n} عناصر"
+  },
+  "Late tasks": {
+   "pl": "Spóźnione zadania",
+   "ur": "دیر سے کام",
+   "pa": "ਦੇਰ ਵਾਲੇ ਕੰਮ",
+   "ro": "Sarcini întârziate",
+   "es": "Tareas atrasadas",
+   "fr": "Tâches en retard",
+   "ar": "مهام متأخرة"
+  },
+  "Open problems": {
+   "pl": "Otwarte problemy",
+   "ur": "کھلے مسائل",
+   "pa": "ਖੁੱਲ੍ਹੀਆਂ ਸਮੱਸਿਆਂ",
+   "ro": "Probleme deschise",
+   "es": "Problemas abiertos",
+   "fr": "Problèmes ouverts",
+   "ar": "مشكلات مفتوحة"
+  },
+  "Waiting for a yes": {
+   "pl": "Czeka na tak",
+   "ur": "ہاں کا انتظار",
+   "pa": "ਹਾਂ ਦੀ ਉਡੀਕ",
+   "ro": "Așteaptă un da",
+   "es": "Esperando un sí",
+   "fr": "En attente d'un oui",
+   "ar": "بانتظار الموافقة"
+  },
+  "Monday": {
+   "pl": "poniedziałek",
+   "ur": "پیر",
+   "pa": "ਸੋਮਵਾਰ",
+   "ro": "luni",
+   "es": "lunes",
+   "fr": "lundi",
+   "ar": "الاثنين"
+  },
+  "Tuesday": {
+   "pl": "wtorek",
+   "ur": "منگل",
+   "pa": "ਮੰਗਲਵਾਰ",
+   "ro": "marți",
+   "es": "martes",
+   "fr": "mardi",
+   "ar": "الثلاثاء"
+  },
+  "Wednesday": {
+   "pl": "środa",
+   "ur": "بدھ",
+   "pa": "ਬੁੱਧਵਾਰ",
+   "ro": "miercuri",
+   "es": "miércoles",
+   "fr": "mercredi",
+   "ar": "الأربعاء"
+  },
+  "Thursday": {
+   "pl": "czwartek",
+   "ur": "جمعرات",
+   "pa": "ਵੀਰਵਾਰ",
+   "ro": "joi",
+   "es": "jueves",
+   "fr": "jeudi",
+   "ar": "الخميس"
+  },
+  "Friday": {
+   "pl": "piątek",
+   "ur": "جمعہ",
+   "pa": "ਸ਼ੁੱਕਰਵਾਰ",
+   "ro": "vineri",
+   "es": "viernes",
+   "fr": "vendredi",
+   "ar": "الجمعة"
+  },
+  "Saturday": {
+   "pl": "sobota",
+   "ur": "ہفتہ",
+   "pa": "ਸ਼ਨੀਵਾਰ",
+   "ro": "sâmbătă",
+   "es": "sábado",
+   "fr": "samedi",
+   "ar": "السبت"
+  },
+  "Sunday": {
+   "pl": "niedziela",
+   "ur": "اتوار",
+   "pa": "ਐਤਵਾਰ",
+   "ro": "duminică",
+   "es": "domingo",
+   "fr": "dimanche",
+   "ar": "الأحد"
+  },
+  "January": {
+   "pl": "stycznia",
+   "ur": "جنوری",
+   "pa": "ਜਨਵਰੀ",
+   "ro": "ianuarie",
+   "es": "enero",
+   "fr": "janvier",
+   "ar": "يناير"
+  },
+  "February": {
+   "pl": "lutego",
+   "ur": "فروری",
+   "pa": "ਫ਼ਰਵਰੀ",
+   "ro": "februarie",
+   "es": "febrero",
+   "fr": "février",
+   "ar": "فبراير"
+  },
+  "March": {
+   "pl": "marca",
+   "ur": "مارچ",
+   "pa": "ਮਾਰਚ",
+   "ro": "martie",
+   "es": "marzo",
+   "fr": "mars",
+   "ar": "مارس"
+  },
+  "April": {
+   "pl": "kwietnia",
+   "ur": "اپریل",
+   "pa": "ਅਪ੍ਰੈਲ",
+   "ro": "aprilie",
+   "es": "abril",
+   "fr": "avril",
+   "ar": "أبريل"
+  },
+  "May": {
+   "pl": "maja",
+   "ur": "مئی",
+   "pa": "ਮਈ",
+   "ro": "mai",
+   "es": "mayo",
+   "fr": "mai",
+   "ar": "مايو"
+  },
+  "June": {
+   "pl": "czerwca",
+   "ur": "جون",
+   "pa": "ਜੂਨ",
+   "ro": "iunie",
+   "es": "junio",
+   "fr": "juin",
+   "ar": "يونيو"
+  },
+  "July": {
+   "pl": "lipca",
+   "ur": "جولائی",
+   "pa": "ਜੁਲਾਈ",
+   "ro": "iulie",
+   "es": "julio",
+   "fr": "juillet",
+   "ar": "يوليو"
+  },
+  "August": {
+   "pl": "sierpnia",
+   "ur": "اگست",
+   "pa": "ਅਗਸਤ",
+   "ro": "august",
+   "es": "agosto",
+   "fr": "août",
+   "ar": "أغسطس"
+  },
+  "September": {
+   "pl": "września",
+   "ur": "ستمبر",
+   "pa": "ਸਤੰਬਰ",
+   "ro": "septembrie",
+   "es": "septiembre",
+   "fr": "septembre",
+   "ar": "سبتمبر"
+  },
+  "October": {
+   "pl": "października",
+   "ur": "اکتوبر",
+   "pa": "ਅਕਤੂਬਰ",
+   "ro": "octombrie",
+   "es": "octubre",
+   "fr": "octobre",
+   "ar": "أكتوبر"
+  },
+  "November": {
+   "pl": "listopada",
+   "ur": "نومبر",
+   "pa": "ਨਵੰਬਰ",
+   "ro": "noiembrie",
+   "es": "noviembre",
+   "fr": "novembre",
+   "ar": "نوفمبر"
+  },
+  "December": {
+   "pl": "grudnia",
+   "ur": "دسمبر",
+   "pa": "ਦਸੰਬਰ",
+   "ro": "decembrie",
+   "es": "diciembre",
+   "fr": "décembre",
+   "ar": "ديسمبر"
+  },
+  "Sorry, I have no answer for that.": {
+   "pl": "Przepraszam, nie mam na to odpowiedzi.",
+   "ur": "معاف کیجیے، میرے پاس اس کا جواب نہیں۔",
+   "pa": "ਮਾਫ਼ ਕਰਨਾ, ਮੇਰੇ ਕੋਲ ਇਸ ਦਾ ਜਵਾਬ ਨਹੀਂ।",
+   "ro": "Îmi pare rău, nu am un răspuns pentru asta.",
+   "es": "Lo siento, no tengo una respuesta para eso.",
+   "fr": "Désolée, je n'ai pas de réponse à cela.",
+   "ar": "آسفة، ليس لدي جواب لهذا."
+  },
+  "No problem, I've left it.": {
+   "pl": "Dobrze, zostawiam to.",
+   "ur": "ٹھیک ہے، میں نے اسے چھوڑ دیا۔",
+   "pa": "ਠੀਕ ਹੈ, ਮੈਂ ਇਸ ਨੂੰ ਛੱਡ ਦਿੱਤਾ।",
+   "ro": "Bine, l-am lăsat așa.",
+   "es": "De acuerdo, lo dejo así.",
+   "fr": "D'accord, je le laisse ainsi.",
+   "ar": "حسنًا، تركته كما هو."
+  },
+  "Your role can't do that here.": {
+   "pl": "Twoja rola nie może tego tu zrobić.",
+   "ur": "آپ کا کردار یہ یہاں نہیں کر سکتا۔",
+   "pa": "ਤੁਹਾਡਾ ਰੋਲ ਇਹ ਇੱਥੇ ਨਹੀਂ ਕਰ ਸਕਦਾ।",
+   "ro": "Rolul tău nu poate face asta aici.",
+   "es": "Tu papel no puede hacer eso aquí.",
+   "fr": "Votre rôle ne peut pas faire cela ici.",
+   "ar": "دورك لا يسمح بهذا هنا."
+  },
+  "Done.": {
+   "pl": "Gotowe.",
+   "ur": "ہو گیا۔",
+   "pa": "ਹੋ ਗਿਆ।",
+   "ro": "Gata.",
+   "es": "Hecho.",
+   "fr": "C'est fait.",
+   "ar": "تم."
+  },
+  "Your role can't do that here, so please ask a manager.": {
+   "pl": "Twoja rola nie może tego tu zrobić. Poproś kierownika.",
+   "ur": "آپ کا کردار یہ یہاں نہیں کر سکتا۔ براہ کرم مینیجر سے کہیں۔",
+   "pa": "ਤੁਹਾਡਾ ਰੋਲ ਇਹ ਇੱਥੇ ਨਹੀਂ ਕਰ ਸਕਦਾ। ਮੈਨੇਜਰ ਨੂੰ ਕਹੋ।",
+   "ro": "Rolul tău nu poate face asta aici. Roagă un manager.",
+   "es": "Tu papel no puede hacer eso aquí. Pídeselo a un responsable.",
+   "fr": "Votre rôle ne peut pas faire cela ici. Demandez à un responsable.",
+   "ar": "دورك لا يسمح بهذا هنا. اطلب ذلك من المدير."
+  },
+  "Something went wrong, please try again.": {
+   "pl": "Coś poszło nie tak. Spróbuj jeszcze raz.",
+   "ur": "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔",
+   "pa": "ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+   "ro": "Ceva nu a mers. Încearcă din nou.",
+   "es": "Algo salió mal. Inténtalo de nuevo.",
+   "fr": "Quelque chose s'est mal passé. Réessayez.",
+   "ar": "حدث خطأ. حاول مرة أخرى."
+  },
+  "Gia is not switched on yet. Please try again later.": {
+   "pl": "Gia nie jest jeszcze włączona. Spróbuj później.",
+   "ur": "جیا ابھی چالو نہیں۔ بعد میں کوشش کریں۔",
+   "pa": "ਜੀਆ ਅਜੇ ਚਾਲੂ ਨਹੀਂ। ਬਾਅਦ ਵਿੱਚ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+   "ro": "Gia nu este pornită încă. Încearcă mai târziu.",
+   "es": "Gia aún no está encendida. Inténtalo más tarde.",
+   "fr": "Gia n'est pas encore activée. Réessayez plus tard.",
+   "ar": "جيا ليست مفعّلة بعد. حاول لاحقًا."
+  },
+  "Booking is never automatic.": {
+   "pl": "Rezerwacja nigdy nie dzieje się sama.",
+   "ur": "بکنگ کبھی خود نہیں ہوتی۔",
+   "pa": "ਬੁਕਿੰਗ ਕਦੇ ਆਪੇ ਨਹੀਂ ਹੁੰਦੀ।",
+   "ro": "Rezervarea nu se face niciodată singură.",
+   "es": "La reserva nunca se hace sola.",
+   "fr": "La réservation ne se fait jamais toute seule.",
+   "ar": "الحجز لا يتم من تلقاء نفسه أبدًا."
+  },
+  "Add to My Day": {
+   "pl": "Dodaj do Mojego dnia",
+   "ur": "میرے دن میں شامل کریں",
+   "pa": "ਮੇਰੇ ਦਿਨ ਵਿੱਚ ਜੋੜੋ",
+   "ro": "Adaugă la Ziua mea",
+   "es": "Añadir a Mi día",
+   "fr": "Ajouter à Ma journée",
+   "ar": "أضف إلى يومي"
+  },
+  "Add to calendar": {
+   "pl": "Dodaj do kalendarza",
+   "ur": "کیلنڈر میں شامل کریں",
+   "pa": "ਕੈਲੰਡਰ ਵਿੱਚ ਜੋੜੋ",
+   "ro": "Adaugă în calendar",
+   "es": "Añadir al calendario",
+   "fr": "Ajouter au calendrier",
+   "ar": "أضف إلى التقويم"
+  },
+  "Save as a draft (not sent)": {
+   "pl": "Zapisz jako szkic (nie wysłane)",
+   "ur": "مسودہ محفوظ کریں (نہیں بھیجا گیا)",
+   "pa": "ਖਰੜੇ ਵਜੋਂ ਸੰਭਾਲੋ (ਨਹੀਂ ਭੇਜਿਆ)",
+   "ro": "Salvează ca ciornă (netrimis)",
+   "es": "Guardar como borrador (no enviado)",
+   "fr": "Enregistrer comme brouillon (non envoyé)",
+   "ar": "احفظ كمسودة (لم يُرسل)"
+  },
+  "Save trip request to My Day": {
+   "pl": "Zapisz prośbę o podróż na Moim dniu",
+   "ur": "سفر کی درخواست میرے دن پر محفوظ کریں",
+   "pa": "ਯਾਤਰਾ ਦੀ ਬੇਨਤੀ ਮੇਰੇ ਦਿਨ ਤੇ ਸੰਭਾਲੋ",
+   "ro": "Salvează cererea de călătorie în Ziua mea",
+   "es": "Guardar la petición de viaje en Mi día",
+   "fr": "Enregistrer la demande de voyage dans Ma journée",
+   "ar": "احفظ طلب السفر في يومي"
+  },
+  "Task": {
+   "pl": "Zadanie",
+   "ur": "کام",
+   "pa": "ਕੰਮ",
+   "ro": "Sarcină",
+   "es": "Tarea",
+   "fr": "Tâche",
+   "ar": "مهمة"
+  },
+  "Due": {
+   "pl": "Termin",
+   "ur": "آخری تاریخ",
+   "pa": "ਆਖਰੀ ਤਾਰੀਖ",
+   "ro": "Termen",
+   "es": "Fecha",
+   "fr": "Échéance",
+   "ar": "الموعد"
+  },
+  "Notes": {
+   "pl": "Notatki",
+   "ur": "نوٹس",
+   "pa": "ਨੋਟ",
+   "ro": "Note",
+   "es": "Notas",
+   "fr": "Notes",
+   "ar": "ملاحظات"
+  },
+  "What": {
+   "pl": "Co",
+   "ur": "کیا",
+   "pa": "ਕੀ",
+   "ro": "Ce",
+   "es": "Qué",
+   "fr": "Quoi",
+   "ar": "ماذا"
+  },
+  "When": {
+   "pl": "Kiedy",
+   "ur": "کب",
+   "pa": "ਕਦੋਂ",
+   "ro": "Când",
+   "es": "Cuándo",
+   "fr": "Quand",
+   "ar": "متى"
+  },
+  "Where": {
+   "pl": "Gdzie",
+   "ur": "کہاں",
+   "pa": "ਕਿੱਥੇ",
+   "ro": "Unde",
+   "es": "Dónde",
+   "fr": "Où",
+   "ar": "أين"
+  },
+  "To": {
+   "pl": "Do",
+   "ur": "کو",
+   "pa": "ਨੂੰ",
+   "ro": "Către",
+   "es": "Para",
+   "fr": "À",
+   "ar": "إلى"
+  },
+  "Subject": {
+   "pl": "Temat",
+   "ur": "موضوع",
+   "pa": "ਵਿਸ਼ਾ",
+   "ro": "Subiect",
+   "es": "Asunto",
+   "fr": "Sujet",
+   "ar": "الموضوع"
+  },
+  "Message": {
+   "pl": "Wiadomość",
+   "ur": "پیغام",
+   "pa": "ਸੁਨੇਹਾ",
+   "ro": "Mesaj",
+   "es": "Mensaje",
+   "fr": "Message",
+   "ar": "رسالة"
+  },
+  "From": {
+   "pl": "Z",
+   "ur": "سے",
+   "pa": "ਤੋਂ",
+   "ro": "Din",
+   "es": "Desde",
+   "fr": "De",
+   "ar": "من"
+  },
+  "Back": {
+   "pl": "Powrót",
+   "ur": "واپسی",
+   "pa": "ਵਾਪਸੀ",
+   "ro": "Înapoi",
+   "es": "Vuelta",
+   "fr": "Retour",
+   "ar": "العودة"
+  },
+  "People": {
+   "pl": "Osoby",
+   "ur": "لوگ",
+   "pa": "لوک",
+   "ro": "Persoane",
+   "es": "Personas",
+   "fr": "Personnes",
+   "ar": "أشخاص"
+  },
+  "Hotel": {
+   "pl": "Hotel",
+   "ur": "ہوٹل",
+   "pa": "ਹੋਟਲ",
+   "ro": "Hotel",
+   "es": "Hotel",
+   "fr": "Hôtel",
+   "ar": "الفندق"
+  },
+  "Out": {
+   "pl": "Wyjazd",
+   "ur": "روانگی",
+   "pa": "ਰਵਾਨਗੀ",
+   "ro": "Plecare",
+   "es": "Salida",
+   "fr": "Départ",
+   "ar": "الذهاب"
+  },
+  "Done, it's in the calendar.": {
+   "pl": "Gotowe, jest w kalendarzu.",
+   "ur": "ہو گیا، یہ کیلنڈر میں ہے۔",
+   "pa": "ਹੋ ਗਿਆ, ਇਹ ਕੈਲੰਡਰ ਵਿੱਚ ਹੈ।",
+   "ro": "Gata, este în calendar.",
+   "es": "Hecho, está en el calendario.",
+   "fr": "C'est fait, c'est dans le calendrier.",
+   "ar": "تم، وهو في التقويم."
+  },
+  "Saved as a draft. Nothing has been sent; open Drafts to check it and send it yourself.": {
+   "pl": "Zapisane jako szkic. Nic nie poszło. Otwórz Szkice, sprawdź i wyślij sam.",
+   "ur": "مسودہ محفوظ ہو گیا۔ کچھ نہیں بھیجا گیا۔ مسودے کھولیں، دیکھیں اور خود بھیجیں۔",
+   "pa": "ਖਰੜਾ ਸੰਭਾਲ ਲਿਆ। ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ। ਖਰੜੇ ਖੋਲ੍ਹੋ, ਵੇਖੋ ਅਤੇ ਆਪੇ ਭੇਜੋ।",
+   "ro": "Salvat ca ciornă. Nu s-a trimis nimic. Deschide Ciornele, verifică și trimite tu.",
+   "es": "Guardado como borrador. No se envió nada. Abre Borradores, revísalo y envíalo tú.",
+   "fr": "Enregistré comme brouillon. Rien n'a été envoyé. Ouvrez Brouillons, vérifiez et envoyez vous-même.",
+   "ar": "حُفظ كمسودة. لم يُرسل شيء. افتح المسودات، راجعه وأرسله بنفسك."
+  },
+  "Done. It's under Urgent on My Day as \"{title}\". Look for that exact title — not the separate late-fee lines.": {
+   "pl": "Gotowe. Jest w Pilne na Moim dniu jako „{title}”. Szukaj dokładnie tego tytułu — nie osobnych linii o opłacie za spóźnienie.",
+   "ur": "ہو گیا۔ یہ میرے دن کے فوری میں «{title}» کے نام سے ہے۔ وہی عنوان دیکھیں — دیر فیس کی الگ سطریں نہیں۔",
+   "pa": "ਹੋ ਗਿਆ। ਇਹ ਮੇਰੇ ਦਿਨ ਦੇ ਫੌਰੀ ਵਿੱਚ \"{title}\" ਵਜੋਂ ਹੈ। ਉਹੀ ਸਿਰਲੇਖ ਵੇਖੋ — ਦੇਰ ਫੀਸ ਦੀਆਂ ਵੱਖਰੀਆਂ ਲਾਈਨਾਂ ਨਹੀਂ।",
+   "ro": "Gata. Este la Urgent în Ziua mea ca „{title}”. Caută exact acest titlu — nu liniile separate despre taxa de întârziere.",
+   "es": "Hecho. Está en Urgente en Mi día como «{title}». Busca ese título exacto — no las líneas aparte de la tasa por retraso.",
+   "fr": "C'est fait. C'est dans Urgent de Ma journée sous « {title} ». Cherchez ce titre exact — pas les lignes séparées sur les frais de retard.",
+   "ar": "تم. إنه في عاجل ضمن يومي باسم «{title}». ابحث عن هذا العنوان نفسه — لا سطور رسوم التأخير المنفصلة."
+  },
+  "Done. It's under Urgent on My Day as \"{title}\" for {when}. Look for that exact title — not the separate late-fee lines.": {
+   "pl": "Gotowe. Jest w Pilne na Moim dniu jako „{title}” na {when}. Szukaj dokładnie tego tytułu — nie osobnych linii o opłacie za spóźnienie.",
+   "ur": "ہو گیا۔ یہ میرے دن کے فوری میں «{title}» کے نام سے ہے، تاریخ {when}۔ وہی عنوان دیکھیں — دیر فیس کی الگ سطریں نہیں۔",
+   "pa": "ਹੋ ਗਿਆ। ਇਹ ਮੇਰੇ ਦਿਨ ਦੇ ਫੌਰੀ ਵਿੱਚ \"{title}\" ਵਜੋਂ ਹੈ, {when} ਲਈ। ਉਹੀ ਸਿਰਲੇਖ ਵੇਖੋ — ਦੇਰ ਫੀਸ ਦੀਆਂ ਵੱਖਰੀਆਂ ਲਾਈਨਾਂ ਨਹੀਂ।",
+   "ro": "Gata. Este la Urgent în Ziua mea ca „{title}” pentru {when}. Caută exact acest titlu — nu liniile separate despre taxa de întârziere.",
+   "es": "Hecho. Está en Urgente en Mi día como «{title}» para {when}. Busca ese título exacto — no las líneas aparte de la tasa por retraso.",
+   "fr": "C'est fait. C'est dans Urgent de Ma journée sous « {title} » pour {when}. Cherchez ce titre exact — pas les lignes séparées sur les frais de retard.",
+   "ar": "تم. إنه في عاجل ضمن يومي باسم «{title}» بتاريخ {when}. ابحث عن هذا العنوان نفسه — لا سطور رسوم التأخير المنفصلة."
+  },
+  "That did not work, please try again.": {
+   "pl": "To się nie udało. Spróbuj jeszcze raz.",
+   "ur": "یہ نہیں ہوا۔ دوبارہ کوشش کریں۔",
+   "pa": "ਇਹ ਨਹੀਂ ਹੋਇਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+   "ro": "Nu a mers. Încearcă din nou.",
+   "es": "Eso no funcionó. Inténtalo de nuevo.",
+   "fr": "Cela n'a pas marché. Réessayez.",
+   "ar": "لم ينجح ذلك. حاول مرة أخرى."
+  },
+  "That has already been dealt with or has expired.": {
+   "pl": "To już załatwione albo termin minął.",
+   "ur": "یہ پہلے ہی ہو چکا ہے یا وقت ختم ہو گیا۔",
+   "pa": "ਇਹ ਪਹਿਲਾਂ ਹੀ ਹੋ ਚੁੱਕਾ ਹੈ ਜਾਂ ਸਮਾਂ ਲੰਘ ਗਿਆ।",
+   "ro": "Asta a fost deja rezolvată sau a expirat.",
+   "es": "Eso ya se resolvió o ya venció.",
+   "fr": "C'est déjà traité, ou le délai est passé.",
+   "ar": "تم التعامل مع ذلك بالفعل أو انتهت مدته."
+  },
+  "This month's allowance is used up. It resets on the 1st of next month. The built-in voice layer could not answer just now — please try again, or open My Day.": {
+   "pl": "Limit na ten miesiąc się skończył. Odnowi się 1. dnia następnego miesiąca. Wbudowany głos nie odpowiedział. Spróbuj jeszcze raz albo otwórz Mój dzień.",
+   "ur": "اس مہینے کی حد ختم ہو گئی۔ اگلے مہینے کی 1 تاریخ کو پھر ملے گی۔ اندرونی آواز اب جواب نہیں دے سکی۔ دوبارہ کوشش کریں یا میرا دن کھولیں۔",
+   "pa": "ਇਸ ਮਹੀਨੇ ਦੀ ਹੱਦ ਖਤਮ ਹੋ ਗਈ। ਅਗਲੇ ਮਹੀਨੇ ਦੀ 1 ਤਾਰੀਖ ਨੂੰ ਮੁੜੇਗੀ। ਅੰਦਰਲੀ ਆਵਾਜ਼ ਹੁਣ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ ਜਾਂ ਮੇਰਾ ਦਿਨ ਖੋਲ੍ਹੋ।",
+   "ro": "Limita lunii este epuizată. Se reface pe 1 ale lunii viitoare. Vocea dinăuntru nu a putut răspunde acum. Încearcă din nou sau deschide Ziua mea.",
+   "es": "El cupo de este mes se acabó. Vuelve el día 1 del mes que viene. La voz de dentro no pudo responder ahora. Inténtalo de nuevo o abre Mi día.",
+   "fr": "Le quota de ce mois est fini. Il revient le 1er du mois prochain. La voix intégrée n'a pas pu répondre. Réessayez, ou ouvrez Ma journée.",
+   "ar": "رصيد هذا الشهر نفد. يعود في اليوم الأول من الشهر القادم. الصوت الداخلي لم يستطع الإجابة الآن. حاول مرة أخرى أو افتح يومي."
+  },
+  "This month's allowance is used up. It resets on the 1st of next month. Ask about what's urgent, what's waiting, or search — the built-in voice still covers those.": {
+   "pl": "Limit na ten miesiąc się skończył. Odnowi się 1. dnia następnego miesiąca. Zapytaj, co jest pilne, co czeka, albo szukaj — wbudowany głos to nadal obejmuje.",
+   "ur": "اس مہینے کی حد ختم ہو گئی۔ اگلے مہینے کی 1 تاریخ کو پھر ملے گی۔ پوچھیں کیا فوری ہے، کیا انتظار میں ہے، یا تلاش کریں — اندرونی آواز یہ اب بھی کرتی ہے۔",
+   "pa": "ਇਸ ਮਹੀਨੇ ਦੀ ਹੱਦ ਖਤਮ ਹੋ ਗਈ। ਅਗਲੇ ਮਹੀਨੇ ਦੀ 1 ਤਾਰੀਖ ਨੂੰ ਮੁੜੇਗੀ। ਪੁੱਛੋ ਕੀ ਫੌਰੀ ਹੈ, ਕੀ ਉਡੀਕ ਵਿੱਚ ਹੈ, ਜਾਂ ਖੋਜੋ — ਅੰਦਰਲੀ ਆਵਾਜ਼ ਇਹ ਅਜੇ ਕਰਦੀ ਹੈ।",
+   "ro": "Limita lunii este epuizată. Se reface pe 1 ale lunii viitoare. Întreabă ce este urgent, ce așteaptă, sau caută — vocea dinăuntru acoperă încă asta.",
+   "es": "El cupo de este mes se acabó. Vuelve el día 1 del mes que viene. Pregunta qué es urgente, qué espera, o busca — la voz de dentro aún cubre eso.",
+   "fr": "Le quota de ce mois est fini. Il revient le 1er du mois prochain. Demandez ce qui est urgent, ce qui attend, ou cherchez — la voix intégrée couvre encore cela.",
+   "ar": "رصيد هذا الشهر نفد. يعود في اليوم الأول من الشهر القادم. اسأل ما العاجل وما المنتظر، أو ابحث — الصوت الداخلي ما زال يغطي ذلك."
+  },
+  "Answered from Zintria's built-in voice — your allowance for this month is used up.": {
+   "pl": "Odpowiedź z wbudowanego głosu Zintrii — limit na ten miesiąc się skończył.",
+   "ur": "زینٹریا کی اندرونی آواز سے جواب — اس مہینے کی حد ختم ہو گئی۔",
+   "pa": "ਜ਼ਿੰਟਰੀਆ ਦੀ ਅੰਦਰਲੀ ਆਵਾਜ਼ ਤੋਂ ਜਵਾਬ — ਇਸ ਮਹੀਨੇ ਦੀ ਹੱਦ ਖਤਮ ਹੋ ਗਈ।",
+   "ro": "Răspuns din vocea dinăuntru a Zintria — limita lunii este epuizată.",
+   "es": "Respuesta de la voz de dentro de Zintria — el cupo de este mes se acabó.",
+   "fr": "Réponse de la voix intégrée de Zintria — le quota de ce mois est fini.",
+   "ar": "إجابة من الصوت الداخلي في زينتريا — رصيد هذا الشهر نفد."
+  },
+  "This month's Gia allowance is used up. It resets on the 1st of next month.": {
+   "pl": "Limit Gii na ten miesiąc się skończył. Odnowi się 1. dnia następnego miesiąca.",
+   "ur": "جیا کی اس مہینے کی حد ختم ہو گئی۔ اگلے مہینے کی 1 تاریخ کو پھر ملے گی۔",
+   "pa": "ਜੀਆ ਦੀ ਇਸ ਮਹੀਨੇ ਦੀ ਹੱਦ ਖਤਮ ਹੋ ਗਈ। ਅਗਲੇ ਮਹੀਨੇ ਦੀ 1 ਤਾਰੀਖ ਨੂੰ ਮੁੜੇਗੀ।",
+   "ro": "Limita Gia pentru luna aceasta este epuizată. Se reface pe 1 ale lunii viitoare.",
+   "es": "El cupo de Gia de este mes se acabó. Vuelve el día 1 del mes que viene.",
+   "fr": "Le quota de Gia pour ce mois est fini. Il revient le 1er du mois prochain.",
+   "ar": "رصيد جيا لهذا الشهر نفد. يعود في اليوم الأول من الشهر القادم."
+  },
+  "Report for {name}, {start} to {end}.": {
+   "pl": "Raport dla {name}, od {start} do {end}.",
+   "ur": "{name} کی رپورٹ، {start} سے {end} تک۔",
+   "pa": "{name} ਦੀ ਰਿਪੋਰਟ, {start} ਤੋਂ {end} ਤੱਕ।",
+   "ro": "Raport pentru {name}, de la {start} la {end}.",
+   "es": "Informe de {name}, del {start} al {end}.",
+   "fr": "Rapport pour {name}, du {start} au {end}.",
+   "ar": "تقرير عن {name}، من {start} إلى {end}."
+  },
+  "Attendance: {n} day at nursery (from the register).": {
+   "pl": "Obecność: {n} dzień w żłobku (z listy).",
+   "ur": "حاضری: نرسری میں {n} دن (رجسٹر سے)۔",
+   "pa": "ਹਾਜ਼ਰੀ: ਨਰਸਰੀ ਵਿੱਚ {n} ਦਿਨ (ਰਜਿਸਟਰ ਤੋਂ)।",
+   "ro": "Prezență: {n} zi la grădiniță (din registru).",
+   "es": "Asistencia: {n} día en la guardería (del registro).",
+   "fr": "Présence : {n} jour à la crèche (d'après le registre).",
+   "ar": "الحضور: {n} يوم في الحضانة (من السجل)."
+  },
+  "Attendance: {n} days at nursery (from the register).": {
+   "pl": "Obecność: {n} dni w żłobku (z listy).",
+   "ur": "حاضری: نرسری میں {n} دن (رجسٹر سے)۔",
+   "pa": "ਹਾਜ਼ਰੀ: ਨਰਸਰੀ ਵਿੱਚ {n} ਦਿਨ (ਰਜਿਸਟਰ ਤੋਂ)।",
+   "ro": "Prezență: {n} zile la grădiniță (din registru).",
+   "es": "Asistencia: {n} días en la guardería (del registro).",
+   "fr": "Présence : {n} jours à la crèche (d'après le registre).",
+   "ar": "الحضور: {n} أيام في الحضانة (من السجل)."
+  },
+  "Attendance: {n} day at nursery, {off} absent (from the register).": {
+   "pl": "Obecność: {n} dzień w żłobku, {off} nieobecność (z listy).",
+   "ur": "حاضری: نرسری میں {n} دن، {off} غیر حاضر (رجسٹر سے)۔",
+   "pa": "ਹਾਜ਼ਰੀ: ਨਰਸਰੀ ਵਿੱਚ {n} ਦਿਨ, {off} ਗੈਰਹਾਜ਼ਰ (ਰਜਿਸਟਰ ਤੋਂ)।",
+   "ro": "Prezență: {n} zi la grădiniță, {off} absent (din registru).",
+   "es": "Asistencia: {n} día en la guardería, {off} ausente (del registro).",
+   "fr": "Présence : {n} jour à la crèche, {off} absent (d'après le registre).",
+   "ar": "الحضور: {n} يوم في الحضانة، {off} غياب (من السجل)."
+  },
+  "Attendance: {n} days at nursery, {off} absent (from the register).": {
+   "pl": "Obecność: {n} dni w żłobku, {off} nieobecności (z listy).",
+   "ur": "حاضری: نرسری میں {n} دن، {off} غیر حاضر (رجسٹر سے)۔",
+   "pa": "ਹਾਜ਼ਰੀ: ਨਰਸਰੀ ਵਿੱਚ {n} ਦਿਨ, {off} ਗੈਰਹਾਜ਼ਰ (ਰਜਿਸਟਰ ਤੋਂ)।",
+   "ro": "Prezență: {n} zile la grădiniță, {off} absențe (din registru).",
+   "es": "Asistencia: {n} días en la guardería, {off} ausencias (del registro).",
+   "fr": "Présence : {n} jours à la crèche, {off} absences (d'après le registre).",
+   "ar": "الحضور: {n} أيام في الحضانة، {off} غياب (من السجل)."
+  },
+  "Learning and development:": {
+   "pl": "Nauka i rozwój:",
+   "ur": "سیکھنا اور نشوونما:",
+   "pa": "ਸਿੱਖਣਾ ਅਤੇ ਵਾਧਾ:",
+   "ro": "Învățare și dezvoltare:",
+   "es": "Aprendizaje y desarrollo:",
+   "fr": "Apprentissage et développement :",
+   "ar": "التعلم والنمو:"
+  },
+  "{area}: {n} observation, latest progress {progress}.": {
+   "pl": "{area}: {n} obserwacja, ostatni postęp {progress}.",
+   "ur": "{area}: {n} مشاہدہ، تازہ پیش رفت {progress}۔",
+   "pa": "{area}: {n} ਨਿਰੀਖਣ, ਤਾਜ਼ਾ ਤਰੱਕੀ {progress}।",
+   "ro": "{area}: {n} observație, ultimul progres {progress}.",
+   "es": "{area}: {n} observación, último avance {progress}.",
+   "fr": "{area} : {n} observation, dernier progrès {progress}.",
+   "ar": "{area}: {n} ملاحظة، آخر تقدم {progress}."
+  },
+  "{area}: {n} observations, latest progress {progress}.": {
+   "pl": "{area}: {n} obserwacje, ostatni postęp {progress}.",
+   "ur": "{area}: {n} مشاہدے، تازہ پیش رفت {progress}۔",
+   "pa": "{area}: {n} ਨਿਰੀਖਣ, ਤਾਜ਼ਾ ਤਰੱਕੀ {progress}।",
+   "ro": "{area}: {n} observații, ultimul progres {progress}.",
+   "es": "{area}: {n} observaciones, último avance {progress}.",
+   "fr": "{area} : {n} observations, dernier progrès {progress}.",
+   "ar": "{area}: {n} ملاحظات، آخر تقدم {progress}."
+  },
+  "Latest: {text}": {
+   "pl": "Ostatnie: {text}",
+   "ur": "تازہ ترین: {text}",
+   "pa": "ਤਾਜ਼ਾ: {text}",
+   "ro": "Ultimul: {text}",
+   "es": "Lo último: {text}",
+   "fr": "Dernier : {text}",
+   "ar": "الأحدث: {text}"
+  },
+  "Next steps: {text}": {
+   "pl": "Następne kroki: {text}",
+   "ur": "اگلے قدم: {text}",
+   "pa": "ਅਗਲੇ ਕਦਮ: {text}",
+   "ro": "Pașii următori: {text}",
+   "es": "Siguientes pasos: {text}",
+   "fr": "Prochaines étapes : {text}",
+   "ar": "الخطوات التالية: {text}"
+  },
+  "No observations were recorded in this period.": {
+   "pl": "W tym czasie nie zapisano obserwacji.",
+   "ur": "اس عرصے میں کوئی مشاہدہ درج نہیں ہوا۔",
+   "pa": "ਇਸ ਸਮੇਂ ਕੋਈ ਨਿਰੀਖਣ ਦਰਜ ਨਹੀਂ ਹੋਇਆ।",
+   "ro": "Nu s-a notat nicio observație în această perioadă.",
+   "es": "No se anotó ninguna observación en este período.",
+   "fr": "Aucune observation n'a été notée sur cette période.",
+   "ar": "لم تُسجَّل ملاحظات في هذه الفترة."
+  },
+  "From the learning journal:": {
+   "pl": "Z dziennika nauki:",
+   "ur": "سیکھنے کی ڈائری سے:",
+   "pa": "ਸਿੱਖਣ ਵਾਲੀ ਡਾਇਰੀ ਤੋਂ:",
+   "ro": "Din jurnalul de învățare:",
+   "es": "Del diario de aprendizaje:",
+   "fr": "Du journal d'apprentissage :",
+   "ar": "من سجل التعلم:"
+  },
+  "Accidents recorded: {n} (details are on the accident records).": {
+   "pl": "Zapisane wypadki: {n} (szczegóły są w kartach wypadków).",
+   "ur": "درج حادثے: {n} (تفصیل حادثے کے ریکارڈ میں ہے)۔",
+   "pa": "ਦਰਜ ਹਾਦਸੇ: {n} (ਵੇਰਵਾ ਹਾਦਸੇ ਦੇ ਰਿਕਾਰਡ ਵਿੱਚ ਹੈ)।",
+   "ro": "Accidente notate: {n} (detaliile sunt în fișele de accident).",
+   "es": "Accidentes anotados: {n} (los detalles están en los registros).",
+   "fr": "Accidents notés : {n} (les détails sont dans les fiches).",
+   "ar": "حوادث مسجّلة: {n} (التفاصيل في سجلات الحوادث)."
+  },
+  "not set": {
+   "pl": "nie ustawiono",
+   "ur": "مقرر نہیں",
+   "pa": "ਸੈੱਟ ਨਹੀਂ",
+   "ro": "nesetat",
+   "es": "sin definir",
+   "fr": "non défini",
+   "ar": "غير محدد"
+  },
+  "not yet": {
+   "pl": "jeszcze nie",
+   "ur": "ابھی نہیں",
+   "pa": "ਅਜੇ ਨਹੀਂ",
+   "ro": "încă nu",
+   "es": "aún no",
+   "fr": "pas encore",
+   "ar": "ليس بعد"
+  },
+  "emerging": {
+   "pl": "zaczyna się",
+   "ur": "شروع ہو رہا ہے",
+   "pa": "ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ",
+   "ro": "la început",
+   "es": "empezando",
+   "fr": "en début",
+   "ar": "في البداية"
+  },
+  "developing": {
+   "pl": "rozwija się",
+   "ur": "بڑھ رہا ہے",
+   "pa": "ਵਧ ਰਿਹਾ ਹੈ",
+   "ro": "în dezvoltare",
+   "es": "en desarrollo",
+   "fr": "en progrès",
+   "ar": "في تطور"
+  },
+  "secure": {
+   "pl": "pewnie",
+   "ur": "پکا",
+   "pa": "ਪੱਕਾ",
+   "ro": "sigur",
+   "es": "seguro",
+   "fr": "acquis",
+   "ar": "متقن"
+  },
+  "Communication and language": {
+   "pl": "Mowa i język",
+   "ur": "بات چیت اور زبان",
+   "pa": "ਗੱਲਬਾਤ ਅਤੇ ਭਾਸ਼ਾ",
+   "ro": "Comunicare și limbaj",
+   "es": "Comunicación y lenguaje",
+   "fr": "Communication et langage",
+   "ar": "التواصل واللغة"
+  },
+  "Physical development": {
+   "pl": "Rozwój ruchowy",
+   "ur": "جسمانی نشوونما",
+   "pa": "ਸਰੀਰਕ ਵਾਧਾ",
+   "ro": "Dezvoltare fizică",
+   "es": "Desarrollo físico",
+   "fr": "Développement physique",
+   "ar": "النمو الجسدي"
+  },
+  "Personal, social and emotional development": {
+   "pl": "Rozwój osobisty, społeczny i emocjonalny",
+   "ur": "ذاتی، سماجی اور جذباتی نشوونما",
+   "pa": "ਨਿੱਜੀ, ਸਮਾਜਿਕ ਅਤੇ ਜਜ਼ਬਾਤੀ ਵਾਧਾ",
+   "ro": "Dezvoltare personală, socială și emoțională",
+   "es": "Desarrollo personal, social y emocional",
+   "fr": "Développement personnel, social et émotionnel",
+   "ar": "النمو الشخصي والاجتماعي والعاطفي"
+  },
+  "Literacy": {
+   "pl": "Czytanie i pisanie",
+   "ur": "خواننا لکھنا",
+   "pa": "ਪੜ੍ਹਨਾ ਲਿਖਣਾ",
+   "ro": "Citire și scriere",
+   "es": "Lectura y escritura",
+   "fr": "Lecture et écriture",
+   "ar": "القراءة والكتابة"
+  },
+  "Mathematics": {
+   "pl": "Matematyka",
+   "ur": "ریاضی",
+   "pa": "ਗਣਿਤ",
+   "ro": "Matematică",
+   "es": "Matemáticas",
+   "fr": "Mathématiques",
+   "ar": "الرياضيات"
+  },
+  "Understanding the world": {
+   "pl": "Rozumienie świata",
+   "ur": "دنیا کو سمجھنا",
+   "pa": "ਦੁਨੀਆਂ ਨੂੰ ਸਮਝਣਾ",
+   "ro": "Înțelegerea lumii",
+   "es": "Comprender el mundo",
+   "fr": "Comprendre le monde",
+   "ar": "فهم العالم"
+  },
+  "Expressive arts and design": {
+   "pl": "Sztuka i tworzenie",
+   "ur": "فن اور ڈیزائن",
+   "pa": "ਕਲਾ ਅਤੇ ਡਿਜ਼ਾਈਨ",
+   "ro": "Artă și creație",
+   "es": "Arte y diseño",
+   "fr": "Arts et création",
+   "ar": "الفنون والتصميم"
+  },
+  "Paste a document or notes": {
+   "pl": "Wklej dokument albo notatki",
+   "ur": "دستاویز یا نوٹس چسپاں کریں",
+   "pa": "ਕਾਗਜ਼ ਜਾਂ ਨੋਟ ਚਿਪਕਾਓ",
+   "ro": "Lipește un document sau notițe",
+   "es": "Pega un documento o notas",
+   "fr": "Collez un document ou des notes",
+   "ar": "الصق مستندًا أو ملاحظات"
+  },
+  "Search people, documents, pages…": {
+   "pl": "Szukaj osób, dokumentów, stron…",
+   "ur": "لوگ، دستاویزات، صفحات تلاش کریں…",
+   "pa": "لوک, ਕਾਗਜ਼, صفحے ਖੋਜੋ…",
+   "ro": "Caută persoane, documente, pagini…",
+   "es": "Busca personas, documentos, páginas…",
+   "fr": "Chercher des personnes, des documents, des pages…",
+   "ar": "ابحث عن أشخاص ومستندات وصفحات…"
+  },
+  "I couldn't find public sources for that just now, so I won't guess. Try asking a little differently.": {
+   "pl": "Nie znalazłam teraz publicznych źródeł, więc nie zgaduję. Zapytaj trochę inaczej.",
+   "ur": "مجھے ابھی عوامی ذرائع نہیں ملے۔ میں اندازہ نہیں لگاتی۔ تھوڑا مختلف پوچھیں۔",
+   "pa": "ਮੈਨੂੰ ਹੁਣ ਜਨਤਕ ਸਰੋਤ ਨਹੀਂ ਮਿਲੇ। ਮੈਂ ਅੰਦਾਜ਼ਾ ਨਹੀਂ ਲਾਉਂਦੀ। ਥੋੜ੍ਹਾ ਵੱਖਰਾ ਪੁੱਛੋ।",
+   "ro": "Nu am găsit acum surse publice, așa că nu ghicesc. Întreabă puțin altfel.",
+   "es": "No encontré fuentes públicas ahora, así que no adivino. Pregunta de otra forma.",
+   "fr": "Je n'ai pas trouvé de sources publiques pour le moment, donc je ne devine pas. Demandez autrement.",
+   "ar": "لم أجد مصادر عامة الآن، لذلك لن أخمن. اسأل بطريقة أخرى."
+  },
+  "Only the owner or a manager can change this.": {
+   "pl": "Tylko właściciel albo kierownik może to zmienić.",
+   "ur": "صرف مالک یا مینیجر اسے بدل سکتا ہے۔",
+   "pa": "ਸਿਰਫ਼ ਮਾਲਕ ਜਾਂ ਮੈਨੇਜਰ ਇਸ ਨੂੰ ਬਦਲ ਸਕਦਾ ਹੈ।",
+   "ro": "Doar proprietarul sau un manager poate schimba asta.",
+   "es": "Solo el dueño o un responsable puede cambiar esto.",
+   "fr": "Seul le propriétaire ou un responsable peut changer ceci.",
+   "ar": "فقط المالك أو المدير يمكنه تغيير هذا."
+  },
+  "Country": {
+   "pl": "Kraj",
+   "ur": "ملک",
+   "pa": "ਦੇਸ਼",
+   "ro": "Țară",
+   "es": "País",
+   "fr": "Pays",
+   "ar": "البلد"
+  },
+  "Where the business is based": {
+   "pl": "Gdzie znajduje się firma",
+   "ur": "کاروبار کہاں واقع ہے",
+   "pa": "ਕਾਰੋਬਾਰ ਕਿੱਥੇ ਸਥਿਤ ਹੈ",
+   "ro": "Unde se află afacerea",
+   "es": "Dónde está la empresa",
+   "fr": "Où se trouve l'entreprise",
+   "ar": "أين يقع مقر العمل"
+  },
+  "United Kingdom": {
+   "pl": "Wielka Brytania",
+   "ur": "برطانیہ",
+   "pa": "ਯੂਨਾਈਟਿਡ ਕਿੰਗਡਮ",
+   "ro": "Regatul Unit",
+   "es": "Reino Unido",
+   "fr": "Royaume-Uni",
+   "ar": "المملكة المتحدة"
+  },
+  "Ireland": {
+   "pl": "Irlandia",
+   "ur": "آئرلینڈ",
+   "pa": "ਆਇਰਲੈਂਡ",
+   "ro": "Irlanda",
+   "es": "Irlanda",
+   "fr": "Irlande",
+   "ar": "أيرلندا"
+  },
+  "United States": {
+   "pl": "Stany Zjednoczone",
+   "ur": "امریکہ",
+   "pa": "ਸੰਯੁਕਤ ਰਾਜ",
+   "ro": "Statele Unite",
+   "es": "Estados Unidos",
+   "fr": "États-Unis",
+   "ar": "الولايات المتحدة"
+  },
+  "Choose a state": {
+   "pl": "Wybierz stan",
+   "ur": "ریاست منتخب کریں",
+   "pa": "ਰਾਜ ਚੁਣੋ",
+   "ro": "Alegeți un stat",
+   "es": "Elige un estado",
+   "fr": "Choisissez un État",
+   "ar": "اختر ولاية"
+  },
+  "State": {
+   "pl": "Stan",
+   "ur": "ریاست",
+   "pa": "ਰਾਜ",
+   "ro": "Stat",
+   "es": "Estado",
+   "fr": "État",
+   "ar": "الولاية"
+  },
+  "Your dates and numbers": {
+   "pl": "Twoje daty i liczby",
+   "ur": "آپ کی تاریخیں اور اعداد",
+   "pa": "ਤੁਹਾਡੀਆਂ ਤਾਰੀਖਾਂ ਅਤੇ ਨੰਬਰ",
+   "ro": "Datele și numerele tale",
+   "es": "Tus fechas y números",
+   "fr": "Vos dates et nombres",
+   "ar": "تواريخك وأرقامك"
+  },
+  "How dates and numbers look for you": {
+   "pl": "Jak wyglądają dla Ciebie daty i liczby",
+   "ur": "تاریخیں اور اعداد آپ کو کیسے دکھیں",
+   "pa": "ਤਾਰੀਖਾਂ ਅਤੇ ਨੰਬਰ ਤੁਹਾਨੂੰ ਕਿਵੇਂ ਦਿਖਣ",
+   "ro": "Cum arată datele și numerele pentru tine",
+   "es": "Cómo se ven las fechas y los números para ti",
+   "fr": "Comment les dates et les nombres s'affichent pour vous",
+   "ar": "كيف تظهر لك التواريخ والأرقام"
+  },
+  "Same as the business": {
+   "pl": "Tak jak dla firmy",
+   "ur": "کاروبار جیسا ہی",
+   "pa": "ਕਾਰੋਬਾਰ ਵਰਗਾ ਹੀ",
+   "ro": "La fel ca afacerea",
+   "es": "Igual que la empresa",
+   "fr": "Comme l'entreprise",
+   "ar": "نفس إعدادات العمل"
+  },
+  "English (United Kingdom)": {
+   "pl": "Angielski (Wielka Brytania)",
+   "ur": "انگریزی (برطانیہ)",
+   "pa": "ਅੰਗਰੇਜ਼ੀ (ਯੂਨਾਈਟਿਡ ਕਿੰਗਡਮ)",
+   "ro": "Engleză (Regatul Unit)",
+   "es": "Inglés (Reino Unido)",
+   "fr": "Anglais (Royaume-Uni)",
+   "ar": "الإنجليزية (المملكة المتحدة)"
+  },
+  "English (Ireland)": {
+   "pl": "Angielski (Irlandia)",
+   "ur": "انگریزی (آئرلینڈ)",
+   "pa": "ਅੰਗਰੇਜ਼ੀ (ਆਇਰਲੈਂਡ)",
+   "ro": "Engleză (Irlanda)",
+   "es": "Inglés (Irlanda)",
+   "fr": "Anglais (Irlande)",
+   "ar": "الإنجليزية (أيرلندا)"
+  },
+  "English (United States)": {
+   "pl": "Angielski (Stany Zjednoczone)",
+   "ur": "انگریزی (امریکہ)",
+   "pa": "ਅੰਗਰੇਜ਼ੀ (ਸੰਯੁਕਤ ਰਾਜ)",
+   "ro": "Engleză (Statele Unite)",
+   "es": "Inglés (Estados Unidos)",
+   "fr": "Anglais (États-Unis)",
+   "ar": "الإنجليزية (الولايات المتحدة)"
+  },
+  "Save country": {
+   "pl": "Zapisz kraj",
+   "ur": "ملک محفوظ کریں",
+   "pa": "ਦੇਸ਼ ਸੇਵ ਕਰੋ",
+   "ro": "Salvează țara",
+   "es": "Guardar país",
+   "fr": "Enregistrer le pays",
+   "ar": "حفظ البلد"
+  },
+  "Signed-in devices": {
+   "pl": "Zalogowane urządzenia",
+   "ur": "سائن ان شدہ آلات",
+   "pa": "ਸਾਈਨ-ਇਨ ਕੀਤੇ ਡਿਵਾਈਸ",
+   "ro": "Dispozitive conectate",
+   "es": "Dispositivos con sesión iniciada",
+   "fr": "Appareils connectés",
+   "ar": "الأجهزة المسجلة الدخول"
+  },
+  "Devices signed in to this workspace as you. Sign out anywhere you do not recognise.": {
+   "pl": "Urządzenia zalogowane do tego obszaru roboczego jako Ty. Wyloguj się wszędzie, gdzie czegoś nie rozpoznajesz.",
+   "ur": "اس ورک اسپیس میں آپ کے طور پر سائن ان شدہ آلات۔ جہاں کچھ پہچان نہ آئے وہاں سے سائن آؤٹ کریں۔",
+   "pa": "ਇਸ ਵਰਕਸਪੇਸ ਵਿੱਚ ਤੁਹਾਡੇ ਵਜੋਂ ਸਾਈਨ-ਇਨ ਕੀਤੇ ਡਿਵਾਈਸ। ਜਿੱਥੇ ਕੁਝ ਪਛਾਣ ਨਾ ਆਵੇ ਉੱਥੋਂ ਸਾਈਨ ਆਊਟ ਕਰੋ।",
+   "ro": "Dispozitive conectate la acest spațiu de lucru ca tine. Deconectează-te de oriunde nu recunoști.",
+   "es": "Dispositivos con sesión iniciada en este espacio de trabajo como tú. Cierra sesión en cualquier lugar que no reconozcas.",
+   "fr": "Appareils connectés à cet espace de travail sous votre nom. Déconnectez-vous partout où vous ne reconnaissez pas quelque chose.",
+   "ar": "الأجهزة المسجلة الدخول إلى مساحة العمل هذه باسمك. سجّل الخروج من أي مكان لا تتعرف عليه."
+  },
+  "Sign out everywhere else": {
+   "pl": "Wyloguj się wszędzie indziej",
+   "ur": "ہر دوسری جگہ سے سائن آؤٹ کریں",
+   "pa": "ਹਰ ਦੂਜੀ ਥਾਂ ਤੋਂ ਸਾਈਨ ਆਊਟ ਕਰੋ",
+   "ro": "Deconectează-te de peste tot altundeva",
+   "es": "Cerrar sesión en todos los demás lugares",
+   "fr": "Se déconnecter partout ailleurs",
+   "ar": "تسجيل الخروج من كل مكان آخر"
+  },
+  "Sign out after no activity for": {
+   "pl": "Wyloguj po braku aktywności przez",
+   "ur": "غیرفعالیت کے بعد سائن آؤٹ کریں",
+   "pa": "ਕੋਈ ਸਰਗਰਮੀ ਨਾ ਹੋਣ ਤੋਂ ਬਾਅਦ ਸਾਈਨ ਆਊਟ ਕਰੋ",
+   "ro": "Deconectare după inactivitate de",
+   "es": "Cerrar sesión tras un periodo sin actividad de",
+   "fr": "Déconnexion après une inactivité de",
+   "ar": "تسجيل الخروج بعد عدم النشاط لمدة"
+  },
+  "Save sign-out time": {
+   "pl": "Zapisz czas wylogowania",
+   "ur": "سائن آؤٹ کا وقت محفوظ کریں",
+   "pa": "ਸਾਈਨ-ਆਊਟ ਸਮਾਂ ਸੇਵ ਕਰੋ",
+   "ro": "Salvează timpul de deconectare",
+   "es": "Guardar el tiempo de cierre de sesión",
+   "fr": "Enregistrer le délai de déconnexion",
+   "ar": "حفظ وقت تسجيل الخروج"
+  },
+  "Choose what each role can open. Approvals stay with the owner. Finance is view only.": {
+   "pl": "Wybierz, co może otwierać każda rola. Zatwierdzenia zostają u właściciela. Finanse są tylko do wglądu.",
+   "ur": "منتخب کریں کہ ہر کردار کیا کھول سکتا ہے۔ منظوریاں مالک کے پاس رہتی ہیں۔ مالیات صرف دیکھنے کے لیے ہیں۔",
+   "pa": "ਚੁਣੋ ਕਿ ਹਰ ਭੂਮਿਕਾ ਕੀ ਖੋਲ੍ਹ ਸਕਦੀ ਹੈ। ਮਨਜ਼ੂਰੀਆਂ ਮਾਲਕ ਕੋਲ ਰਹਿੰਦੀਆਂ ਹਨ। ਵਿੱਤ ਸਿਰਫ਼ ਦੇਖਣ ਲਈ ਹੈ।",
+   "ro": "Alege ce poate deschide fiecare rol. Aprobările rămân la proprietar. Finanțele sunt doar de vizualizat.",
+   "es": "Elige qué puede abrir cada rol. Las aprobaciones quedan con el propietario. Finanzas es solo de lectura.",
+   "fr": "Choisissez ce que chaque rôle peut ouvrir. Les approbations restent au propriétaire. Les finances sont en lecture seule.",
+   "ar": "اختر ما يمكن لكل دور فتحه. تبقى الموافقات مع المالك. الشؤون المالية للعرض فقط."
+  },
+  "Add a custom access item": {
+   "pl": "Dodaj własną pozycję dostępu",
+   "ur": "اپنی رسائی کی شے شامل کریں",
+   "pa": "ਆਪਣੀ ਪਹੁੰਚ ਵਸਤੂ ਸ਼ਾਮਲ ਕਰੋ",
+   "ro": "Adaugă un element de acces personalizat",
+   "es": "Añadir un elemento de acceso personalizado",
+   "fr": "Ajouter un élément d'accès personnalisé",
+   "ar": "إضافة عنصر وصول مخصص"
+  },
+  "Add item": {
+   "pl": "Dodaj pozycję",
+   "ur": "شے شامل کریں",
+   "pa": "ਵਸਤੂ ਸ਼ਾਮਲ ਕਰੋ",
+   "ro": "Adaugă elementul",
+   "es": "Añadir elemento",
+   "fr": "Ajouter l'élément",
+   "ar": "إضافة العنصر"
+  },
+  "Set up two-step sign-in": {
+   "pl": "Skonfiguruj dwuetapowe logowanie",
+   "ur": "دو مرحلہ سائن ان ترتیب دیں",
+   "pa": "ਦੋ-ਪੜਾਅ ਸਾਈਨ-ਇਨ ਸੈੱਟ ਕਰੋ",
+   "ro": "Configurează conectarea în doi pași",
+   "es": "Configurar el inicio de sesión en dos pasos",
+   "fr": "Configurer la connexion en deux étapes",
+   "ar": "إعداد تسجيل الدخول بخطوتين"
+  },
+  "— what the business does, policies, roles, and reminders.": {
+   "pl": "— co robi firma, zasady, role i przypomnienia.",
+   "ur": "— کاروبار کیا کرتا ہے، پالیسیاں، کردار اور یاددہانیاں۔",
+   "pa": "— ਕਾਰੋਬਾਰ ਕੀ ਕਰਦਾ ਹੈ, ਨੀਤੀਆਂ, ਭੂਮਿਕਾਵਾਂ ਅਤੇ ਰੀਮਾਈਂਡਰ।",
+   "ro": "— ce face afacerea, politici, roluri și mementouri.",
+   "es": "— qué hace la empresa, políticas, roles y recordatorios.",
+   "fr": "— ce que fait l'entreprise, les politiques, les rôles et les rappels.",
+   "ar": "— ما يقوم به العمل والسياسات والأدوار والتذكيرات."
+  },
+  "— email, calendar, Slack, Teams, WhatsApp, Xero and QuickBooks, and what Zintria may do in each.": {
+   "pl": "— e-mail, kalendarz, Slack, Teams, WhatsApp, Xero i QuickBooks oraz to, co Zintria może robić w każdym z nich.",
+   "ur": "— ای میل، کیلنڈر، Slack، Teams، WhatsApp، Xero اور QuickBooks، اور Zintria ہر ایک میں کیا کر سکتی ہے۔",
+   "pa": "— ਈਮੇਲ, ਕੈਲੰਡਰ, Slack, Teams, WhatsApp, Xero ਅਤੇ QuickBooks, ਅਤੇ Zintria ਹਰ ਇੱਕ ਵਿੱਚ ਕੀ ਕਰ ਸਕਦੀ ਹੈ।",
+   "ro": "— e-mail, calendar, Slack, Teams, WhatsApp, Xero și QuickBooks și ce poate face Zintria în fiecare.",
+   "es": "— correo, calendario, Slack, Teams, WhatsApp, Xero y QuickBooks, y qué puede hacer Zintria en cada uno.",
+   "fr": "— e-mail, calendrier, Slack, Teams, WhatsApp, Xero et QuickBooks, et ce que Zintria peut y faire.",
+   "ar": "— البريد الإلكتروني والتقويم وSlack وTeams وWhatsApp وXero وQuickBooks، وما يمكن أن تفعله Zintria في كل منها."
+  },
+  "Connected apps": {
+   "pl": "Połączone aplikacje",
+   "ur": "منسلک ایپس",
+   "pa": "ਜੁੜੀਆਂ ਐਪਾਂ",
+   "ro": "Aplicații conectate",
+   "es": "Aplicaciones conectadas",
+   "fr": "Applications connectées",
+   "ar": "التطبيقات المتصلة"
+  },
+  "Custom items name extra responsibilities for the Office Manager (for example, petty cash or van keys). They are saved for the whole business and shown here on every sign-in. They do not unlock screens by themselves — use the section ticks above for that.": {
+   "pl": "Własne pozycje nazywają dodatkowe obowiązki dla Office Manager (na przykład kasetka z drobnymi pieniędzmi lub klucze do furgonetki). Są zapisywane dla całej firmy i pokazywane tutaj przy każdym logowaniu. Same w sobie nie odblokowują ekranów — do tego służą pola wyboru sekcji powyżej.",
+   "ur": "اپنی رسائی کی اشیا Office Manager کے لیے اضافی ذمہ داریاں نامزد کرتی ہیں (مثال کے طور پر، چھوٹی نقدی یا وین کی چابیاں)۔ یہ پورے کاروبار کے لیے محفوظ ہوتی ہیں اور ہر سائن ان پر یہاں دکھائی دیتی ہیں۔ یہ خود سے اسکرینیں نہیں کھولتیں — اس کے لیے اوپر والے حصوں کے نشان استعمال کریں۔",
+   "pa": "ਕਸਟਮ ਵਸਤੂਆਂ Office Manager ਲਈ ਵਾਧੂ ਜ਼ਿੰਮੇਵਾਰੀਆਂ ਦਾ ਨਾਂ ਦਿੰਦੀਆਂ ਹਨ (ਉਦਾਹਰਨ ਲਈ, ਛੋਟੀ ਨਕਦੀ ਜਾਂ ਵੈਨ ਦੀਆਂ ਚਾਬੀਆਂ)। ਇਹ ਪੂਰੇ ਕਾਰੋਬਾਰ ਲਈ ਸੇਵ ਹੁੰਦੀਆਂ ਹਨ ਅਤੇ ਹਰ ਸਾਈਨ-ਇਨ 'ਤੇ ਇੱਥੇ ਦਿਖਾਈਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਇਹ ਆਪਣੇ ਆਪ ਸਕ੍ਰੀਨਾਂ ਨਹੀਂ ਖੋਲ੍ਹਦੀਆਂ — ਇਸ ਲਈ ਉੱਪਰ ਵਾਲੇ ਭਾਗਾਂ ਦੇ ਨਿਸ਼ਾਨ ਵਰਤੋ।",
+   "ro": "Elementele personalizate numesc responsabilități suplimentare pentru Office Manager (de exemplu, bani mărunți sau cheile dubei). Sunt salvate pentru întreaga afacere și afișate aici la fiecare conectare. Nu deblochează ecrane de la sine — folosiți pentru asta bifele secțiunilor de mai sus.",
+   "es": "Los elementos personalizados nombran responsabilidades extra para el Office Manager (por ejemplo, la caja chica o las llaves de la furgoneta). Se guardan para todo el negocio y se muestran aquí en cada inicio de sesión. No desbloquean pantallas por sí mismos — usa para eso las casillas de las secciones de arriba.",
+   "fr": "Les éléments personnalisés désignent des responsabilités supplémentaires pour l'Office Manager (par exemple, la petite caisse ou les clés du fourgon). Ils sont enregistrés pour toute l'entreprise et affichés ici à chaque connexion. Ils ne débloquent pas les écrans à eux seuls — utilisez pour cela les cases des sections ci-dessus.",
+   "ar": "تسمّي العناصر المخصصة مسؤوليات إضافية لمدير المكتب (Office Manager) (على سبيل المثال، النقدية الصغيرة أو مفاتيح الشاحنة). تُحفظ للعمل بأكمله وتظهر هنا عند كل تسجيل دخول. لا تفتح الشاشات من تلقاء نفسها — استخدم علامات الأقسام أعلاه لذلك."
+  }
+ }
+}

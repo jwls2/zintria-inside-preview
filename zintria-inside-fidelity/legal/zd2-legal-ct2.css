@@ -1,0 +1,19 @@
+/* Legal pages: same palette as /ui/zintria-tokens.css. */
+:root{--ink:var(--z-ink,#ECEDEC);--paper:var(--z-bg,#050504);--rule:var(--z-line,rgba(212,175,117,0.18));--muted:var(--z-ink-dim,#999998)}
+html body{color:var(--z-ink,#ECEDEC) !important}
+html body main, html body main p, html body main li, html body main td, html body main dd, html body main dt{color:var(--z-ink,#ECEDEC)}
+html body h1{color:var(--z-ink-strong,#FFFFFF) !important}
+html body h2, html body h3, html body h4{color:var(--z-ink,#ECEDEC) !important}
+html body a, html body main a{color:var(--z-gold-hi,#EACC90) !important}
+html body a:hover, html body a:focus-visible{color:var(--z-gold,#D4AF75) !important}
+html body header.mast{border-bottom-color:var(--z-line,rgba(212,175,117,0.18));background:var(--z-surface,#0b0b0a)}
+html body header.mast > a{color:var(--z-gold,#D4AF75) !important}
+html body header.mast nav a{color:var(--z-gold-hi,#EACC90) !important}
+html body h2{border-top-color:var(--z-line,rgba(212,175,117,0.18))}
+html body table{background:var(--z-surface-2,#121210) !important;color:var(--z-ink,#ECEDEC)}
+html body th, html body td{border-color:var(--z-line,rgba(212,175,117,0.18)) !important;color:var(--z-ink,#ECEDEC)}
+html body th{background:var(--z-surface,#0b0b0a) !important;color:var(--z-gold-hi,#EACC90) !important}
+html body .ph{background:transparent !important;color:var(--z-ink,#ECEDEC) !important;border-radius:3px}
+html body footer{color:var(--z-ink-dim,#999998) !important;border-top-color:var(--z-line,rgba(212,175,117,0.18));background:var(--z-surface,#0b0b0a)}
+html body strong, html body b, html body em{color:inherit}
+html body code{color:var(--z-ink,#ECEDEC);background:var(--z-surface,#0b0b0a)}

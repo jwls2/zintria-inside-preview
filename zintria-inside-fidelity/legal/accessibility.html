@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en-GB" class="z-public">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Accessibility — Zintria</title>
+<link rel="icon" href="/ui/favicon.svg?v=20261119-fw1" type="image/svg+xml" />
+<style>
+@font-face{font-family:'Cormorant Garamond';src:url(/ui/fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url(/ui/fonts/cormorant-garamond-latin-500-italic.woff2) format('woff2');font-weight:500;font-style:italic;font-display:swap}
+@font-face{font-family:'Inter';src:url(/ui/fonts/inter-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url(/ui/fonts/inter-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+:root { --ink:#f3ecdd; --paper:#070707; --rule:rgba(201,168,106,.35); --accent:#e6c98c; --muted:#b8b0a0; --gold:#c9a86a; }
+* { box-sizing:border-box; }
+body { margin:0; background:linear-gradient(180deg,#0a0a0a,#050505 480px,#000000); color:var(--ink); font-family:'Inter',system-ui,sans-serif; font-size:17px; line-height:1.65; }
+header.mast { border-bottom:1px solid var(--rule); padding:1rem 1.5rem; display:flex; justify-content:space-between; align-items:center; background:rgba(7,7,7,.88); }
+header.mast a { color:var(--accent); text-decoration:none; font-family:'Cormorant Garamond',serif; font-size:1.8rem; letter-spacing:.14em; }
+header.mast nav a { font-family:'Inter',sans-serif; font-size:1rem; margin-left:1.2rem; text-decoration:underline; color:var(--muted); letter-spacing:normal; }
+main { max-width:46rem; margin:0 auto; padding:2rem 1.5rem 4rem; }
+h1 { font-family:'Cormorant Garamond',serif; font-weight:500; font-size:3rem; line-height:1.1; margin:.5rem 0 1rem; color:var(--ink); }
+h2 { font-family:'Cormorant Garamond',serif; font-weight:500; font-size:1.9rem; margin:2.4rem 0 .6rem; color:var(--ink); }
+h3 { font-size:1.1rem; margin:1.6rem 0 .4rem; color:var(--ink); }
+hr { display:none; }
+a { color:var(--accent); }
+strong { color:var(--ink); }
+table { border-collapse:collapse; width:100%; font-size:.92rem; margin:1rem 0; background:#101010; }
+th, td { border:1px solid rgba(201,168,106,.3); padding:.5rem .6rem; text-align:left; vertical-align:top; }
+th { background:#171717; color:var(--accent); }
+footer { border-top:1px solid var(--rule); padding:1rem 1.5rem; font-size:.9rem; color:var(--muted); text-align:center; }
+@media print { header.mast nav, footer { display:none; } body { background:#fff; color:#000; } }
+</style>
+</head>
+<body>
+<header class="mast"><a href="/ui/">Zintria</a><nav><a href="/ui/legal/terms.html">Terms</a><a href="/ui/legal/privacy.html">Privacy</a><a href="/ui/legal/cookies.html">Cookies</a><a href="/ui/legal/accessibility.html" aria-current="page">Accessibility</a><a href="/ui/#support">Support</a></nav></header>
+<main>
+<h1>Accessibility statement</h1>
+<p><strong>Last updated:</strong> 6 December 2026</p>
+<p>We want everyone to be able to use Zintria. This statement says, plainly, what we have
+checked against the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, what
+conforms, and what does not yet — with the reasons. It covers the Zintria app at
+zintria.co.uk/ui and the pages linked from it. If anything in Zintria is hard for you to
+use, tell us through <a href="/ui/#support">Support</a> and we will help another way while
+we fix it.</p>
+
+<h2>What we checked</h2>
+<p>The December 2026 audit was a systematic pass over the shipped app code:</p>
+<ul>
+<li><strong>Colour contrast, measured.</strong> Every text and control colour pair in the
+app's palette was measured with the WCAG relative-luminance formula — not eyeballed.
+The measurements are in the table below.</li>
+<li><strong>Focus.</strong> Every stylesheet rule that removes a focus outline was found
+and checked for a visible replacement; keyboard focus order follows the reading order of
+each screen.</li>
+<li><strong>Labels and structure.</strong> Every form control in the app was checked for a
+programmatic label, every button for an accessible name, and the screens for landmarks
+and a heading order a screen reader can follow.</li>
+<li><strong>Keyboard paths.</strong> The main journeys — signing in, asking Gia, sending
+an email, asking for help, the help centre — are operable by keyboard, dialogs close with
+Escape, and live regions announce results.</li>
+<li><strong>Target size.</strong> Interactive elements were checked against the WCAG 2.2
+minimum of 24 by 24 CSS pixels (criterion 2.5.8).</li>
+</ul>
+<p>Two honest limits: this audit read the code and measured the colours. It did not
+include testing with a screen reader or other assistive technology, and it did not
+include a browser pass for reflow at 320 CSS pixels (criterion 1.4.10). We do not claim
+those as checked.</p>
+
+<h2>Measured contrast (WCAG 2.2, criterion 1.4.3)</h2>
+<table>
+<tr><th>Text</th><th>On</th><th>Measured</th><th>AA needs</th><th>Result</th></tr>
+<tr><td>Body text #f2efe8</td><td>Page #0b0c0e</td><td>17.04:1</td><td>4.5:1</td><td>Pass</td></tr>
+<tr><td>Body text #f2efe8</td><td>Panel #12141a</td><td>16.03:1</td><td>4.5:1</td><td>Pass</td></tr>
+<tr><td>Dim text #9a958c</td><td>Page #0b0c0e</td><td>6.57:1</td><td>4.5:1</td><td>Pass</td></tr>
+<tr><td>Dim text #9a958c</td><td>Panel #12141a</td><td>6.18:1</td><td>4.5:1</td><td>Pass</td></tr>
+<tr><td>Gold #d6b46a</td><td>Page #0b0c0e</td><td>9.87:1</td><td>4.5:1</td><td>Pass</td></tr>
+<tr><td>Light gold #ead7a6</td><td>Page #0b0c0e</td><td>13.76:1</td><td>4.5:1</td><td>Pass</td></tr>
+<tr><td>Button text #0b0c0e</td><td>Gold button #d6b46a</td><td>9.87:1</td><td>4.5:1</td><td>Pass</td></tr>
+<tr><td>Error and risk text #cf6a58</td><td>Page #0b0c0e</td><td>5.46:1</td><td>4.5:1</td><td>Pass — fixed in this audit; the previous red measured 3.80:1</td></tr>
+<tr><td>Error and risk text #cf6a58</td><td>Panel #12141a</td><td>5.13:1</td><td>4.5:1</td><td>Pass — fixed in this audit; the previous red measured 3.58:1</td></tr>
+</table>
+
+<h2>What conforms</h2>
+<ul>
+<li><strong>Text contrast (1.4.3)</strong> — every text colour in the app palette passes
+AA on the surfaces it sits on, after the error-red fix above.</li>
+<li><strong>Focus visible (2.4.7)</strong> — the faults this audit found are fixed: the
+recipient-chips input, whose outline was removed with no replacement, now shows focus on
+its container in the gold highlight colour; option rows and finance rows that only
+changed background colour on focus now show an outline as well.</li>
+<li><strong>Labels and names (1.3.1, 3.3.2, 4.1.2)</strong> — all 39 form controls in the
+app's screens have a label; all buttons have an accessible name; the recipient
+combobox now reports whether its suggestion list is open (aria-expanded).</li>
+<li><strong>Control boundaries (1.4.11)</strong> — the main shared controls (the ask box,
+the role picker, the help form) now use a border colour measuring at least 3.7:1 against
+their surface, where the previous divider colour measured 1.40:1.</li>
+<li><strong>Language and structure (3.1.1, 1.3.1)</strong> — pages declare en-GB, use
+landmarks, and keep one heading order per screen.</li>
+<li><strong>Read aloud and voice</strong> — Zintria can read screens aloud and take spoken
+input; neither is the only way to do anything.</li>
+</ul>
+
+<h2>Known exceptions</h2>
+<ul>
+<li><strong>Some secondary borders are below 3:1 (1.4.11).</strong> Beyond the main
+controls fixed above, a long tail of per-feature panels and dividers uses the divider
+colour at 1.40:1, and the recipient-chips container border measures 2.36:1 at rest (its
+focus state is 13.76:1). Dividers that carry no meaning are exempt; where a border is the
+only sign of a control, we are raising those as each feature is next touched, rather than
+redrawing the whole interface at once.</li>
+<li><strong>Small remove buttons (2.5.8 Target Size).</strong> The recipient-chip remove
+buttons were about 16 pixels tall; they are now at the 24-pixel AA minimum. A few icon
+buttons in older feature screens may still fall below 24 pixels and are being brought up
+to the minimum as they are found.</li>
+<li><strong>Focus not obscured (2.4.11) is not fully verified.</strong> The fixed bars at
+the top and bottom of the app can overlap a focused element at some scroll positions and
+screen sizes. The code audit could not settle this; it needs a browser pass, which is
+scheduled.</li>
+<li><strong>Reduced motion (2.3.3 / 1.4.12 practice).</strong> Only some screens honour
+the prefers-reduced-motion setting today. If motion is a problem for you, tell us through
+Support and we will help another way.</li>
+<li><strong>Assistive-technology testing.</strong> No screen-reader pass has been done
+yet, so we do not claim screen-reader conformance beyond the static checks listed above.</li>
+</ul>
+
+<h2>Tell us</h2>
+<p>If you find an accessibility problem that is not listed here, or you need anything in a
+different format, ask through <a href="/ui/#support">Support</a>. Accessibility questions
+are answered by a person, not left with the assistant.</p>
+</main>
+<footer>Julie Mohabier trading as Zintria · 26 Chorlton Street, Manchester M16 9HN<br>Zintria — Accessibility statement, December 2026.</footer>
+</body>
+</html>

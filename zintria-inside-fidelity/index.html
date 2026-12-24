@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zintria — Run the business. We'll run the office.</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- Clean shell — consolidation plan §3. One entry page, same URLs and #ws-* anchors as live.
+     No inline patch scripts. All behaviour lives in the modules under src/, loaded once, in this order.
+     SHELL REBUILD (20 Dec 2026, Julie's failed-gate ruling): the frame is the
+     comparison build's LEFT PANEL (252px fixed sidebar + sticky topbar with
+     breadcrumb), replacing the old top pill header wholesale — see
+     research/restyle-shell-results-2026-12-20.md. Every proven shell id is
+     kept (#shell-rail, #shell-wordmark, #role-banner,
+     #role-picker-wrap/#role-select, #cp-masthead, #cp-rail,
+     #shell-foot-links) so state.js, the screens and every harness bind
+     exactly as before; only the frame around them changed. -->
+<div id="boot-veil" aria-hidden="true"></div>
+
+<aside id="shell-sidebar">
+  <div id="shell-wordmark"><span class="shell-logo" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 37 20 20 38 3 20 20 2Z"/><path d="M20 9 30 20 20 31 10 20 20 9Z"/><path d="M20 15 25 20 20 25 15 20 20 15Z"/></svg></span><span class="shell-brand-copy"><strong>ZINTRIA</strong><small>EXECUTIVE OS</small></span></div>
+  <button id="shell-workspace" type="button" aria-haspopup="dialog" aria-label="Switch business workspace" title="Switch workspace">
+    <span class="shell-ws-avatar" aria-hidden="true"></span>
+    <span class="shell-ws-copy"><b id="shell-ws-name"></b><small id="shell-ws-sub"></small></span>
+    <span class="shell-ws-chevron" aria-hidden="true">⌄</span>
+  </button>
+  <nav id="shell-rail" aria-label="Sections"></nav>
+  <div id="cp-masthead"></div>
+  <div class="shell-panel-foot">
+    <div id="shell-connection-mini" class="connection-mini" hidden></div>
+    <nav id="shell-rail-bottom" aria-label="Settings"></nav>
+    <div id="role-banner" role="status" hidden></div>
+    <label id="role-picker-wrap" hidden>View as
+      <select id="role-select" aria-label="View as role"></select>
+    </label>
+    <div id="shell-profile">
+      <span class="shell-profile-mark" aria-hidden="true"></span>
+      <span class="shell-profile-copy"><span id="shell-profile-name">Signed in</span><small id="shell-profile-sub"></small></span>
+      <button id="shell-profile-more" type="button" aria-label="Profile options">•••</button>
+    </div>
+    <button id="shell-signout" type="button">Sign out</button>
+  </div>
+</aside>
+
+<header id="shell-topbar">
+  <button id="shell-menu-btn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="shell-sidebar">☰</button>
+  <div id="shell-breadcrumb"><span id="shell-crumb-ws"></span><span class="crumb-slash">/</span><b id="shell-crumb-section">My Day</b></div>
+</header>
+
+<div id="shell-demo-banner" class="demo-banner" hidden>
+  <span class="demo-pulse" aria-hidden="true"></span><b>Demo</b><span>Sample information only · Changes save in this browser</span><button id="demo-info" type="button">What does this mean?</button>
+</div>
+
+<main id="shell-main">
+  <section data-screen="myday" id="ws-myday"></section>
+  <section data-screen="reminders" id="ws-reminders" hidden></section>
+  <section data-screen="urgent" id="ws-urgent" hidden></section>
+  <section data-screen="approvals" id="ws-approvals" hidden></section>
+  <section data-screen="messages" id="ws-messages" hidden></section>
+  <section data-screen="blocked" id="ws-blocked" hidden></section>
+  <section data-screen="meetings" id="ws-meetings" hidden></section>
+  <section data-screen="docs" id="ws-docs" hidden></section>
+  <section data-screen="reports" id="ws-reports" hidden></section>
+  <section data-screen="finance" id="ws-finance" hidden></section>
+  <section data-screen="scout" id="ws-scout" hidden></section>
+  <section data-screen="team" id="ws-team" hidden></section>
+  <section data-screen="settings" id="ws-settings" hidden></section>
+  <section data-screen="connections" id="ws-connections" hidden></section>
+  <section data-screen="support" id="ws-support" hidden></section>
+  <section data-screen="contacts" id="ws-contacts" hidden></section>
+  <section data-screen="clients" id="ws-clients" hidden></section>
+  <section data-screen="calendar" id="ws-calendar" hidden></section>
+  <section data-screen="delegation" id="ws-delegation" hidden></section>
+  <section data-screen="activity" id="ws-activity" hidden></section>
+  <section data-screen="billing" id="ws-billing" hidden></section>
+  <section data-screen="gia" id="ws-gia" hidden></section>
+  <section data-screen="marketing" id="ws-marketing" hidden></section>
+  <section data-screen="users" id="ws-users" hidden></section>
+  <section data-screen="hr-approvals" id="ws-hr-approvals" hidden></section>
+  <section data-screen="onboarding" id="ws-onboarding" hidden></section>
+  <section data-screen="leave" id="ws-leave" hidden></section>
+  <section data-screen="travel" id="ws-travel" hidden></section>
+  <section data-screen="zs46" id="ws-zs46" hidden></section>
+  <section data-screen="children" id="ws-children" hidden></section>
+</main>
+
+<footer id="shell-footer">
+  <div id="cp-rail"></div>
+  <div class="footer-note"><span>© 2026 Zintria</span><span>Prepared with care. Committed only with your approval.</span><span class="footer-live" id="shell-foot-live"><i aria-hidden="true"></i> Local demo data</span></div>
+</footer>
+
+<div id="overlay-root"></div>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

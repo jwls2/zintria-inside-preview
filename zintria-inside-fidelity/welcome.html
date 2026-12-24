@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zintria — The executive operating system that runs and organises your day</title>
+<meta name="description" content="Your private office. Gia sees what needs you, prepares the work, and waits for your yes. From £39/month." />
+<meta name="theme-color" content="#000000" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Zintria" />
+<meta property="og:url" content="https://zintria.co.uk/" />
+<meta property="og:title" content="Zintria — The executive operating system that runs and organises your day" />
+<meta property="og:description" content="Your private office. Gia sees what needs you, prepares the work, and waits for your yes. From £39/month." />
+<meta property="og:image" content="https://zintria.co.uk/ui/assets/landing/hero.webp" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Zintria — The executive operating system that runs and organises your day" />
+<meta name="twitter:description" content="Your private office. Gia sees what needs you, prepares the work, and waits for your yes. From £39/month." />
+<link rel="canonical" href="https://zintria.co.uk/" />
+<link rel="icon" href="/ui/favicon.svg?v=20261206-fw2" type="image/svg+xml" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Zintria",
+  "url": "https://zintria.co.uk/",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web",
+  "description": "Your private office. Gia sees what needs you, prepares the work, and waits for your yes. From £39/month.",
+  "offers": [
+    {
+      "@type": "Offer",
+      "name": "Solo",
+      "price": "39.00",
+      "priceCurrency": "GBP",
+      "description": "Full access for one person, £39 a month"
+    },
+    {
+      "@type": "Offer",
+      "name": "Team",
+      "price": "379.00",
+      "priceCurrency": "GBP",
+      "description": "£379 a month flat, for up to 5 people"
+    },
+    {
+      "@type": "Offer",
+      "name": "Business",
+      "price": "749.00",
+      "priceCurrency": "GBP",
+      "description": "£749 a month for up to 10 people"
+    },
+    {
+      "@type": "Offer",
+      "name": "Enterprise",
+      "price": "1875.00",
+      "priceCurrency": "GBP",
+      "description": "£1,875 a month for up to 25 people, plus a £499 set-up fee; 12-month minimum"
+    }
+  ],
+  "publisher": {
+    "@type": "Organization",
+    "name": "Zintria",
+    "url": "https://zintria.co.uk/",
+    "email": "support@zintria.co.uk"
+  }
+}
+</script>
+<link rel="preload" href="/ui/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/ui/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+<style>
+  :root{
+    --black:#070707;
+    --black-2:#0d0d0d;
+    --panel:#121212;
+    --line:rgba(201,168,106,.28);
+    --gold:#c9a86a;
+    --gold-bright:#e6c98c;
+    --gold-deep:#9a7d46;
+    --cream:#f3ecdd;
+    --muted:#b8b0a0;
+    --faint:#a89f8d;
+    --panel-2:#151515;
+    --inset:#0c0c0c;
+    --gold-metal:linear-gradient(180deg,#f6e7c1 0%,#e6c98c 34%,#c9a86a 52%,#a07f42 74%,#d9bc7a 100%);
+    color-scheme:dark;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth;scrollbar-color:#3a3a3a #0b0b0b}
+  body{
+    background:linear-gradient(180deg,#0a0a0a 0,#050505 480px,#000000 100%);
+    color:var(--cream);
+    font-family:'Inter',Helvetica,Arial,sans-serif;
+    font-weight:300;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+  ::selection{background:var(--gold);color:#0a0a0a}
+  .wrap{max-width:1220px;margin:0 auto;padding:0 32px}
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(7,7,7,.88);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(246,231,193,.06),inset 0 -1px 0 rgba(0,0,0,.45);
+  }
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0;gap:28px}
+  .nav-links{display:flex;gap:28px;align-items:center}
+  .nav-links a{
+    color:var(--muted);text-decoration:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;
+  }
+  .nav-links a:hover{color:var(--gold-bright)}
+  .nav-links a.btn{color:#171205}
+  .nav-links a:not(.btn){position:relative;padding:11px 0}
+  .nav-links a:not(.btn)::after{content:"";position:absolute;left:0;right:0;bottom:5px;height:1px;background:var(--gold-bright);transform:scaleX(0);transform-origin:left;transition:transform 220ms cubic-bezier(.22,1,.36,1)}
+  .nav-links a:not(.btn):hover::after{transform:scaleX(1)}
+  a:focus-visible{outline:2px solid var(--gold-bright);outline-offset:3px}
+  .btn{
+    display:inline-block;text-decoration:none;cursor:pointer;
+    font-size:13px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;
+    padding:17px 38px;border:1px solid var(--gold);
+    color:#171205;background:linear-gradient(180deg,#e9d096 0%,#c9a86a 55%,#b08d4f 100%);
+    transition:transform .25s ease;
+    box-shadow:inset 0 1px 0 rgba(255,248,224,.55),inset 0 -1px 0 rgba(90,66,20,.45),0 10px 24px -8px rgba(201,168,106,.35);
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,248,224,.55),inset 0 -1px 0 rgba(90,66,20,.45),0 16px 32px -8px rgba(201,168,106,.45)}
+  .btn.small{padding:13px 18px;font-size:11px;letter-spacing:.18em;box-shadow:0 6px 18px rgba(201,168,106,.16)}
+  section{padding:clamp(3.5rem,7vw,5.5rem) 0}
+  .eyebrow{
+    font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:var(--gold);
+    text-align:center;margin-bottom:30px;font-weight:500;
+  }
+  h1,h2{font-family:'Cormorant Garamond',serif;font-weight:500;line-height:1.14;color:var(--cream);text-rendering:optimizeLegibility;font-feature-settings:"kern" 1,"liga" 1;text-wrap:balance}
+  h1{font-size:clamp(44px,6.4vw,76px);text-align:center}
+  h1 em,h2 em{font-style:italic;color:#e6c98c}
+  @supports ((-webkit-background-clip:text) or (background-clip:text)){ h1 em,h2 em{background:var(--gold-metal);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent} }
+  h2{font-size:clamp(34px,4.4vw,52px);text-align:center;margin-bottom:22px;line-height:1.12;letter-spacing:-.015em}
+  .lede{
+    text-align:center;color:var(--muted);font-size:19px;max-width:760px;margin:30px auto 0;line-height:1.8;text-wrap:pretty;
+  }
+  .rule{width:64px;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,106,.5) 18%,rgba(230,201,140,.65) 50%,rgba(201,168,106,.5) 82%,transparent);margin:44px auto 0;opacity:.8}
+  .hero{
+    position:relative;
+    overflow-x:hidden;overflow-x:clip;
+    padding:130px 0 110px;
+    background:radial-gradient(ellipse 62% 46% at 30% -6%, rgba(255,255,255,.05), rgba(255,255,255,.02) 45%, transparent 68%), radial-gradient(ellipse 55% 52% at 84% -12%, rgba(255,255,255,.03), transparent 65%), linear-gradient(115deg, transparent 32%, rgba(246,231,193,.05) 46%, transparent 62%), radial-gradient(ellipse 42% 34% at 85% 112%, rgba(246,231,193,.05), transparent 70%), linear-gradient(180deg,#070707 0%,#050505 82%);
+    border-bottom:1px solid var(--line);
+  }
+  .hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+  .hero-grid>*{min-width:0}
+  .hero-copy{text-align:left;perspective:900px}
+  .hero h1{position:relative;z-index:0;text-align:left;font-size:clamp(54px,6.6vw,94px);line-height:1.04;letter-spacing:-.02em}
+  .hero h1::after{content:"";position:absolute;inset:-46% -22%;background:repeating-conic-gradient(from 0deg at 50% 50%, rgba(240,214,150,.5) 0deg 1.1deg, transparent 1.1deg 9deg);-webkit-mask-image:radial-gradient(circle at 50% 50%, #000 0%, transparent 62%);mask-image:radial-gradient(circle at 50% 50%, #000 0%, transparent 62%);opacity:0;pointer-events:none;z-index:-1}
+  .hero h1 em{color:#f2dd9e;filter:drop-shadow(0 0 22px rgba(233,208,150,.42)) drop-shadow(0 0 64px rgba(201,168,106,.22))}
+  @supports ((-webkit-background-clip:text) or (background-clip:text)){ .hero h1 em{background:linear-gradient(180deg,#faf0cd 0%,#f2dd9e 36%,#e9d096 54%,#e6c98c 76%,#f6e3ac 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent} }
+  .hero .lede{text-align:left;margin:28px 0 0;max-width:600px;font-size:20px;line-height:1.65}
+  .hero .cta-row{margin-top:44px;display:flex;gap:18px;justify-content:flex-start;flex-wrap:wrap}
+  .hero .fineprint{margin-top:22px;font-size:13px;color:var(--faint);letter-spacing:.06em}
+  .hero .shot{margin:0;max-width:none}
+  @media (max-width:960px){ .hero-grid{grid-template-columns:1fr;gap:52px} .hero .shot{max-width:640px} }
+  .shot{
+    position:relative;
+    margin:84px auto 0;max-width:900px;text-align:left;
+    background:linear-gradient(180deg,#131313,#0d0d0d 45%,#070707) padding-box,linear-gradient(180deg,rgba(240,214,150,.34),rgba(216,183,116,.16) 55%,rgba(154,125,70,.22)) border-box;
+    border:1px solid transparent;
+    box-shadow:inset 0 1px 0 rgba(246,231,193,.08), inset 0 -1px 0 rgba(0,0,0,.6), 0 1px 2px rgba(0,0,0,.5), 0 12px 24px -8px rgba(0,0,0,.55), 0 32px 64px -16px rgba(0,0,0,.6), 0 0 90px -18px rgba(201,168,106,.22);
+  }
+  .shot-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    padding:18px 26px;border-bottom:1px solid var(--line);background:rgba(246,231,193,.04);
+  }
+  .shot-bar .shot-brand{font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;display:inline-flex;align-items:center;gap:.5em}
+  .shot-bar .shot-brand .mark{height:.64em;width:auto;display:block;flex:none}
+  .shot-bar .shot-brand span{color:var(--gold)}
+  .shot-bar .shot-biz{font-size:13px;color:var(--muted);letter-spacing:.08em}
+  .shot-bar .shot-biz strong{color:var(--cream);font-weight:500}
+  .shot-body{padding:24px 30px 10px}
+  .shot-img{display:block;width:100%;height:auto}
+  .shot-search{
+    display:flex;align-items:center;gap:12px;
+    border:1px solid rgba(201,168,106,.3);background:rgba(246,231,193,.03);
+    padding:11px 14px;margin-bottom:24px;
+  }
+  .shot-search .box{flex:1;color:var(--faint);font-size:14px}
+  .shot-search .go{
+    font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;
+    color:#0a0a0a;padding:7px 14px;flex:none;
+    background:linear-gradient(135deg,var(--gold-bright),var(--gold) 55%,var(--gold-deep));
+  }
+  .shot-sec-h{
+    font-family:'Cormorant Garamond',serif;font-size:23px;font-weight:600;color:var(--cream);
+    line-height:1.25;margin-bottom:12px;
+  }
+  .shot-glance-row{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+  .shot-donut{width:132px;height:132px;flex:none}
+  .shot-centre{fill:var(--cream);font-family:'Inter',sans-serif;font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+  .shot-legend{list-style:none;margin:0;padding:0;flex:1;min-width:210px}
+  .shot-legend li{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14.5px;border-top:1px solid rgba(201,168,106,.1)}
+  .shot-legend li:first-child{border-top:none}
+  .shot-legend .k{width:11px;height:11px;flex:none;outline:1px solid rgba(243,238,230,.28)}
+  .shot-legend .l{color:var(--cream);flex:1}
+  .shot-legend .v{color:var(--gold-bright);font-weight:500}
+  .shot-block{margin-top:26px}
+  .shot-ping{
+    border:1px solid rgba(240,168,24,.45);background:rgba(240,168,24,.10);
+    color:var(--cream);font-size:14.5px;line-height:1.5;padding:11px 14px;margin-bottom:16px;
+  }
+  .shot-today{font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:10px}
+  .shot-lead{color:var(--cream);font-size:17px;line-height:1.45}
+  .shot-why{color:var(--faint);font-size:13.5px;margin-top:3px;line-height:1.5}
+  .shot-then{font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:600;margin:18px 0 4px}
+  .shot-list{list-style:none;margin:0;padding:0}
+  .shot-list li{padding:10px 0;border-top:1px solid rgba(201,168,106,.13)}
+  .shot-list .t{color:var(--cream);display:block;font-size:15px;line-height:1.45}
+  .shot-list .s{color:var(--faint);font-size:13.5px;display:block;margin-top:2px;line-height:1.5}
+  .shot-ratios{
+    margin:26px 0 16px;border:1px solid rgba(201,168,106,.22);background:rgba(246,231,193,.03);
+    padding:18px 20px;
+  }
+  .shot-ratios p{color:var(--cream);font-size:14.5px}
+  .shot-ratios .small{color:var(--faint);font-size:12.5px;margin-top:5px}
+  .shot-foot{
+    padding:16px 30px 22px;border-top:1px solid rgba(201,168,106,.14);
+    color:var(--faint);font-size:12.5px;letter-spacing:.05em;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  .shot-foot strong{color:var(--gold-bright);font-weight:500}
+  @media (max-width:860px){ .shot-body{padding:20px 20px 8px} .shot-glance-row{gap:18px} }
+  .pain-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:70px}
+  .pain-card{
+    border:1px solid transparent;background:linear-gradient(180deg,#141414,#101010 55%,#0a0a0a) padding-box,linear-gradient(180deg,rgba(240,214,150,.34),rgba(216,183,116,.16) 55%,rgba(154,125,70,.22)) border-box;box-shadow:inset 0 1px 0 rgba(246,231,193,.08),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.45),0 16px 32px -12px rgba(0,0,0,.5),0 28px 56px -20px rgba(0,0,0,.55);padding:42px 34px;
+  }
+  .pain-card .hour{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);margin-bottom:18px}
+  .pain-card h3{font-family:'Cormorant Garamond',serif;font-size:27px;font-weight:600;line-height:1.25;margin-bottom:14px;color:var(--cream)}
+  .pain-card p{color:var(--muted);font-size:15.5px}
+  .centrepiece{
+    background:
+      radial-gradient(ellipse 75% 55% at 50% 0%,rgba(246,231,193,.07),transparent 65%),
+      linear-gradient(180deg,#0d0d0d,#090909);
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    text-align:center;overflow-x:hidden;overflow-x:clip;
+  }
+  .centre-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:70px;text-align:left}
+  .centre-card{border:1px solid transparent;background:linear-gradient(180deg,#141414,#101010 55%,#0a0a0a) padding-box,linear-gradient(180deg,rgba(240,214,150,.34),rgba(216,183,116,.16) 55%,rgba(154,125,70,.22)) border-box;box-shadow:inset 0 1px 0 rgba(246,231,193,.08),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.45),0 16px 32px -12px rgba(0,0,0,.5),0 28px 56px -20px rgba(0,0,0,.55);padding:42px 34px}
+  .centre-card h3{font-family:'Cormorant Garamond',serif;font-size:27px;font-weight:600;line-height:1.25;margin-bottom:14px;color:var(--cream)}
+  .centre-card p{color:var(--muted);font-size:15.5px}
+  .centre-card .tag{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-bottom:18px;font-weight:500}
+  .voice-line{
+    margin:70px auto 0;max-width:820px;border:1px solid var(--line);
+    padding:42px 46px;background:linear-gradient(180deg,#141414,#0c0c0c);box-shadow:inset 0 1px 0 rgba(246,231,193,.10);text-align:center;
+  }
+  .voice-line p{font-family:'Cormorant Garamond',serif;font-size:29px;line-height:1.45;font-style:italic;color:var(--cream)}
+  .voice-line p strong{color:var(--gold-bright);font-weight:600;font-style:normal}
+  .scope{background:linear-gradient(180deg,#0d0d0d,#080808);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow-x:hidden;overflow-x:clip}
+  .scope.alt{background:linear-gradient(180deg,#070707,#060606);border-top:none}
+  .scope-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:28px;margin-top:64px}
+  .scope-card{border:1px solid transparent;background:linear-gradient(180deg,#141414,#101010 55%,#0a0a0a) padding-box,linear-gradient(180deg,rgba(240,214,150,.34),rgba(216,183,116,.16) 55%,rgba(154,125,70,.22)) border-box;box-shadow:inset 0 1px 0 rgba(246,231,193,.08),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.45),0 16px 32px -12px rgba(0,0,0,.5),0 28px 56px -20px rgba(0,0,0,.55);padding:40px 36px}
+  .scope-card h3{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:600;margin-bottom:12px;color:var(--cream)}
+  .scope-card p{color:var(--muted);font-size:15.5px}
+  .scope-card ul{list-style:none;margin-top:18px}
+  .scope-card li{color:var(--muted);font-size:15px;padding:9px 0;border-bottom:1px solid rgba(201,168,106,.12)}
+  .scope-card li strong{color:var(--cream);font-weight:500}
+  .scope-card li:last-child{border-bottom:none}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:64px;margin-top:64px}
+  .two-col h3{font-family:'Cormorant Garamond',serif;font-size:29px;font-weight:600;margin-bottom:16px;text-align:left}
+  .two-col p,.two-col li{color:var(--muted);font-size:15.5px}
+  .two-col ul{list-style:none}
+  .two-col li{padding:9px 0;border-bottom:1px solid rgba(201,168,106,.12)}
+  .value-assump{max-width:820px;margin:52px auto 0;text-align:left}
+  .value-assump p{color:var(--muted);font-size:15.5px;line-height:1.75;margin-top:12px}
+  /* VALUE DETAILS */
+  .value-details{max-width:820px;margin:28px auto 0;text-align:left;border-top:1px solid rgba(201,168,106,.16);border-bottom:1px solid rgba(201,168,106,.16)}
+  .value-details summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 4px;color:var(--cream);font-size:16px;font-weight:600}
+  .value-details summary::-webkit-details-marker{display:none}
+  .value-details summary::after{content:"+";font-size:20px;font-weight:400;color:var(--gold-bright);flex:none;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+  .value-details[open ] summary::after{transform:rotate(45deg)}
+  .value-details summary:hover{color:var(--gold-bright)}
+  .value-details summary:focus-visible{outline:2px solid var(--gold-bright);outline-offset:4px}
+  .value-details>p{color:var(--muted);font-size:15.5px;line-height:1.75}
+  .value-details .value-assump{margin-top:12px}
+  .value-details[open ]{padding-bottom:20px}
+  /* VALUE — RETURN WHEELS */
+  .roi-shot{
+    position:relative;margin:56px auto 0;text-align:left;
+    background:linear-gradient(180deg,#131313,#0d0d0d 45%,#070707) padding-box,linear-gradient(180deg,rgba(240,214,150,.34),rgba(216,183,116,.16) 55%,rgba(154,125,70,.22)) border-box;
+    border:1px solid transparent;
+    box-shadow:inset 0 1px 0 rgba(246,231,193,.08), inset 0 -1px 0 rgba(0,0,0,.6), 0 1px 2px rgba(0,0,0,.5), 0 12px 24px -8px rgba(0,0,0,.55), 0 32px 64px -16px rgba(0,0,0,.6), 0 0 90px -18px rgba(201,168,106,.22);
+    padding:26px 30px 22px;
+  }
+  .roi-saved{display:flex;align-items:flex-start;gap:10px;background:#1F1F1F;border:1px solid #DCC399;border-radius:14px;padding:12px 16px;margin:0 0 14px}
+  .roi-saved p{margin:0;flex:1;color:#F3EEE6;font-size:15px;line-height:1.55}
+  .roi-saved .x{color:#DCC399;font-size:20px;line-height:1}
+  .roi-tabs{display:flex;gap:6px;margin-bottom:12px}
+  .roi-tab{background:#030303;border:1px solid #454545;color:#F3EEE6;border-radius:999px;padding:4px 12px;font-size:14.5px;line-height:1.5;cursor:pointer;font:inherit}
+  .roi-tab:focus-visible{outline:2px solid #DCC399;outline-offset:2px}
+  .roi-tab.is-on{background:linear-gradient(180deg,#f6e7c1,#DCC399 60%,#c9a86a);color:#030303;border-color:#DCC399}
+  .roi-wheels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .roi-card{background:linear-gradient(180deg,#1d1d1f 0%,#0a0a0a 100%);border:1px solid rgba(220,195,153,.45);border-radius:12px;padding:16px 18px;min-width:0}
+  .roi-card h3{margin:0 0 10px;font-size:19px;font-weight:400;color:#DCC399;text-align:left;line-height:1.3}
+  .roi-row{display:flex;align-items:center;gap:16px}
+  .roi-donut{width:216px;height:201px;flex:none}
+  .roi-centre{fill:#F3EEE6;font-family:'Inter',sans-serif;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+  .roi-legend{list-style:none;margin:0;padding:0;display:grid;gap:5px;flex:1;min-width:0}
+  .roi-legend li{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;font-size:14.5px}
+  .roi-legend .k{width:12px;height:12px;border-radius:3px;outline:1px solid rgba(243,238,230,.28);outline-offset:0}
+  .roi-legend .l{color:#F3EEE6}
+  .roi-legend .v{color:#F3EEE6;font-weight:500;white-space:nowrap}
+  .roi-note{margin:10px 0 0;font-size:14.5px;line-height:1.55;color:#CFC8BC}
+  .roi-caption{margin:18px 2px 0;font-size:13.5px;line-height:1.6;color:var(--faint)}
+  .roi-caption strong{color:var(--gold-bright);font-weight:500}
+  @media (max-width:700px){ .roi-wheels{grid-template-columns:1fr} .roi-shot{padding:20px 18px 16px} .roi-donut{width:250px;height:232px} .roi-row{flex-direction:column;align-items:flex-start;gap:12px} .roi-legend{width:100%} }
+  .pricing{background:linear-gradient(180deg,#0d0d0d,#080808);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .price-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:70px}
+  .price-card{display:flex;flex-direction:column;border:1px solid transparent;background:linear-gradient(180deg,#141414,#101010 55%,#0a0a0a) padding-box,linear-gradient(180deg,rgba(240,214,150,.34),rgba(216,183,116,.16) 55%,rgba(154,125,70,.22)) border-box;box-shadow:inset 0 1px 0 rgba(246,231,193,.08),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.45),0 16px 32px -12px rgba(0,0,0,.5),0 28px 56px -20px rgba(0,0,0,.55);padding:44px 28px;text-align:center}
+  .price-card.featured{border:1px solid transparent;background:linear-gradient(180deg,#141414,#101010 55%,#0a0a0a) padding-box,linear-gradient(180deg,rgba(246,231,193,.72),rgba(216,183,116,.18) 55%,rgba(154,125,70,.24)) border-box;box-shadow:inset 0 1px 0 rgba(246,231,193,.08),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.45),0 16px 32px -12px rgba(0,0,0,.5),0 28px 56px -20px rgba(0,0,0,.55)}
+  .price-card h3{font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:20px}
+  .price{font-family:'Cormorant Garamond',serif;font-size:52px;line-height:1;color:var(--cream);font-variant-numeric:tabular-nums}
+  .price small{font-size:17px;color:var(--muted);font-family:'Inter',sans-serif}
+  .price-card p{color:var(--muted);font-size:14.5px;margin:18px 0 30px}
+  .price-card .setup{color:var(--gold-bright);font-size:14px}
+  .faq{max-width:780px;margin:56px auto 0}
+  .faq details{border-top:1px solid rgba(201,168,106,.16)}
+  .faq details:last-of-type{border-bottom:1px solid rgba(201,168,106,.16)}
+  .faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 4px}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary h3{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;color:var(--cream);line-height:1.3}
+  .faq summary::after{content:"+";font-family:'Inter',sans-serif;font-size:22px;font-weight:400;color:var(--gold-bright);flex:none;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+  .faq details[open ] summary::after{transform:rotate(45deg)}
+  .faq summary:hover h3{color:var(--gold-bright)}
+  .faq summary:focus-visible{outline:2px solid var(--gold-bright);outline-offset:4px}
+  .faq details p{color:var(--muted);font-size:15.5px;padding:0 4px 24px;text-wrap:pretty}
+  .final{text-align:center;background:radial-gradient(ellipse 65% 50% at 50% 110%,rgba(246,231,193,.08),transparent 65%)}
+  footer{border-top:1px solid var(--line);padding:44px 0;text-align:center;color:var(--faint);font-size:13.5px}
+  @media (max-width:1000px){
+    .price-grid{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:860px){
+    section{padding:56px 0}
+    .pain-grid,.centre-grid,.scope-grid{grid-template-columns:1fr}
+    .price-grid{grid-template-columns:1fr}
+    .two-col{grid-template-columns:1fr;gap:44px}
+  }
+
+  @font-face{font-family:'Cormorant Garamond';src:url(/ui/fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+  @font-face{font-family:'Cormorant';src:url(/ui/fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+  @font-face{font-family:'Cormorant Garamond';src:url(/ui/fonts/cormorant-garamond-latin-500-italic.woff2) format('woff2');font-weight:500;font-style:italic;font-display:swap}
+  @font-face{font-family:'Cormorant';src:url(/ui/fonts/cormorant-garamond-latin-500-italic.woff2) format('woff2');font-weight:500;font-style:italic;font-display:swap}
+  .brand{flex:none;display:flex;align-items:center;gap:clamp(.4rem, 1vw, .7rem);text-decoration:none;min-width:0;font-size:inherit;letter-spacing:normal;text-transform:none;min-height:44px}
+  .brand .mark{height:clamp(30px, 5vh, 42px);width:auto;display:block;flex:none}
+  .brand-name{white-space:nowrap;font-family:'Cormorant',Georgia,'Times New Roman',serif;font-weight:300;font-size:clamp(.92rem, min(1.55vw, 2.7vh), 1.28rem);letter-spacing:.26em;line-height:1;color:#D4AF75;background-image:linear-gradient(100deg, #EACC90 0%, #D4AF75 52%, #B8935A 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .brand:focus-visible{outline:2px solid #EACC90;outline-offset:4px}
+  .foot-name{margin:0 0 .7rem;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.6rem;color:var(--cream)}
+  @media (max-width:480px){
+    .nav{gap:12px}
+    .nav-links{gap:12px}
+  }
+  @media (max-width:720px){
+    .brand{gap:.55rem}
+    .brand .mark{height:36px;width:auto}
+    .brand-name{letter-spacing:.14em;font-size:1rem;color:#EACC90;background-image:none;-webkit-text-fill-color:#EACC90}
+    .foot-links{row-gap:24px}
+  }
+  @font-face{font-family:'Inter';src:url(/ui/fonts/inter-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+  @font-face{font-family:'Inter';src:url(/ui/fonts/inter-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+  .skip{position:absolute;left:16px;top:16px;z-index:70;padding:10px 16px;background:var(--cream);color:#0a0a0a;text-decoration:none;font-weight:600;transform:translateY(-200%)}
+  .skip:focus{transform:none;outline:2px solid var(--gold);outline-offset:3px}
+  .foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 26px;margin:18px 0 10px}
+  .foot-links a{color:var(--muted);text-decoration:none;font-size:13.5px;padding:11px 8px;margin:-11px -8px}
+  .foot-links a:hover{color:var(--gold-bright)}
+  .btn.ghost{background:transparent;color:var(--gold-bright);box-shadow:none}
+  .btn.mail{letter-spacing:.08em;font-size:12px;line-height:1.5}
+  .btn.ghost:hover{color:#f2dd9e}
+  .shot-demo-link{display:block;text-align:center;padding:14px 20px;background:linear-gradient(180deg,#e9d096,#c9a86a 55%,#b08d4f);box-shadow:inset 0 1px 0 rgba(255,248,224,.55),inset 0 -1px 0 rgba(90,66,20,.45);color:#171205;font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12.5px;text-decoration:none}
+  .prod-shot{margin-top:44px}
+  .prod-shot img{display:block;width:100%;height:auto}
+  .prod-shot figcaption{padding:14px 22px;color:var(--faint);font-size:13px;letter-spacing:.04em;border-top:1px solid rgba(201,168,106,.14)}
+  .roi-saved-tag{flex:none;align-self:flex-start;background:linear-gradient(180deg,#f6e7c1,#DCC399 60%,#c9a86a);color:#030303;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+  .roi-pct{font-family:'Inter',sans-serif;font-size:11px;font-weight:600;pointer-events:none}
+  .roi-call{font-family:'Inter',sans-serif;font-size:11px;font-weight:600;fill:#F3EEE6;pointer-events:none}
+  .work-scroll{overflow-x:auto;margin:20px 0 8px;scrollbar-width:thin;scrollbar-color:var(--gold-deep) transparent}
+  .work-scroll::-webkit-scrollbar{height:6px}
+  .work-scroll::-webkit-scrollbar-thumb{background:var(--gold-deep);border-radius:3px}
+  .work-scroll::-webkit-scrollbar-track{background:rgba(201,168,106,.12)}
+  .work-table{width:100%;border-collapse:collapse;font-size:14.5px}
+  .work-table th{color:var(--gold-bright);text-align:left;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;padding:8px 10px;border-bottom:1px solid rgba(201,168,106,.3)}
+  .work-table td{color:var(--muted);padding:8px 10px;border-bottom:1px solid rgba(201,168,106,.12);vertical-align:top}
+  .work-table td:first-child{color:var(--cream)}
+  .value-new{max-width:820px;margin:26px auto 0;text-align:left;color:var(--cream);font-size:16px;line-height:1.8}
+  .price-feats{list-style:none;text-align:left;margin:18px 0 26px}
+  .price-card .btn{margin-top:auto;display:flex;align-items:center;justify-content:center;text-align:center;min-height:72px}
+  .price-feats li{color:var(--muted);font-size:14.5px;padding:8px 0;border-bottom:1px solid rgba(201,168,106,.12);line-height:1.55}
+  .price-feats li:last-child{border-bottom:none}
+  .price-feats li strong{color:var(--cream);font-weight:500}
+  .price-notes{max-width:840px;margin:46px auto 0;text-align:center}
+  .price-notes p{color:var(--muted);font-size:15.5px;line-height:1.75;margin-top:12px}
+  .price-notes p strong{color:var(--cream);font-weight:600}
+  .foot-addr{margin:0 0 .4rem;color:var(--muted);font-size:13.5px}
+  .cookie-note{position:fixed;left:1rem;right:1rem;bottom:1rem;z-index:40;max-width:28rem;margin:0 auto;display:flex;flex-wrap:wrap;gap:.85rem;align-items:flex-end;justify-content:space-between;padding:1rem 1.1rem;background:linear-gradient(180deg,#121212,#0a0a0a);color:var(--cream);border:1px solid var(--line);font-size:.95rem;line-height:1.45;box-shadow:inset 0 1px 0 rgba(246,231,193,.08),0 8px 28px rgba(0,0,0,.55)}
+  .cookie-note-copy{flex:1 1 12rem;min-width:0}
+  .cookie-note-title{margin:0 0 .35rem;font-weight:600;letter-spacing:.02em;color:var(--cream)}
+  .cookie-note-copy p{margin:0;color:var(--muted)}
+  .cookie-note a{color:var(--gold-bright);display:inline-block;padding:13px 3px;margin:-13px -3px}
+  .cookie-note-actions{display:flex;gap:.5rem;flex:none}
+  .cookie-note-decline,.cookie-note-ok{border:0;padding:.65rem .85rem;cursor:pointer;font:inherit}
+  .cookie-note-decline{background:transparent;color:var(--cream);border:1px solid var(--line)}
+  .cookie-note-ok{background:linear-gradient(135deg,#e6c98c,#c9a86a 55%,#9a7d46);color:#171205;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,248,224,.55),inset 0 -1px 0 rgba(90,66,20,.45)}
+  .cookie-note[hidden]{display:none}
+  @keyframes hero-starburst{0%{opacity:0;transform:scale(.22) rotate(-6deg)}30%{opacity:.95}100%{opacity:0;transform:scale(1.18) rotate(10deg)}}
+  @keyframes hero-headline-land{0%{opacity:0;transform:translateY(16px) scale(.982)}55%{opacity:1}100%{opacity:1;transform:none}}
+  @keyframes hero-panel-in{0%{opacity:0;transform:scale(.55) rotate(0deg);animation-timing-function:cubic-bezier(.3,.55,.45,1)}6%{opacity:1}30%{transform:scale(.55) rotate(630deg);animation-timing-function:cubic-bezier(.35,.6,.45,1)}55%{transform:scale(.57) rotate(1080deg);animation-timing-function:cubic-bezier(.22,1,.36,1)}82%{transform:scale(1.03) rotate(1080deg);animation-timing-function:cubic-bezier(.22,1,.36,1)}100%{opacity:1;transform:scale(1) rotate(1080deg)}}
+  @keyframes faq-reveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: no-preference){
+    .hero h1{transform-origin:50% 100%;animation:hero-headline-land 900ms cubic-bezier(.22,1,.36,1) both}
+    .hero h1::after{animation:hero-starburst 1100ms cubic-bezier(.22,1,.36,1) both}
+    .hero .shot{transform-origin:50% 50%;animation:hero-panel-in 1600ms cubic-bezier(.22,1,.36,1) 280ms both}
+    .faq details[open ] p{animation:faq-reveal 380ms cubic-bezier(.22,1,.36,1)}
+    .pain-card,.centre-card,.scope-card,.price-card{transition:transform 220ms cubic-bezier(.22,1,.36,1)}
+    .pain-card:hover,.centre-card:hover,.scope-card:hover,.price-card:hover{transform:translateY(-3px)}
+  }
+  /* WHOLE-PAGE MOTION */
+  section{position:relative}
+  section.rv-glow::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 75% 42% at 50% 0%,rgba(246,231,193,.10),transparent 65%);opacity:0;transition:opacity 900ms ease;pointer-events:none}
+  section.rv-glow.in::before{opacity:1}
+  html.js .rv-head.in,html.js .rv-rise.in{opacity:1;transform:none;transition:opacity 850ms cubic-bezier(.22,1,.36,1),transform 850ms cubic-bezier(.22,1,.36,1)}
+  html.js .rv-head,html.js .rv-rise{opacity:0;transform:translateY(44px)}
+  html.js .eyebrow.rv-head{letter-spacing:.5em}
+  html.js .eyebrow.rv-head.in{letter-spacing:.42em;transition:opacity 850ms cubic-bezier(.22,1,.36,1),transform 850ms cubic-bezier(.22,1,.36,1),letter-spacing 500ms cubic-bezier(.22,1,.36,1)}
+  html.js .rv-head em{opacity:0}
+  html.js .rv-head.in em{opacity:1;transition:opacity 450ms ease 180ms}
+  .pain-grid{perspective:900px}
+  html.js .rv-domino .pain-card{opacity:0;transform:rotateX(32deg) translateY(40px);transform-origin:50% 100%}
+  html.js .rv-domino.in .pain-card{opacity:1;transform:none;transition:opacity 850ms cubic-bezier(.22,1,.36,1),transform 900ms cubic-bezier(.22,1,.36,1)}
+  html.js .rv-domino.in .pain-card:nth-child(2){transition-delay:70ms}
+  html.js .rv-domino.in .pain-card:nth-child(3){transition-delay:140ms}
+  html.js .rv-deal .centre-card{opacity:0}
+  html.js .rv-deal .centre-card:nth-child(1){transform:translateY(52px) rotate(-2deg)}
+  html.js .rv-deal .centre-card:nth-child(2){transform:translateY(66px)}
+  html.js .rv-deal .centre-card:nth-child(3){transform:translateY(52px) rotate(2deg)}
+  html.js .rv-deal.in .centre-card{opacity:1;transform:none;transition:opacity 850ms cubic-bezier(.22,1,.36,1),transform 900ms cubic-bezier(.22,1,.36,1)}
+  html.js .rv-deal.in .centre-card:nth-child(2){transition-delay:70ms}
+  html.js .rv-deal.in .centre-card:nth-child(3){transition-delay:140ms}
+  html.js .rv-join .centre-card{opacity:0}
+  html.js .rv-join .centre-card:nth-child(1){transform:translateX(-52px)}
+  html.js .rv-join .centre-card:nth-child(2){transform:translateY(41px)}
+  html.js .rv-join .centre-card:nth-child(3){transform:translateX(52px)}
+  html.js .rv-join.in .centre-card{opacity:1;transform:none;transition:opacity 850ms cubic-bezier(.22,1,.36,1),transform 900ms cubic-bezier(.22,1,.36,1)}
+  html.js .rv-join.in .centre-card:nth-child(2){transition-delay:80ms}
+  html.js .rv-join.in .centre-card:nth-child(3){transition-delay:160ms}
+  .join-line{display:block;width:min(460px,82%);height:1px;margin:38px auto -36px;background:linear-gradient(90deg,transparent,rgba(230,201,140,.75),transparent)}
+  html.js .join-line.rv{opacity:0;transform:scaleX(0)}
+  html.js .join-line.rv.in{opacity:1;transform:scaleX(1);transition:opacity 500ms ease 150ms,transform 700ms cubic-bezier(.22,1,.36,1) 150ms}
+  html.js .rv-ledger .scope-card{opacity:0;transform:translateY(33px)}
+  html.js .rv-ledger .scope-card li{opacity:0;transform:translateY(6px)}
+  html.js .rv-ledger.in .scope-card{opacity:1;transform:none;transition:opacity 850ms cubic-bezier(.22,1,.36,1),transform 850ms cubic-bezier(.22,1,.36,1)}
+  html.js .rv-ledger.in .scope-card:nth-child(2){transition-delay:80ms}
+  html.js .rv-ledger.in .scope-card li{opacity:1;transform:none;transition:opacity 450ms ease,transform 450ms cubic-bezier(.22,1,.36,1)}
+  html.js .rv-ledger.in .scope-card li:nth-child(1){transition-delay:150ms}
+  html.js .rv-ledger.in .scope-card li:nth-child(2){transition-delay:220ms}
+  html.js .rv-ledger.in .scope-card li:nth-child(3){transition-delay:290ms}
+  html.js .rv-ledger.in .scope-card li:nth-child(4){transition-delay:360ms}
+  html.js .rv-ledger.in .scope-card li:nth-child(5){transition-delay:430ms}
+  html.js .rv-wheels{opacity:0;transform:translateY(33px)}
+  html.js .rv-wheels.in{opacity:1;transform:none;transition:opacity 850ms cubic-bezier(.22,1,.36,1),transform 850ms cubic-bezier(.22,1,.36,1)}
+  .roi-donut circle[stroke-dasharray]{transition:stroke-dasharray 1100ms cubic-bezier(.22,1,.36,1)}
+  html.js .rv-wheels:not(.in) .roi-donut circle[stroke-dasharray]{stroke-dasharray:0 276.46}
+  html.js .rv-wheels .roi-centre,html.js .rv-wheels .roi-callouts{opacity:0}
+  html.js .rv-wheels.in .roi-centre,html.js .rv-wheels.in .roi-callouts{opacity:1;transition:opacity 500ms ease 400ms}
+  html.js .rv-file .scope-card{opacity:0}
+  html.js .rv-file .scope-card:first-child{transform:translateX(-49px)}
+  html.js .rv-file .scope-card:last-child{transform:translateX(49px)}
+  html.js .rv-file.rv-flip .scope-card:first-child{transform:translateX(49px)}
+  html.js .rv-file.rv-flip .scope-card:last-child{transform:translateX(-49px)}
+  html.js .rv-file.in .scope-card{opacity:1;transform:none;transition:opacity 850ms cubic-bezier(.22,1,.36,1),transform 900ms cubic-bezier(.22,1,.36,1)}
+  html.js .rv-file.in .scope-card:last-child{transition-delay:80ms}
+  .price-card{position:relative}
+  .price-card.featured::after{content:"";position:absolute;inset:0;border:1px solid rgba(246,231,193,.85);opacity:0;pointer-events:none}
+  html.js .rv-stand .price-card{opacity:0;transform:translateY(48px)}
+  html.js .rv-stand.in .price-card{opacity:1;transform:none;transition:opacity 850ms cubic-bezier(.22,1,.36,1),transform 900ms cubic-bezier(.22,1,.36,1)}
+  html.js .rv-stand.in .price-card:nth-child(2){transition-delay:70ms}
+  html.js .rv-stand.in .price-card:nth-child(3){transition-delay:140ms}
+  html.js .rv-stand.in .price-card:nth-child(4){transition-delay:210ms}
+  @keyframes feat-glow{0%{opacity:0}40%{opacity:.85}100%{opacity:0}}
+  html.js .rv-stand.in .price-card.featured::after{animation:feat-glow 1000ms ease 350ms 1 both}
+  @media (prefers-reduced-motion: reduce){ .hero h1,.hero .shot,.faq details p{animation:none!important} .hero h1{filter:drop-shadow(0 0 22px rgba(233,208,150,.24)) drop-shadow(0 0 70px rgba(201,168,106,.12))} .hero h1::after{animation:none!important;opacity:0!important} .btn,.pain-card,.centre-card,.scope-card,.price-card,.nav-links a{transition:none!important} .nav-links a::after{transition:none!important} .faq summary::after,.value-details summary::after{transition:none!important} html{scroll-behavior:auto} section.rv-glow::before{transition:none!important;opacity:1!important} .rv-head,.rv-rise,.rv-domino .pain-card,.rv-deal .centre-card,.rv-join .centre-card,.join-line.rv,.rv-ledger .scope-card,.rv-ledger .scope-card li,.rv-wheels,.rv-wheels .roi-centre,.rv-file .scope-card,.rv-stand .price-card{opacity:1!important;transform:none!important;transition:none!important;animation:none!important} .rv-stand .price-card.featured::after{animation:none!important;opacity:0!important} .roi-donut circle[stroke-dasharray]{transition:none!important} }
+  /* SATIN WAVE */
+  body::after{
+    content:"";position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(115deg, rgba(255,246,224,0) 38%, rgba(255,246,224,.05) 45%, rgba(255,246,224,.14) 50%, rgba(255,246,224,.05) 55%, rgba(255,246,224,0) 62%);
+    background-size:180% 180%;background-position:110% 0%;
+    animation:satin-wave 9s linear infinite;
+  }
+  @keyframes satin-wave{from{background-position:110% 0%}to{background-position:-90% 100%}}
+  @media (prefers-reduced-motion: reduce){ body::after{animation:none!important;background:linear-gradient(115deg,transparent 38%,rgba(255,246,224,.05) 50%,transparent 62%);background-position:50% 50%} }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/">
+        <img class="mark" src="/ui/zintria-diamond-tile-clear.png?v=20261119logo2" alt="" width="240" height="200" decoding="async">
+        <span class="brand-name">ZINTRIA</span>
+      </a>
+    <nav class="nav-links">
+      <a href="/ui/#signin">Sign in</a>
+      <a class="btn small" href="/ui/#signup">Get started</a>
+    </nav>
+  </div>
+</header>
+<main id="content">
+
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-copy">
+    <h1>The executive operating system that <em>runs and organises</em> your day.</h1>
+    <div class="cta-row">
+      <a class="btn" href="/ui/#signup">Get started</a>
+      <a class="btn ghost" href="/ui/#example-demos">See it working</a>
+    </div>
+    <p class="fineprint">You can look around an example business — free, and it opens straight after a free sign-in. No card, and paid plans are there when you are ready.</p>
+    </div>
+
+    <div class="shot" aria-label="My Day in the Little Horizons Nursery demo in Zintria, with made-up names and tasks">
+      <div class="shot-bar">
+        <span class="shot-brand"><img class="mark" src="/ui/zintria-diamond-tile-clear.png?v=20261119logo2" alt="" width="240" height="200" decoding="async">Zintria<span>.</span></span>
+        <span class="shot-biz"><strong>Little Horizons Nursery</strong> · My Day</span>
+      </div>
+      <img class="shot-img" src="/ui/assets/landing/screen-myday.webp" width="1200" height="750" alt="My Day in the Little Horizons Nursery demo in Zintria, with made-up names and tasks" decoding="async">
+      <div class="shot-foot">
+        <span><strong>Screenshot</strong> — My Day in the Little Horizons demo, with made-up names and tasks, shown the way My Day presents a real day.</span>
+        <span>Prepared by Gia · Waiting for your yes</span>
+      </div>
+      <a class="shot-demo-link" href="/ui/#example-demos">See it working — open the real example businesses</a>
+    </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="scope" id="value">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">The value, worked out</p>
+    <h2 class="rv rv-head">Thirty-one hours a month, <em>on these numbers</em></h2>
+    <div class="roi-shot rv rv-wheels" aria-label="The two return wheels from Zintria, showing the worked example on this page: 31 hours saved this month, worth £679">
+      <div class="roi-saved">
+        <span class="roi-saved-tag">One chase</span>
+        <p>You saved about 14½ minutes by using Zintria: chasing one overdue invoice (estimated).</p>
+        <span class="x" aria-hidden="true">×</span>
+      </div>
+      <div class="roi-tabs" role="group" aria-label="Choose a period">
+        <button type="button" data-period="day" aria-pressed="false" class="roi-tab">Today</button>
+        <button type="button" data-period="week" aria-pressed="false" class="roi-tab">This week</button>
+        <button type="button" data-period="month" aria-pressed="true" class="roi-tab is-on">This month</button>
+      </div>
+      <div class="roi-wheels">
+        <div class="roi-card">
+          <h3>Return on time — this month</h3>
+          <div class="roi-row">
+            <svg class="roi-donut" viewBox="-40 -34 196 182" role="img" aria-label="Return on time — this month: 1,884.25 minutes saved (the segments are shown rounded and add to 1,885) — 613 drafting replies and letters, 396 writing up meetings, 387 arranging meetings, 253 finding documents you need, 118 arranging cover when someone is away, 73 chasing overdue invoices, 45 turning receipts into money entries"><defs><linearGradient id="t-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F6E7C1"/><stop offset="52%" stop-color="#D4AF75"/><stop offset="100%" stop-color="#C9A86A"/></linearGradient><linearGradient id="t-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFBEB"/><stop offset="52%" stop-color="#FFF3D6"/><stop offset="100%" stop-color="#F6E7C1"/></linearGradient><linearGradient id="t-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F6E7C1"/><stop offset="52%" stop-color="#EACC90"/><stop offset="100%" stop-color="#D4AF75"/></linearGradient><linearGradient id="t-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFF9E8"/><stop offset="52%" stop-color="#F6E7C1"/><stop offset="100%" stop-color="#EACC90"/></linearGradient><linearGradient id="t-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EFE0BC"/><stop offset="52%" stop-color="#CFB98F"/><stop offset="100%" stop-color="#BFA87B"/></linearGradient><linearGradient id="t-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="52%" stop-color="#ECEDEC"/><stop offset="100%" stop-color="#DBDCD8"/></linearGradient><linearGradient id="t-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F6E7C1"/><stop offset="52%" stop-color="#E7C77E"/><stop offset="100%" stop-color="#D4AF75"/></linearGradient></defs>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="#292929" stroke-width="20"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#t-g1)" stroke-width="20" stroke-dasharray="89.90 186.56" stroke-dashoffset="0.00" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#t-g2)" stroke-width="20" stroke-dasharray="58.08 218.38" stroke-dashoffset="-89.90" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#t-g3)" stroke-width="20" stroke-dasharray="56.76 219.70" stroke-dashoffset="-147.98" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#t-g4)" stroke-width="20" stroke-dasharray="37.11 239.35" stroke-dashoffset="-204.74" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#t-g5)" stroke-width="20" stroke-dasharray="17.31 259.15" stroke-dashoffset="-241.85" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#t-g6)" stroke-width="20" stroke-dasharray="10.71 265.75" stroke-dashoffset="-259.15" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#t-g7)" stroke-width="20" stroke-dasharray="6.60 269.86" stroke-dashoffset="-269.86" transform="rotate(-90 60 60)"/>
+              <g class="roi-callouts"><circle cx="28.8" cy="13.5" r="1.7" fill="#DCC399"/><polyline points="28.8,13.5 -6,9" fill="none" stroke="#DCC399" stroke-width="0.75"/><text class="roi-call" x="-8" y="13" text-anchor="end">6.3%</text><circle cx="45" cy="6.1" r="1.7" fill="#DCC399"/><polyline points="45,6.1 26,-13" fill="none" stroke="#DCC399" stroke-width="0.75"/><text class="roi-call" x="24" y="-17" text-anchor="end">3.8%</text><circle cx="55.8" cy="4.2" r="1.7" fill="#DCC399"/><polyline points="55.8,4.2 58,-14" fill="none" stroke="#DCC399" stroke-width="0.75"/><text class="roi-call" x="58" y="-22" text-anchor="middle">2.4%</text></g>
+              <text x="97.5" y="37" text-anchor="middle" dominant-baseline="central" transform="rotate(58.5 97.5 37)" class="roi-pct" fill="#1a1206">32.5%</text>
+              <text x="78.6" y="103" text-anchor="middle" class="roi-pct" fill="#1a1206">21.0%</text>
+              <text x="26.5" y="88.6" text-anchor="middle" dominant-baseline="central" transform="rotate(49.6 26.5 88.6)" class="roi-pct" fill="#1a1206">20.5%</text>
+              <text x="18.8" y="44.5" text-anchor="middle" dominant-baseline="central" transform="rotate(-69.4 18.8 44.5)" class="roi-pct" fill="#1a1206">13.4%</text>
+              <text x="60" y="66" text-anchor="middle" class="roi-centre">31h</text>
+            </svg>
+            <ul class="roi-legend">
+              <li><span class="k" style="background:linear-gradient(180deg,#F6E7C1,#D4AF75 52%,#C9A86A)"></span><span class="l">Drafting replies and letters</span><span class="v">613 minutes · 32.5%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#FFFBEB,#FFF3D6 52%,#F6E7C1)"></span><span class="l">Writing up meetings</span><span class="v">396 minutes · 21.0%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#F6E7C1,#EACC90 52%,#D4AF75)"></span><span class="l">Arranging meetings</span><span class="v">387 minutes · 20.5%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#FFF9E8,#F6E7C1 52%,#EACC90)"></span><span class="l">Finding documents you need</span><span class="v">253 minutes · 13.4%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#EFE0BC,#CFB98F 52%,#BFA87B)"></span><span class="l">Arranging cover when someone is away</span><span class="v">118 minutes · 6.3%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#FFFFFF,#ECEDEC 52%,#DBDCD8)"></span><span class="l">Chasing overdue invoices</span><span class="v">73 minutes · 3.8%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#F6E7C1,#E7C77E 52%,#D4AF75)"></span><span class="l">Turning receipts into money entries</span><span class="v">45 minutes · 2.4%</span></li>
+            </ul>
+          </div>
+          <p class="roi-note">About 31 hours saved this month (estimated).</p>
+        </div>
+        <div class="roi-card">
+          <h3>Return on investment — this month</h3>
+          <div class="roi-row">
+            <svg class="roi-donut" viewBox="-40 -34 196 182" role="img" aria-label="Return on investment — this month: £679 of saved time — £221 drafting replies and letters, £143 writing up meetings, £140 arranging meetings, £91 finding documents you need, £43 arranging cover when someone is away, £26 chasing overdue invoices, £16 turning receipts into money entries"><defs><linearGradient id="m-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F6E7C1"/><stop offset="52%" stop-color="#D4AF75"/><stop offset="100%" stop-color="#C9A86A"/></linearGradient><linearGradient id="m-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFBEB"/><stop offset="52%" stop-color="#FFF3D6"/><stop offset="100%" stop-color="#F6E7C1"/></linearGradient><linearGradient id="m-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F6E7C1"/><stop offset="52%" stop-color="#EACC90"/><stop offset="100%" stop-color="#D4AF75"/></linearGradient><linearGradient id="m-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFF9E8"/><stop offset="52%" stop-color="#F6E7C1"/><stop offset="100%" stop-color="#EACC90"/></linearGradient><linearGradient id="m-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EFE0BC"/><stop offset="52%" stop-color="#CFB98F"/><stop offset="100%" stop-color="#BFA87B"/></linearGradient><linearGradient id="m-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="52%" stop-color="#ECEDEC"/><stop offset="100%" stop-color="#DBDCD8"/></linearGradient><linearGradient id="m-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F6E7C1"/><stop offset="52%" stop-color="#E7C77E"/><stop offset="100%" stop-color="#D4AF75"/></linearGradient></defs>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="#292929" stroke-width="20"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#m-g1)" stroke-width="20" stroke-dasharray="89.85 186.61" stroke-dashoffset="0.00" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#m-g2)" stroke-width="20" stroke-dasharray="58.14 218.32" stroke-dashoffset="-89.85" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#m-g3)" stroke-width="20" stroke-dasharray="56.92 219.54" stroke-dashoffset="-147.99" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#m-g4)" stroke-width="20" stroke-dasharray="37.00 239.46" stroke-dashoffset="-204.91" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#m-g5)" stroke-width="20" stroke-dasharray="17.48 258.98" stroke-dashoffset="-241.90" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#m-g6)" stroke-width="20" stroke-dasharray="10.57 265.89" stroke-dashoffset="-259.38" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="url(#m-g7)" stroke-width="20" stroke-dasharray="6.50 269.96" stroke-dashoffset="-269.96" transform="rotate(-90 60 60)"/>
+              <g class="roi-callouts"><circle cx="28.8" cy="13.5" r="1.7" fill="#DCC399"/><polyline points="28.8,13.5 -6,9" fill="none" stroke="#DCC399" stroke-width="0.75"/><text class="roi-call" x="-8" y="13" text-anchor="end">6.3%</text><circle cx="45" cy="6.1" r="1.7" fill="#DCC399"/><polyline points="45,6.1 26,-13" fill="none" stroke="#DCC399" stroke-width="0.75"/><text class="roi-call" x="24" y="-17" text-anchor="end">3.8%</text><circle cx="55.8" cy="4.2" r="1.7" fill="#DCC399"/><polyline points="55.8,4.2 58,-14" fill="none" stroke="#DCC399" stroke-width="0.75"/><text class="roi-call" x="58" y="-22" text-anchor="middle">2.4%</text></g>
+              <text x="97.5" y="37" text-anchor="middle" dominant-baseline="central" transform="rotate(58.5 97.5 37)" class="roi-pct" fill="#1a1206">32.5%</text>
+              <text x="78.6" y="103" text-anchor="middle" class="roi-pct" fill="#1a1206">21.0%</text>
+              <text x="26.5" y="88.6" text-anchor="middle" dominant-baseline="central" transform="rotate(49.6 26.5 88.6)" class="roi-pct" fill="#1a1206">20.5%</text>
+              <text x="18.8" y="44.5" text-anchor="middle" dominant-baseline="central" transform="rotate(-69.4 18.8 44.5)" class="roi-pct" fill="#1a1206">13.4%</text>
+              <text x="60" y="66" text-anchor="middle" class="roi-centre">£679</text>
+            </svg>
+            <ul class="roi-legend">
+              <li><span class="k" style="background:linear-gradient(180deg,#F6E7C1,#D4AF75 52%,#C9A86A)"></span><span class="l">Drafting replies and letters</span><span class="v">£221 · 32.5%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#FFFBEB,#FFF3D6 52%,#F6E7C1)"></span><span class="l">Writing up meetings</span><span class="v">£143 · 21.0%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#F6E7C1,#EACC90 52%,#D4AF75)"></span><span class="l">Arranging meetings</span><span class="v">£140 · 20.5%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#FFF9E8,#F6E7C1 52%,#EACC90)"></span><span class="l">Finding documents you need</span><span class="v">£91 · 13.4%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#EFE0BC,#CFB98F 52%,#BFA87B)"></span><span class="l">Arranging cover when someone is away</span><span class="v">£43 · 6.3%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#FFFFFF,#ECEDEC 52%,#DBDCD8)"></span><span class="l">Chasing overdue invoices</span><span class="v">£26 · 3.8%</span></li>
+              <li><span class="k" style="background:linear-gradient(180deg,#F6E7C1,#E7C77E 52%,#D4AF75)"></span><span class="l">Turning receipts into money entries</span><span class="v">£16 · 2.4%</span></li>
+            </ul>
+          </div>
+          <p class="roi-note">Your saved time this month is worth about £679 at this rate (estimated). The Solo plan is £39 a month — about 17× its cost back.</p>
+        </div>
+      </div>
+      <p class="roi-caption"><strong>Illustration</strong> — the two wheels from My Day in Zintria, drawn for the worked example on this page.</p>
+      <p class="roi-caption">Segments are rounded to whole minutes and whole pounds; every total is worked from the exact figures.</p>
+    </div>
+    <p class="value-new">Zintria is newly launched, and we have no customer results to show yet. What this page shows instead is a worked example: the figures above are that example, and the My Day pictures are worked days with made-up names.</p>
+    <details class="value-details">
+      <summary>How we worked this out</summary>
+    <p>This is an example, not a promise. Take a typical executive assistant: £45,000 a year, nine to five, five days a week — £21.63 an hour. Work through the duties in a real EA's job description, and the work Zintria prepares comes to about 29 hours of that assistant's month. If the business runs a rota, arranging cover adds about two more hours: Zintria works out the leave, the absences and the sickness itself, and arranges the cover. That is about 31 hours in all. On these numbers, that is £679 of time back for £39 — £640 ahead, on time alone. And this example only counts part of the day: the work in it comes to about a fifth of a working day. The rest of the day is not counted.</p>
+    <div class="value-assump">
+      <p>How this example is worked out: the tasks come from the duties in real executive assistant job descriptions — managing diaries and meetings, drafting correspondence, taking minutes, handling expenses and invoices, and finding documents. “By hand” is the time each task takes without Zintria. “With Zintria” is your time only: you read what Gia has prepared, check it and say yes — those reading-and-approving times are stated for routine items and are counted in full. Time is valued from a salary of £45,000 a year for a nine-to-five, five-day week: £45,000 ÷ 52 weeks ÷ 5 days ÷ 8 hours = £21.63 an hour, counting the whole nine-to-five day and not taking holidays off either, which keeps the rate low. Only the time on these tasks is counted — not the value of the work itself, and not setting Zintria up. Your tasks, your frequencies and your minutes will differ. So will your total.</p>
+      <p>Gia's preparation takes seconds — six at most. What is counted is your part: the work arrives already gathered and prepared, presented as a yes-or-no, so you are deciding on finished work, not gathering or drafting it.</p>
+      <p>Arranging cover is priced at the same £21.63 an hour as the rest of the set, for consistency. Published pay for the managers who usually arrange cover works out lower on the same basis, so the line is not understated; at those rates it would fall by £2–£12 a month. Arranging cover is worked at half an hour of phoning around for each absence; a straightforward absence takes less, a hard-to-fill one more — across 20 to 45 minutes the line would be worth £28 to £64 a month. The example works at 30.</p>
+      <p>Not counted: telling parents or customers when a room or service has to change; the cover person's own disruption; the interruption itself; and sickness administration afterwards. Only the arranging is counted.</p>
+    </div>
+      <div class="work-scroll">
+      <table class="work-table">
+        <thead><tr><th>The month's work</th><th>Times a month</th><th>By hand, each</th><th>Your time with Zintria, each</th><th>Saved, the month</th></tr></thead>
+        <tbody>
+          <tr><td>Drafting replies and letters</td><td>43</td><td>15 minutes</td><td>45 seconds</td><td>612.75 minutes</td></tr>
+          <tr><td>Arranging meetings</td><td>43</td><td>10 minutes</td><td>1 minute</td><td>387 minutes</td></tr>
+          <tr><td>Writing up meetings</td><td>22</td><td>20 minutes</td><td>2 minutes</td><td>396 minutes</td></tr>
+          <tr><td>Finding documents you need</td><td>22</td><td>12 minutes</td><td>30 seconds</td><td>253 minutes</td></tr>
+          <tr><td>Arranging cover when someone is away</td><td>4</td><td>30 minutes</td><td>30 seconds</td><td>118 minutes</td></tr>
+          <tr><td>Chasing overdue invoices</td><td>5</td><td>15 minutes</td><td>30 seconds</td><td>72.5 minutes</td></tr>
+          <tr><td>Turning receipts into money entries</td><td>10</td><td>5 minutes</td><td>30 seconds</td><td>45 minutes</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="value-assump">
+      <p>In total, the time saved is 1,884.25 minutes = 31 hours 24 minutes = £679.42.</p>
+      <p>The rate: £45,000 a year ÷ 2,080 hours a year (52 weeks × 5 days × 8 hours) = £21.6346 an hour (£21.63 an hour).</p>
+      <p>Where the duties come from: the duties come from real executive assistant job descriptions published by Indeed, Find a Job, Reed and Hays, read on 4 December 2026. Arranging cover is not from the job descriptions: it is there for businesses that run a rota, and its four absences a month are a stated convention, about one absence a week.</p>
+      <p>Display rounding, stated plainly: the rounded minute lines on the wheels add to 1,885 minutes, against the exact 1,884.25 minutes, and the rounded money lines add to £680, against the exact total of £679.42 (£679 rounded). Each line is rounded separately; every total is worked from the exact figures, and the percentages, rounded to one decimal place, add to 99.9%.</p>
+      <p>One chase, and the wheels: a chase saves 14½ minutes (15 by hand, 30 seconds to approve); five a month save 72.5 minutes, shown as 73 on the wheels. The strip above is that chase — Zintria's message after a chase is approved.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="hardest">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">The hardest part of the day</p>
+    <h2 class="rv rv-head">The money is owed. The rota is short.<br>The day is <em>running you.</em></h2>
+    <p class="lede">That is the hardest part of running a business — not the work itself, but everything around it, all pulling at once.</p>
+    <div class="pain-grid rv rv-domino">
+      <div class="pain-card">
+        <p class="hour">The money</p>
+        <h3>Money you're owed, quietly ageing</h3>
+        <p>The work is done, the invoice is sent, and then the awkward part begins: chasing payment, politely, again — while you guess at what's in the bank.</p>
+      </div>
+      <div class="pain-card">
+        <p class="hour">The day</p>
+        <h3>The day runs you, not the other way round</h3>
+        <p>Meetings, messages, paperwork and people. You start the day reacting instead of leading, and end it still catching up.</p>
+      </div>
+      <div class="pain-card">
+        <p class="hour">The dots</p>
+        <h3>No one joins the dots</h3>
+        <p>The late payer is also next week's biggest job. The rota gap lands on your busiest day. Each problem looks small alone; together they run the business.</p>
+      </div>
+    </div>
+    <p class="lede" style="margin-top:44px">Do nothing, and the month happens by hand: 2,024 minutes of drafting, arranging, writing up, finding, chasing and phoning around. Of those, 1,884.25 minutes — £679.42 of time at £21.6346 an hour — is work Zintria could have prepared; the other 139¾ is your own time reading, checking and approving it, counted in full. Chasing: five invoices at 15 minutes each by hand, 30 seconds to approve — 14½ saved on each, 72.5 a month, shown as 73 on the wheels. Then it all repeats.</p>
+  </div>
+</section>
+
+
+<section class="scope alt" id="does">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">See what Zintria does</p>
+    <h2 class="rv rv-head">Three things, <em>handled every day</em></h2>
+    <p class="lede">This is the work Zintria takes off your desk from the first morning</p>
+    <div class="centre-grid rv rv-deal">
+      <div class="centre-card">
+        <h3>My Day</h3>
+        <p>See what needs you today.</p>
+      </div>
+      <div class="centre-card">
+        <h3>Money</h3>
+        <p>Invoices in one place. Gia prepares the chase for what is overdue.</p>
+      </div>
+      <div class="centre-card">
+        <h3>Documents and the team</h3>
+        <p>Documents, the rota, and the team board, kept together.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="centrepiece" id="gia">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">Gia — the centre of Zintria</p>
+    <h2 class="rv rv-head">A generic chatbot doesn't know<br>your business. <em>Gia does.</em></h2>
+    <p class="lede">Gia works from your own records — everything you and your team put into Zintria. Then she prepares the fix.</p>
+    <span class="join-line rv rv-line" aria-hidden="true"></span>
+    <div class="centre-grid rv rv-join">
+      <div class="centre-card">
+        <p class="tag">Diagnosis</p>
+        <h3>Where you're going wrong — named, with the evidence</h3>
+        <p>Gia joins the dots no single screen shows: the invoice pattern behind the cash squeeze, the document still unsigned, the job blocked and holding up three others. Each finding arrives as a card you can check: what she found, why it matters, and one clear fix.</p>
+      </div>
+      <div class="centre-card">
+        <p class="tag">Foresight</p>
+        <h3>What happens if — answered before it happens</h3>
+        <p>Ask Gia what happens if a big payer is late again, if a key person leaves, if that cost keeps rising. She traces the knock-on effects through your money, your rota and your workload, so you decide with the consequences in front of you.</p>
+      </div>
+      <div class="centre-card">
+        <p class="tag">Every month</p>
+        <h3>Gia looks outside, too</h3>
+        <p>Each month Gia checks what's new with your company out in the world and what's changing in your field, and brings it back into your briefing.</p>
+      </div>
+    </div>
+    <div class="voice-line">
+      <p>"On Business and Enterprise, you don't have to type it. <strong>Talk to Gia — she talks back.</strong> Ask her out loud what needs you, what happens if — and hear the answer."</p>
+    </div>
+  </div>
+</section>
+
+
+<section class="scope" id="finance">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">Finance</p>
+    <h2 class="rv rv-head">Get paid without <em>the awkward chase</em></h2>
+    <p class="lede">Raise the invoice, watch it, chase it, record the payment — and see where the money stands, at a glance.</p>
+    <div class="scope-grid rv rv-ledger">
+      <div class="scope-card">
+        <h3>Invoices, in one place</h3>
+        <p>Every customer invoice lives in Zintria.</p>
+        <ul>
+          <li><strong>Overdue, unmissable</strong> — who owes what, and how late it is</li>
+          <li><strong>Chasing, prepared by Gia</strong> — the first chase goes only with your approval, and chasing stops the moment an invoice is marked paid</li>
+          <li><strong>Money at a glance</strong> — your cash position, drawn from your connected accounts</li>
+        </ul>
+      </div>
+      <div class="scope-card">
+        <h3>Money out, under control</h3>
+        <p>Spending is recorded, approved and tracked.</p>
+        <ul>
+          <li><strong>Expenses</strong> — recorded, approved and tracked in Zintria, with a clear confirmation path when you work alone. Payment itself is made from your own bank or accounting app — Zintria never moves money</li>
+          <li><strong>Receipts read for you</strong> — photograph a receipt and it becomes a proper money entry</li>
+          <li><strong>For your accountant</strong> — expenses categorised and a clean export to hand over. Zintria gives general information only — it never files anything</li>
+        </ul>
+      </div>
+    </div>
+    <figure class="shot prod-shot">
+      <img src="/ui/assets/landing/screen-finance.webp" width="1200" height="750" alt="Zintria's Finance screen in the nursery demo: nursery money, the monthly billing run that creates draft invoices, and the money owed by families — shown with made-up names and figures" loading="lazy" decoding="async">
+      <figcaption>Zintria's own Finance screen, with made-up names and figures.</figcaption>
+    </figure>
+  </div>
+</section>
+
+
+<section class="scope alt">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">People</p>
+    <h2 class="rv rv-head">No more rota gaps <em>discovered at opening time</em></h2>
+    <div class="scope-grid rv rv-file">
+      <div class="scope-card">
+        <h3>Rota and team board</h3>
+        <p>Build the rota, edit it, and let the whole team see it — who's in, who's doing what, and what changed. An absence is recorded once, and reflected everywhere.</p>
+      </div>
+      <div class="scope-card">
+        <h3>Leave and team records</h3>
+        <p>Leave is requested and approved or refused in Zintria, and team records sit in one place — visible only to the roles you allow.</p>
+      </div>
+    </div>
+    <figure class="shot prod-shot">
+      <img src="/ui/assets/landing/screen-people.webp" width="1200" height="750" alt="Zintria's Team screen in the nursery demo: staff-to-child ratios by room, and who is on shift — Priya, Tom and Grace with their shift times — shown with made-up names" loading="lazy" decoding="async">
+      <figcaption>Zintria's own People screen, with made-up names.</figcaption>
+    </figure>
+  </div>
+</section>
+
+
+<section class="scope">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">Documents</p>
+    <h2 class="rv rv-head">The document you need, <em>found when you need it — never buried in a drawer</em></h2>
+    <div class="scope-grid rv rv-file rv-flip">
+      <div class="scope-card">
+        <h3>Kept together, found again</h3>
+        <p>Your documents live with the business in Zintria — added once. A restricted document stays invisible to anyone who isn't authorised to see it.</p>
+      </div>
+      <div class="scope-card">
+        <h3>Read, not just stored</h3>
+        <p>Zintria reads the documents you put in, so Gia can work from what's in them — the unsigned agreement, the date buried on page three.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="scope alt">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">Meetings</p>
+    <h2 class="rv rv-head">Meetings that <em>leave something behind</em></h2>
+    <div class="scope-grid rv rv-file">
+      <div class="scope-card">
+        <h3>Your meetings, in one place</h3>
+        <p>Meetings sit on your desk alongside the rest of the day.</p>
+      </div>
+      <div class="scope-card">
+        <h3>Notes, actions, words kept</h3>
+        <p>Hold the meeting in Zintria: notes and actions are captured and still there afterwards. A recording can be turned into written words you can quote and act on.</p>
+      </div>
+    </div>
+    <figure class="shot prod-shot">
+      <img src="/ui/assets/landing/screen-meetings.webp" width="1200" height="750" alt="Zintria's Meetings screen in the nursery demo: where your upcoming meetings show, an empty meetings list, and a Microsoft Teams card" loading="lazy" decoding="async">
+      <figcaption>Zintria's own Meetings screen, from the nursery demo.</figcaption>
+    </figure>
+  </div>
+</section>
+
+
+<section class="scope">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">Messages &amp; mail</p>
+    <h2 class="rv rv-head">Your mail, <em>in front of you — not in another world</em></h2>
+    <div class="scope-grid rv rv-file rv-flip">
+      <div class="scope-card">
+        <h3>Connected, read, in front of you</h3>
+        <p>Connect your mailbox and Zintria reads it with the rest of your office: synced mail sits in Messages, openable alongside everything else that needs you.</p>
+      </div>
+      <div class="scope-card">
+        <h3>Drafted by Gia, sent by your yes</h3>
+        <p>Gia prepares drafts from your own business's information — replies, letters, messages. You read, edit and approve; only then does a message leave through your own mailbox.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="scope alt">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">Set up for your trade</p>
+    <h2 class="rv rv-head">Tell Zintria what you do, <em>in your own words</em></h2>
+    <p class="lede">Tell Zintria what your business does, and it sets up your desk for that business — the specialist pages your trade works from, whether that's a nursery, a restaurant, or any other trade.</p>
+  </div>
+</section>
+
+
+
+
+
+<section style="padding-top:20px">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">Your tools, your rules</p>
+    <h2 class="rv rv-head">Connects with the office<br>you already have</h2>
+    <p class="lede">Connect an account, see its information inside Zintria, and disconnect it whenever you choose.</p>
+    <div class="two-col rv rv-rise">
+      <div>
+        <h3>Connects with</h3>
+        <ul>
+          <li>Outlook</li>
+          <li>Xero</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Security and privacy</h3>
+        <p><strong style="color:var(--cream);font-weight:500">Roles control access.</strong> You invite people and choose what each role can see. Only authorised people open money and staff records — anyone else is blocked.</p>
+        <p style="margin-top:16px"><strong style="color:var(--cream);font-weight:500">Signed-in only.</strong> Each person signs in with their own account. An idle session signs out on its own, and every page is served over HTTPS.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">Pricing</p>
+    <h2 class="rv rv-head">One desk, <em>four plans</em></h2>
+    <p class="lede">Four plans. What changes is how many people use it — and, on the two largest plans, whether you can talk to Gia.</p>
+    <div class="price-grid rv rv-stand">
+      <div class="price-card">
+        <h3>Solo</h3>
+        <p class="price">£39<small> a month</small></p>
+        <ul class="price-feats">
+          <li><strong>My Day, money and invoices with prepared chasing, documents, people and rota, meetings, messages and mail, travel search and trade set-up.</strong></li>
+          <li>For 1 person</li>
+        </ul>
+        <a class="btn" href="/ui/#signup" data-plan="per_seat">Get started</a>
+      </div>
+      <div class="price-card featured">
+        <h3>Team</h3>
+        <p class="price">£379<small> a month</small></p>
+        <ul class="price-feats">
+          <li><strong>The whole office, for up to 5 people — £379 flat, not a price per person.</strong></li>
+        </ul>
+        <a class="btn" href="/ui/#signup" data-plan="team">Get started</a>
+      </div>
+      <div class="price-card">
+        <h3>Business</h3>
+        <p class="price">£749<small> a month</small></p>
+        <ul class="price-feats">
+          <li><strong>The whole office, for up to 10 people.</strong></li>
+          <li>Talk to Gia by voice — she talks back</li>
+        </ul>
+        <a class="btn" href="/ui/#signup">Get started</a>
+      </div>
+      <div class="price-card">
+        <h3>Enterprise</h3>
+        <p class="price">£1,875<small> a month</small></p>
+        <ul class="price-feats">
+          <li><strong>The whole office, for up to 25 people.</strong></li>
+          <li>Talk to Gia by voice — she talks back</li>
+          <li>£499 set-up fee</li>
+          <li>12-month minimum</li>
+        </ul>
+        <a class="btn mail" href="mailto:support@zintria.co.uk">Talk to us — support@zintria.co.uk</a>
+      </div>
+    </div>
+    <div class="price-notes">
+      <p>Every plan starts with a 7-day free trial. Card details are taken when you sign up, nothing is charged until the trial ends, and your paid plan then starts automatically. Cancel before the trial ends and you pay nothing. Solo, Team and Business are month to month — you can pause or cancel at any time through the billing portal, with no fee.</p>
+      <p>Prices are in pounds sterling. Zintria is not currently registered for VAT, so no VAT is added to these prices; registration is in progress.</p>
+    </div>
+  </div>
+</section>
+
+
+<section id="questions">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">Questions</p>
+    <h2 class="rv rv-head">Before you ask</h2>
+    <div class="faq">
+      <details class="faq-item">
+        <summary><h3>Is Zintria just email and a calendar?</h3></summary>
+        <p>No. A generic chatbot can read your mail and your diary. Zintria covers finances and invoices, rota and team, documents, meetings, travel, messages — and your whole day in one view, with Gia joining it all up from your own records.</p>
+      </details>
+      <details class="faq-item">
+        <summary><h3>Will Zintria send things without asking me?</h3></summary>
+        <p>No. Zintria prepares the work. Nothing is sent, booked or changed until you say yes. For an invoice, your yes to the first reminder is also your yes to its follow-up reminders: those then go on their own until the invoice is paid, and no other invoice is chased without its own first yes. Everything else — mail, messages, bookings — goes only after you approve it.</p>
+      </details>
+      <details class="faq-item">
+        <summary><h3>Does Gia book my travel?</h3></summary>
+        <p>Gia searches flights, brings you priced suggestions and watches fares for you. Booking is always your own button-press.</p>
+      </details>
+      <details class="faq-item">
+        <summary><h3>How do I get in touch?</h3></summary>
+        <p>Email support@zintria.co.uk.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+
+<section class="final">
+  <div class="wrap">
+    <p class="eyebrow rv rv-head">Begin</p>
+    <h2 class="rv rv-head">Tomorrow morning,<br>the hardest part arrives <em>prepared.</em></h2>
+    <p class="lede">You run the business. Gia prepares the work. Start today, and tomorrow starts shorter.</p>
+    <div class="rv rv-rise" style="margin-top:46px">
+      <a class="btn" href="/ui/#signup">Get started</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<aside class="cookie-note" id="cookie-note" role="dialog" aria-labelledby="cookie-note-title" aria-describedby="cookie-note-desc">
+    <div class="cookie-note-copy">
+      <p class="cookie-note-title" id="cookie-note-title">Cookies</p>
+      <p id="cookie-note-desc">We use one optional cookie. Necessary sign-in storage stays on.</p>
+    </div>
+    <div class="cookie-note-actions">
+      <button type="button" class="cookie-note-decline" id="cookie-note-decline">Decline</button>
+      <button type="button" class="cookie-note-ok" id="cookie-note-accept">Accept</button>
+    </div>
+  </aside>
+<footer>
+  <div class="wrap">
+    <p class="foot-name">Zintria</p>
+    <p class="foot-addr">Zintria · 26 Chorlton Street, Manchester M16 9HN</p>
+    Your private office for businesses.
+    <nav class="foot-links" aria-label="Zintria">
+      <a href="mailto:support@zintria.co.uk">support@zintria.co.uk</a>
+      <a href="mailto:support@zintria.co.uk">Support</a>
+      <a href="/ui/legal/privacy.html">Privacy</a>
+      <a href="/ui/legal/terms.html">Terms</a>
+      <a href="/ui/legal/cookies.html">Cookies</a>
+      <a href="/ai-info">AI info</a>
+    </nav>
+    <p>© 2026 Zintria</p>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('a[data-plan]').forEach(function (a) {
+  a.addEventListener('click', function () {
+    try {
+      sessionStorage.setItem('zintria_pr1_plan', JSON.stringify({ plan: a.getAttribute('data-plan'), seats: 1 }));
+    } catch (e) {}
+  });
+});
+</script>
+
+<script>
+(function(){
+  var KEY='zintria_cookie_consent';
+  var DAYS=60;
+  var n=document.getElementById('cookie-note');
+  var accept=document.getElementById('cookie-note-accept');
+  var decline=document.getElementById('cookie-note-decline');
+  if(!n||!accept||!decline) return;
+  function choice(){ try{ return localStorage.getItem(KEY)||''; }catch(e){ return ''; } }
+  function setChoice(v){ try{ localStorage.setItem(KEY,v); localStorage.removeItem('zintria_cookie_note'); }catch(e){} }
+  function clearRef(){
+    try{ localStorage.removeItem('zintria_ref'); sessionStorage.removeItem('zintria_ref_pending'); }catch(e){}
+    document.cookie='zintria_ref=; Max-Age=0; Path=/; SameSite=Lax; Secure';
+  }
+  function pendingRef(){
+    var m=location.search.match(/[?&]ref=([A-Za-z0-9]{2,20})/);
+    if(m) return m[1].toUpperCase();
+    try{ return sessionStorage.getItem('zintria_ref_pending')||''; }catch(e){ return ''; }
+  }
+  function saveRef(code){
+    if(!code) return;
+    try{ localStorage.setItem('zintria_ref', JSON.stringify({ code:code, until:Date.now()+DAYS*864e5 })); sessionStorage.removeItem('zintria_ref_pending'); }catch(e){}
+    document.cookie='zintria_ref='+code+'; Max-Age='+(DAYS*86400)+'; Path=/; SameSite=Lax; Secure';
+  }
+  (function hold(){
+    var m=location.search.match(/[?&]ref=([A-Za-z0-9]{2,20})/);
+    if(!m) return;
+    try{ sessionStorage.setItem('zintria_ref_pending', m[1].toUpperCase()); }catch(e){}
+    if(choice()!=='accept') clearRef();
+  })();
+  if(choice()==='accept'||choice()==='decline'){ n.hidden=true; if(choice()==='accept') saveRef(pendingRef()); else clearRef(); return; }
+  accept.addEventListener('click', function(){
+    setChoice('accept');
+    saveRef(pendingRef());
+    n.hidden=true;
+  });
+  decline.addEventListener('click', function(){
+    setChoice('decline');
+    clearRef();
+    n.hidden=true;
+  });
+})();
+</script>
+<script>
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('js');
+  var counted=false;
+  function countUp(){
+    if(counted) return; counted=true;
+    var els=document.querySelectorAll('.roi-centre');
+    if(els.length<2) return;
+    var t0=null;
+    function tick(ts){
+      if(!t0) t0=ts;
+      var pr=Math.min(1,(ts-t0)/900);
+      var ease=1-Math.pow(1-pr,3);
+      var toT=P==='month'?31:1884.25*S[P];
+      els[0].textContent=P==='month'?Math.round(toT*ease)+'h':cT(toT*ease);
+      els[1].textContent='£'+Math.round(1884.25*R*S[P]*ease);
+      if(pr<1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  var D='612.75,396,387,253,118,72.5,45'.split(',').map(Number),R=21.6346/60,S={day:12/260,week:12/52,month:1},P='month',PW={day:'today',week:'this week',month:'this month'};
+  var TB=document.querySelectorAll('.roi-tab'),CD=document.querySelectorAll('.roi-card'),LG=document.querySelectorAll('.roi-legend'),SV=document.querySelectorAll('.roi-donut'),NT=document.querySelectorAll('.roi-note'),HD=[CD[0].querySelector('h3'),CD[1].querySelector('h3')],SH=document.querySelector('.roi-shot'),KP={n:[NT[0].textContent,NT[1].textContent],a:[SV[0].getAttribute('aria-label'),SV[1].getAttribute('aria-label')],s:SH.getAttribute('aria-label')};
+  function cT(t){return P==='month'?'31h':Math.floor(t/60)+'h '+Math.round(t%60)+'m';}
+  function cL(t){var h=Math.floor(t/60);return h+(h===1?' hour ':' hours ')+Math.round(t%60)+' minutes';}
+  function setP(p){
+    P=p;var sc=S[p],tot=1884.25*sc,seg=0,pt=[],pm=[];
+    D.forEach(function(m,i){
+      var a=Math.round(m*sc),b=Math.round(m*sc*R),nm=LG[0].children[i].querySelector('.l').textContent,pc=LG[0].children[i].querySelector('.v').textContent.split('· ')[1];
+      seg+=a;
+      LG[0].children[i].querySelector('.v').textContent=a+' minutes · '+pc;
+      LG[1].children[i].querySelector('.v').textContent='£'+b+' · '+pc;
+      var lo=nm.charAt(0).toLowerCase()+nm.slice(1);pt.push(a+' '+lo);pm.push('£'+b+' '+lo);
+    });
+    HD[0].textContent='Return on time — '+PW[p];HD[1].textContent='Return on investment — '+PW[p];
+    if(p==='month'){
+      NT[0].textContent=KP.n[0];NT[1].textContent=KP.n[1];
+      SV[0].setAttribute('aria-label',KP.a[0]);SV[1].setAttribute('aria-label',KP.a[1]);SH.setAttribute('aria-label',KP.s);
+    }else{
+      NT[0].textContent=KP.n[0].replace('31 hours',cL(tot)).replace('this month',PW[p]);
+      NT[1].textContent=KP.n[1].split('(estimated)')[0].replace('this month',PW[p]).replace('£679','£'+Math.round(tot*R))+'(estimated).';
+      SV[0].setAttribute('aria-label','Return on time — '+PW[p]+': '+tot.toFixed(2)+' minutes saved (shown rounded; the segments add to '+seg+') — '+pt.join(', '));
+      SV[1].setAttribute('aria-label','Return on investment — '+PW[p]+': £'+Math.round(tot*R)+' of saved time — '+pm.join(', '));
+      SH.setAttribute('aria-label',KP.s.replace('31 hours saved this month, worth £679',cL(tot)+' saved '+PW[p]+', worth £'+Math.round(tot*R)));
+    }
+    if(counted){var ce=document.querySelectorAll('.roi-centre');ce[0].textContent=cT(tot);ce[1].textContent='£'+Math.round(tot*R);}
+    TB.forEach(function(b){var on=b.getAttribute('data-period')===p;b.classList.toggle('is-on',on);b.setAttribute('aria-pressed',on);});
+  }
+  TB.forEach(function(b){b.addEventListener('click',function(){setP(b.getAttribute('data-period'));});});
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); if(e.target.classList.contains('rv-wheels')) countUp(); } });
+  },{threshold:.12,rootMargin:'0px 0px -10% 0px'});
+  document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
+  document.querySelectorAll('section').forEach(function(el){
+    if(el.classList.contains('hero')) return;
+    el.classList.add('rv-glow'); io.observe(el);
+  });
+})();
+</script>
+</body>
+</html>
