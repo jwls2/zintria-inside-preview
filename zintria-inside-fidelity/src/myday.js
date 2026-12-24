@@ -229,13 +229,18 @@ export function mountMyDay(root, { openOverlay } = {}) {
     scout: () => buildScout(ctx),
     roi: () => buildRoi(ctx),
   };
-  // The screen names itself for assistive tech (D-C14): this
-  // subordinate label is a plain visually-hidden element, not a
-  // heading — its text stays in the accessibility tree as static
-  // text, exactly as before. (The hero banner that was the visible
-  // heading was deleted entirely, Julie's ruling 24 Dec 2026.)
-  const pageTitle = el("div", "md-page-title md-visually-hidden", t("My Day"));
-  root.appendChild(pageTitle);
+  // The screen names itself (D-C14): VISIBLE heading at the Messages
+  // standard — Julie's ruling 24 Dec 2026 (heading standard) supersedes
+  // this build's visually-hidden treatment: big white Manrope
+  // page-heading, like every other tab. (The banner that was the
+  // visible heading was deleted entirely, Julie's ruling 24 Dec 2026.)
+  // STANDARD-OF-RECORD DIVERGENCE, noted for Jarvis: the fidelity build
+  // itself carried the visually-hidden fault; production was corrected
+  // first and this copy now matches production.
+  const pageHead = el("div", "page-heading");
+  const pageTitle = el("h1", "md-page-title", t("My Day"));
+  pageHead.appendChild(pageTitle);
+  root.appendChild(pageHead);
   // Slim heading line (Julie's ruling, 24 Dec 2026): ONLY this line
   // returns from the deleted banner — "YOUR EXECUTIVE
   // OVERVIEW · <today's date>", the date computed live at render in
