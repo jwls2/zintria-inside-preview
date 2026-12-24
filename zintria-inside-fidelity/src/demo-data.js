@@ -790,6 +790,58 @@ const CN = {
   },
 };
 
+// ------------------------------------------------------------ Return on time:
+// the handled-items log (roiEvents, 24 Dec 2026, Julie's rebuild spec).
+// A believable month of Gia-handled items per demo dataset, dated across
+// the current month up to TODAY, WORKING days only (Mon–Fri), timestamps
+// inside working hours. Generation is DETERMINISTIC: every count derives
+// from a small FNV-1a hash of (dataset code + ISO date), never
+// Math.random, so an independent tester recomputing from these records
+// gets identical totals. Volumes per working day: gia.ask ×3–6,
+// record.created ×2–4, record.changed ×1–3, message_draft ×1–2,
+// leave ×0–1, absence ×0–1, plus governance.prepared ×0–1 per week
+// (decided once per week, placed on its Monday) and an occasional hire
+// step / gdpr export across the month. These records are the twin's
+// roiEvents source ONLY — the drafts/activity/leave-approval items the
+// twin also counts are separate underlying items, never duplicated here.
+function roiHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function buildRoiEvents(code) {
+  const out = [];
+  const monthStart = TODAY.slice(0, 8) + "01";
+  let n = 0;
+  const push = (day, action, slot) => {
+    // Working-hours timestamps: 08:00–17:39, spread deterministically.
+    const mins = 8 * 60 + ((slot * 53 + (roiHash(code + "|" + day) % 41)) % (9 * 60 + 40));
+    const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+    const mm = String(mins % 60).padStart(2, "0");
+    out.push({ id: "roi-" + code + "-" + day + "-" + (++n), action, handled_at: at(day, hh + ":" + mm), when: at(day, hh + ":" + mm) });
+  };
+  for (let day = monthStart; day <= TODAY; day = addDays(day, 1)) {
+    const dow = new Date(day + "T12:00:00").getDay();
+    if (dow === 0 || dow === 6) continue; // working days only
+    if (day.slice(5) === "12-25" || day.slice(5) === "12-26") continue; // Christmas Day & Boxing Day: shut, never working days
+    const h = roiHash(code + "|" + day);
+    let slot = 0;
+    const emit = (action, count) => { for (let i = 0; i < count; i++) push(day, action, slot++); };
+    emit("gia.ask", 3 + (h % 4));
+    emit("record.created", 2 + (Math.floor(h / 7) % 3));
+    emit("record.changed", 1 + (Math.floor(h / 13) % 3));
+    emit("message_draft.created", 1 + (Math.floor(h / 17) % 2));
+    emit("leave.request", Math.floor(h / 19) % 2);
+    emit("absence.logged", Math.floor(h / 23) % 2);
+    if (dow === 1 && roiHash(code + "|gov|" + day) % 2 === 1) emit("governance.prepared", 1);
+    if (roiHash(code + "|hire|" + day) % 11 === 0) emit("hire.step", 1);
+    if (roiHash(code + "|gdpr|" + day) % 17 === 0) emit("gdpr.export", 1);
+  }
+  out.sort((a, b) => String(a.handled_at).localeCompare(String(b.handled_at)));
+  return out;
+}
+for (const ds of [LH, RT, CN]) ds.roiEvents = buildRoiEvents(ds.code);
+
 export const DEMO_DATASETS = Object.freeze({ lh: LH, rt: RT, cn: CN });
 export function demoDataset(code) { return DEMO_DATASETS[code] || null; }
 
@@ -1309,18 +1361,37 @@ export function demoResolve(code, url) {
   if (clean === "/day-lists/mine" || clean === "/day-lists/team") return ok({ items: ds.reminders.map((r) => ({ id: r.id, title: r.title, done: false })) });
   if (clean === "/capture/directory") return ok({ people: ds.members.map((x) => ({ id: x.id, name: x.name, role: x.role })), items: ds.members.map((x) => ({ id: x.id, name: x.name })) });
   if (clean === "/return-on-time") {
-    // WS8 (24 Dec 2026): the demo twin of GET /return-on-time, in the
-    // endpoint's own shape, computed from this dataset's records: the
-    // handled items the sample data actually contains (drafts written,
-    // activity filed, leave approvals), priced by the server's DEFAULT
-    // rule minutes (packages/roi DEFAULTS, all approved). The demo
-    // staff records carry NO pay on file (pay_kind/pay_amount are null),
-    // so — exactly as the endpoint rules it — money is null and the
-    // card shows time only. Nothing is invented.
+    // Return on time & money — demo twin of GET /return-on-time
+    // (rebuilt 24 Dec 2026 to Julie's spec). OWNER/CEO ONLY: a
+    // non-owner/ceo viewer is refused here (403) so the card's
+    // failed-load path hides it. The viewer's role follows state.js's
+    // displayRoleKey() derivation — a chosen View As wins, else the
+    // demo viewer is the prospective owner — read from the SAME
+    // persisted key state.js uses ('atlas_role', written only by
+    // setViewedRole): demo-data.js deliberately does NOT import
+    // state.js, because state.js reaches this module transitively
+    // (state.js → domain.js → demo-data.js), so a direct import back
+    // would close an import cycle.
+    const ROLE_ALIASES = { manager: "office_manager", general_manager: "office_manager", nursery_assistant: "staff", practitioner: "staff", operator: "staff", room_lead: "staff", cook: "kitchen", chef: "kitchen", accounts: "finance", bookkeeper: "finance", finance_manager: "finance", ea: "executive_assistant" };
+    let viewerRole = "owner"; // demo default: the demo viewer is the prospective owner
+    try {
+      const saved = localStorage.getItem("atlas_role");
+      if (saved) { const k = String(saved).trim(); viewerRole = ROLE_ALIASES[k] || k; }
+    } catch { /* storage blocked — demo default stands */ }
+    if (viewerRole !== "owner" && viewerRole !== "ceo") {
+      return json(403, { code: "forbidden", message: "Return on time & money is shown to the owner and CEO only." });
+    }
+    // Every figure is COMPUTED from records at resolve time — no
+    // period total is hard-coded anywhere. Sources: the dataset's
+    // roiEvents log (all rule patterns) PLUS the pre-existing three
+    // sources (drafts, activity, leave approvals); those items are
+    // NOT in roiEvents, so nothing is counted twice. Minutes are the
+    // HUMAN time each task would have taken, by the server's DEFAULT
+    // rule minutes (packages/roi DEFAULTS, all approved).
     const period = (() => { const m = /[?&]period=(today|week|month)/.exec(url); return m ? m[1] : "today"; })();
-    const monday = (() => { const d = new Date(TODAY + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
+    const monday = (() => { const d = new Date(TODAY + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); })();
     const monthStart = TODAY.slice(0, 8) + "01";
-    const inPeriod = (iso) => { const day = String(iso || "").slice(0, 10); if (!day) return false; return period === "today" ? day === TODAY : period === "week" ? day >= monday : day >= monthStart; };
+    const inPeriod = (isoDay) => { const day = String(isoDay || "").slice(0, 10); if (!day || day > TODAY) return false; return period === "today" ? day === TODAY : period === "week" ? day >= monday : day >= monthStart; };
     const RULES = [
       ["gia.ask", "Question answered or drafted by Gia", 4],
       ["record.created", "Record added and filed", 3],
@@ -1332,22 +1403,80 @@ export function demoResolve(code, url) {
       ["message_draft.%", "Message drafted", 8],
       ["gdpr.export", "Data request answered", 20],
     ];
-    const counts = { "Message drafted": 0, "Record added and filed": 0, "Leave request handled": 0 };
-    for (const d of ds.drafts || []) if (inPeriod(d.created_at)) counts["Message drafted"] += 1;
-    for (const a of ds.activity || []) if (inPeriod(a.when)) counts["Record added and filed"] += 1;
-    for (const a of ds.approvals || []) if (/holiday|leave/i.test(a.action_summary || "") && inPeriod(a.created_at)) counts["Leave request handled"] += 1;
+    const matchRule = (action) => RULES.find(([pat]) => pat.endsWith("%") ? String(action).startsWith(pat.slice(0, -1)) : action === pat) || null;
+    const events = [];
+    for (const e of ds.roiEvents || []) events.push({ action: e.action, when: e.handled_at || e.when });
+    for (const d of ds.drafts || []) events.push({ action: "message_draft.created", when: d.created_at });
+    for (const a of ds.activity || []) events.push({ action: "record.created", when: a.when });
+    for (const a of ds.approvals || []) if (/holiday|leave/i.test(a.action_summary || "")) events.push({ action: "leave.request", when: a.created_at });
+    // Load-time cap (skeptic fix, 24 Dec 2026): an item counts only
+    // once its timestamp has actually arrived — "today" means "so
+    // far today", so this afternoon's handled items are not claimed
+    // at 10am. Applied to every period's counting, which also keeps
+    // today ⊆ week ⊆ month exactly. Totals AND series both derive
+    // from `counted`, so both are capped.
+    const nowMs = Date.now();
+    const arrived = (when) => { const t = new Date(when).getTime(); return Number.isNaN(t) || t <= nowMs; };
+    const counted = [];
+    for (const e of events) {
+      const rule = matchRule(e.action);
+      if (!rule || !inPeriod(e.when) || !arrived(e.when)) continue;
+      counted.push({ when: String(e.when), label: rule[1], minutes: rule[2] });
+    }
+    // Money, ALWAYS valued: money = minutes/60 × hourly rate. The
+    // rate is the viewer's own pay rate IF their staff record carries
+    // pay on file; OTHERWISE the benchmark £16.41/hr (£32,000/yr on a
+    // 37.5-hour week — Jobbri 2026/27 benchmark; Manchester Office
+    // Manager average £31,627, Indeed Oct 2026). The demo owner has no
+    // staff record with pay on file (demo pay_kind/pay_amount are
+    // null), so the demo exercises the benchmark path.
+    const BENCHMARK_HOURLY = 16.41;
+    let hourlyRate = BENCHMARK_HOURLY, rateBasis = "benchmark";
+    const ownStaff = (ds.staff || []).find((p) => p && p.pay_kind && p.pay_amount != null && /business owner/i.test(p.full_name || ""));
+    if (ownStaff) {
+      const hrs = Number(ownStaff.contracted_hours) || 37.5;
+      const amt = Number(ownStaff.pay_amount);
+      const derived = ownStaff.pay_kind === "hourly" ? amt
+        : ownStaff.pay_kind === "monthly" ? (amt * 12) / (hrs * 52)
+        : ownStaff.pay_kind === "annual" || ownStaff.pay_kind === "salary" ? amt / (hrs * 52) : null;
+      if (derived && derived > 0) { hourlyRate = Math.round(derived * 100) / 100; rateBasis = "own"; }
+    }
+    const moneyOf = (mins) => Math.round((mins / 60) * hourlyRate * 100) / 100;
     const hm = (mins) => { const h = mins / 60; return h >= 1 ? `${Math.round(h * 10) / 10} hour${Math.round(h * 10) / 10 !== 1 ? "s" : ""}` : `${Math.round(mins)} minutes`; };
-    const byLabel = Object.fromEntries(RULES.map((r) => [r[1], r[2]]));
-    const lines = Object.entries(counts).filter(([, c]) => c > 0)
-      .map(([label, c]) => ({ label, count: c, time: hm(c * byLabel[label]), _m: c * byLabel[label] }))
-      .sort((a, b) => b._m - a._m).map(({ _m, ...rest }) => rest);
-    const minutes = lines.reduce((n, l) => n + l.count * byLabel[l.label], 0);
+    const byLabel = new Map();
+    for (const c of counted) { const g = byLabel.get(c.label) || { label: c.label, count: 0, minutes: 0, each: c.minutes }; g.count += 1; g.minutes += c.minutes; byLabel.set(c.label, g); }
+    const lines = [...byLabel.values()].sort((a, b) => b.minutes - a.minutes)
+      .map(({ label, count, minutes: lm, each }) => ({ label, count, each, time: hm(lm) }));
+    const minutes = counted.reduce((n, c) => n + c.minutes, 0);
+    const money = moneyOf(minutes);
+    // Series for the bar charts, from the SAME counted records:
+    // today → one bar per working hour present in the day's records;
+    // week → one bar per day Mon–today; month → one bar per calendar
+    // week of the month so far (Week 1 = days 1–7, Week 2 = 8–14, …).
+    // Future hours/days/weeks are omitted, never zero-filled.
+    const bucketOf = (when) => {
+      const day = when.slice(0, 10);
+      if (period === "today") { const hr = Number(when.slice(11, 13)); return { key: "h" + hr, label: hr === 0 ? "12am" : hr < 12 ? hr + "am" : hr === 12 ? "12pm" : (hr - 12) + "pm", ord: hr }; }
+      if (period === "week") { const dow = new Date(day + "T12:00:00").getDay(); return { key: "d" + day, label: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow], ord: Date.parse(day) }; }
+      const wk = Math.floor((Number(day.slice(8, 10)) - 1) / 7); return { key: "w" + wk, label: "Week " + (wk + 1), ord: wk };
+    };
+    const buckets = new Map();
+    for (const c of counted) { const b = bucketOf(c.when); const g = buckets.get(b.key) || { ...b, minutes: 0 }; g.minutes += c.minutes; buckets.set(b.key, g); }
+    if (period === "week") { // past days of this week with genuinely no records still show, at 0
+      for (let day = monday; day <= TODAY; day = addDays(day, 1)) { const b = bucketOf(day + "T12:00:00"); if (!buckets.has(b.key)) buckets.set(b.key, { ...b, minutes: 0 }); }
+    }
+    const seriesRaw = [...buckets.values()].sort((a, b) => a.ord - b.ord);
+    const series = seriesRaw.map(({ label, minutes: bm }) => ({ label, minutes: bm, money: moneyOf(bm) }));
+    // Bucket money is rounded to the penny; nudge the last bucket by
+    // any rounding residue so the series sums EXACTLY to the total.
+    if (series.length) { const diff = Math.round((money - series.reduce((n, b) => n + b.money, 0)) * 100) / 100; if (diff) series[series.length - 1].money = Math.round((series[series.length - 1].money + diff) * 100) / 100; }
     return ok({
       period, estimated: true,
-      me: { minutes, time: hm(minutes), money: null, default_hours: false, lines },
+      me: { minutes, time: hm(minutes), money, default_hours: rateBasis === "benchmark", lines, rate_basis: rateBasis, hourly_rate: hourlyRate },
       rules: RULES.map(([pattern, label, mins], i) => ({ id: "demo-rule-" + (i + 1), action_pattern: pattern, label, minutes: mins, status: "approved" })),
       can_edit_rules: false,
-      team: { minutes, time: hm(minutes), people: 1, money: null },
+      series,
+      team: { minutes, time: hm(minutes), people: 1, money, rate_basis: rateBasis, hourly_rate: hourlyRate },
     });
   }
   if (clean === "/travel/fare-alerts") return items([]);

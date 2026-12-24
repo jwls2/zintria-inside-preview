@@ -932,6 +932,23 @@ button.stat-card:hover { border-color: #3d454f; }
 .myday .md-roi-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .myday .md-roi-big { font-size: 24px; font-weight: 700; letter-spacing: -.04em; color: #fbfbfa; margin: 9px 0 5px; }
 .myday .md-roi-line, .myday .md-roi-team { font-size: 9px; color: #b6bac0; }
+/* Slim executive-overview line (24 Dec 2026): the ONE line kept from
+   the deleted day-hero banner — a quiet eyebrow kicker, no box, no
+   background panel, no border of its own (.eyebrow carries the type). */
+.myday .md-overview-line { margin: 0 0 12px; }
+/* Return on time & money (rebuilt 24 Dec 2026): headline pair + the
+   two side-by-side bar charts (stacked on narrow). */
+.myday .md-roi-headline { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.myday .md-roi-money-big { font-size: 19px; font-weight: 700; letter-spacing: -.03em; color: #f3e7ca; }
+.myday .md-roi-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+@media (max-width: 640px) { .myday .md-roi-charts { grid-template-columns: 1fr; } }
+.myday .md-roi-chart-title { margin: 0 0 6px; font-size: 10px; font-weight: 650; color: #fbfbfa; }
+.myday .md-roi-bars { display: block; width: 100%; height: auto; }
+.myday .md-roi-bar-time { fill: #f3e6c7; }
+.myday .md-roi-bar-money { fill: #d9dde2; }
+.myday .md-roi-axis { stroke: #3a414b; stroke-width: 1; }
+.myday .md-roi-bar-val { fill: #fbfbfa; font-size: 8px; font-weight: 600; }
+.myday .md-roi-bar-lab { fill: #b6bac0; font-size: 8px; }
 .myday .md-demo-note { font-size: 11px; font-weight: 600; color: #f3e7ca; }
 .myday .md-demo-own { font-size: 9px; color: #b6bac0; }
 .myday .md-demo-body { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -2032,6 +2049,17 @@ p.nu-line { display: block; margin: 0 8px 6px 0; }
 .md-roi-rules { border-collapse: collapse; margin-top: 8px; }
 .md-roi-rules th, .md-roi-rules td { text-align: left; padding: 4px 10px 4px 0; font-size: 0.88rem; }
 .md-roi-minutes { width: 72px; }
+.md-roi-headline { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.md-roi-money-big { font-size: 1.55rem; font-weight: 700; color: var(--z-gold); }
+.md-roi-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+@media (max-width: 640px) { .md-roi-charts { grid-template-columns: 1fr; } }
+.md-roi-chart-title { margin: 0 0 6px; font-size: 0.9rem; font-weight: 600; color: var(--z-text); }
+.md-roi-bars { display: block; width: 100%; height: auto; }
+.md-roi-bar-time { fill: #f3e6c7; }
+.md-roi-bar-money { fill: #d9dde2; }
+.md-roi-axis { stroke: #3a414b; stroke-width: 1; }
+.md-roi-bar-val { fill: var(--z-text); font-size: 8px; font-weight: 600; }
+.md-roi-bar-lab { fill: var(--z-muted, #969B94); font-size: 8px; }
 .gia-card-title { margin: 0 0 6px; color: var(--z-text); font-size: 0.95rem; font-weight: 600; }
 .gia-card-row {
   display: flex; gap: 8px; margin: 0; padding: 5px 0;
@@ -3331,6 +3359,14 @@ html[data-appearance="light"] #shell-main .myday .md-roi-team,
 html[data-appearance="light"] #shell-main .myday .md-roi-explainer,
 html[data-appearance="light"] #shell-main .myday .md-roi-note { color: #4d5561; }
 html[data-appearance="light"] #shell-main .myday .md-roi-rules th { color: #4d5561; }
+html[data-appearance="light"] #shell-main .myday .md-overview-line { color: #7c5f1e; }
+html[data-appearance="light"] #shell-main .myday .md-roi-money-big { color: #7c5f1e; }
+html[data-appearance="light"] #shell-main .myday .md-roi-chart-title { color: #191d23; }
+html[data-appearance="light"] #shell-main .myday .md-roi-bar-time { fill: #b08d3e; }
+html[data-appearance="light"] #shell-main .myday .md-roi-bar-money { fill: #4d5561; }
+html[data-appearance="light"] #shell-main .myday .md-roi-axis { stroke: #ddd3bd; }
+html[data-appearance="light"] #shell-main .myday .md-roi-bar-val { fill: #191d23; }
+html[data-appearance="light"] #shell-main .myday .md-roi-bar-lab { fill: #4d5561; }
 /* Row cards (Business pulse / Approval queue / Tackle first / Today's
    diary): titles in ink, sub-lines in the light muted, dividers in the
    light line colour. Champagne status words become the light bronze;

@@ -15,7 +15,7 @@
 
 import { apiFetch, authHeaders } from "./api.js";
 import { openGiaPanel, readAloud } from "./gia.js";
-import { getState, consumeDirty, canOpen, subscribe } from "./state.js";
+import { getState, consumeDirty, canOpen, subscribe, displayRoleKey } from "./state.js";
 import { navigate, onNavigate, currentSection } from "./router.js";
 import { t } from "./i18n.js";
 import { DEMOS, activeDemo, enterDemo, exitDemoMode } from "./domain.js";
@@ -236,6 +236,22 @@ export function mountMyDay(root, { openOverlay } = {}) {
   // heading was deleted entirely, Julie's ruling 24 Dec 2026.)
   const pageTitle = el("div", "md-page-title md-visually-hidden", t("My Day"));
   root.appendChild(pageTitle);
+  // Slim heading line (Julie's ruling, 24 Dec 2026): ONLY this line
+  // returns from the deleted day-hero banner — "YOUR EXECUTIVE
+  // OVERVIEW · <today's date>", the date computed live at render in
+  // the old eyebrow's form (weekday long, day numeric, month long)
+  // and repainted on locale change via ctx.repaintLocale. Everything
+  // else from the banner stays deleted: no sub line, no aside, no
+  // emblem, no Talk to Gia / Open diary buttons, no hero-foot strip,
+  // no hero section. This is a quiet kicker line, not a banner: no
+  // box, no background panel, no border of its own.
+  const overviewLine = el("p", "md-overview-line eyebrow", "");
+  const paintOverviewLine = () => {
+    overviewLine.textContent = "YOUR EXECUTIVE OVERVIEW · " + new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  };
+  ctx.repaintLocale = paintOverviewLine;
+  paintOverviewLine();
+  root.appendChild(overviewLine);
   // Composition placement: DOM order = state.js order (the demo's). The
   // content grid's left column carries Tackle first + Today's diary, the
   // right Gia + Approval queue + Business pulse; below-fold sections pair
@@ -976,19 +992,72 @@ async function renderExtra(ctx, mode, panel, status) {
 // endpoint says can_edit_rules. A failed load hides the card, as the
 // old card did. Loads on mount and on period-tab clicks — no polling.
 function buildRoi(ctx) {
-  const s = sectionShell(ctx, "roi", "Return on time");
+  const s = sectionShell(ctx, "roi", "Return on time & money");
   const body = el("div", "md-roi");
   s.appendChild(body);
   let period = "today";
   const WORD = { today: "today", week: "this week", month: "this month" };
+  // OWNER/CEO ONLY (Julie's spec, 24 Dec 2026): the card is gated
+  // here on the display role, and the endpoint/twin refuses other
+  // roles too — either layer alone hides the card. The mount-time
+  // gate runs before any fetch; the roleApplied subscription
+  // re-checks on every View As repaint (the pattern mountMyDay's
+  // own subscription uses), hiding at once or loading on arrival.
+  const allowed = () => { const k = displayRoleKey(); return k === "owner" || k === "ceo"; };
+  if (!allowed()) s.hidden = true;
+  subscribe((key) => {
+    if (key !== "roleApplied") return;
+    if (!allowed()) { s.hidden = true; return; }
+    if (s.hidden && !body.childNodes.length) load();
+    else if (s.hidden) s.hidden = false;
+  });
   async function load() {
+    if (!allowed()) { s.hidden = true; return; }
     try {
       const r = await apiFetch("/tenants/" + (getState().tenantId || "demo") + "/return-on-time?period=" + period, { headers: authHeaders() });
       if (!r.ok) throw new Error("roi " + r.status);
       paint(await r.json());
     } catch { s.hidden = true; }
   }
+  // Hand-rolled inline SVG column chart, in the build's existing
+  // chart practice (ringCard/donutPath above: createElementNS, no
+  // libraries, no external assets). Columns, never a donut/pie;
+  // every bar carries its value label above it and its bucket label
+  // below the axis.
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs) { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; }
+  function barChart(title, series, kind, fmt) {
+    const wrap = el("div", "md-roi-chart");
+    wrap.appendChild(el("h3", "md-roi-chart-title", title));
+    if (!series.length) { wrap.appendChild(el("p", "md-empty", "Nothing recorded yet.")); return wrap; }
+    const max = Math.max(1, ...series.map((b) => kind === "time" ? b.minutes : b.money));
+    const slot = 54, top = 22, base = 118, h = 142;
+    const w = Math.max(160, series.length * slot + 8);
+    const svg = svgEl("svg", { viewBox: "0 0 " + w + " " + h, "class": "md-roi-bars", role: "group", "aria-label": title });
+    svg.appendChild(svgEl("line", { x1: 4, y1: base, x2: w - 4, y2: base, "class": "md-roi-axis" }));
+    series.forEach((b, i) => {
+      const v = kind === "time" ? b.minutes : b.money;
+      const bh = v > 0 ? Math.max(3, (v / max) * (base - top)) : 0;
+      const x = 8 + i * slot, bw = 30;
+      const rect = svgEl("rect", { x, y: base - bh, width: bw, height: bh, rx: 3, "class": kind === "time" ? "md-roi-bar-time" : "md-roi-bar-money" });
+      const tt = svgEl("title", {}); tt.textContent = b.label + ": " + fmt(b); rect.appendChild(tt);
+      svg.appendChild(rect);
+      const val = svgEl("text", { x: x + bw / 2, y: Math.max(9, base - bh - 5), "text-anchor": "middle", "class": "md-roi-bar-val" });
+      val.textContent = fmt(b); svg.appendChild(val);
+      const lab = svgEl("text", { x: x + bw / 2, y: base + 15, "text-anchor": "middle", "class": "md-roi-bar-lab" });
+      lab.textContent = b.label; svg.appendChild(lab);
+    });
+    wrap.appendChild(svg);
+    return wrap;
+  }
+  const hmLabel = (mins) => { const h = mins / 60; return h >= 1 ? (Math.round(h * 10) / 10) + " hour" + (Math.round(h * 10) / 10 !== 1 ? "s" : "") : Math.round(mins) + " minutes"; };
+  const wholePounds = (n) => "£" + Math.round(Number(n) || 0).toLocaleString("en-GB");
+  // Money BAR labels carry pounds and pence (skeptic fix, 24 Dec
+  // 2026): whole-pound labels rounded bar-by-bar drifted from the
+  // headline; the exact £.pp labels sum to the penny to the total.
+  const poundsPence = (n) => "£" + (Number(n) || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function paint(d) {
+    if (!allowed()) { s.hidden = true; return; }
     s.hidden = false;
     body.textContent = "";
     const tabs = el("div", "w6-tabs");
@@ -999,24 +1068,38 @@ function buildRoi(ctx) {
     }
     body.appendChild(tabs);
     const me = d.me || { minutes: 0, time: "0 minutes", money: null, lines: [] };
-    body.appendChild(el("div", "md-roi-big", me.minutes ? me.time : "0 minutes"));
-    body.appendChild(el("p", "md-roi-line",
-      "saved " + (WORD[d.period] || "today") + " (estimated)"
-      + (me.money != null && me.minutes ? ", worth about £" + Number(me.money).toLocaleString("en-GB") + " at your rate" + (me.default_hours ? ", based on a 37.5-hour week" : "") : "")
-      + "."));
-    if (d.team) {
+    // Headline: BOTH big figures — time big, money big beside it —
+    // and the money figure ALWAYS shows when minutes > 0.
+    const headline = el("div", "md-roi-headline");
+    headline.appendChild(el("span", "md-roi-big", me.minutes ? me.time : "0 minutes"));
+    if (me.minutes > 0 && me.money != null) headline.appendChild(el("span", "md-roi-money-big", "about " + wholePounds(me.money)));
+    body.appendChild(headline);
+    body.appendChild(el("p", "md-roi-line", "saved " + (WORD[d.period] || "today") + " (estimated)."));
+    // Team line only when it says something new (skeptic fix,
+    // 24 Dec 2026): a one-person "team" repeats the personal figure
+    // verbatim and reads as staged filler, so it is not rendered.
+    if (d.team && d.team.people > 1) {
       body.appendChild(el("p", "md-roi-team",
         "Whole team: " + d.team.time + " across " + d.team.people + " " + (d.team.people === 1 ? "person" : "people")
-        + (d.team.money != null ? ", about £" + Number(d.team.money).toLocaleString("en-GB") : "") + "."));
+        + (d.team.money != null ? ", about £" + Math.round(Number(d.team.money)).toLocaleString("en-GB") : "") + "."));
     }
+    const series = Array.isArray(d.series) ? d.series : [];
+    const charts = el("div", "md-roi-charts");
+    charts.append(
+      barChart("Time saved", series, "time", (b) => hmLabel(b.minutes)),
+      barChart("Money saved", series, "money", (b) => poundsPence(b.money)),
+    );
+    body.appendChild(charts);
     const how = el("details", "md-roi-how");
     how.appendChild(el("summary", "", "How we work this out"));
     if ((me.lines || []).length) {
       const ul = el("ul", "md-roi-lines");
-      for (const l of me.lines) ul.appendChild(el("li", "", l.label + ": " + l.count + " ×, " + l.time));
+      for (const l of me.lines) ul.appendChild(el("li", "", l.label + ": " + l.count + " × " + l.each + " minutes = " + l.time));
       how.appendChild(ul);
     }
-    how.appendChild(el("p", "md-roi-explainer", "Each thing Zintria does for you has an agreed time estimate. Money uses your own pay rate from your staff record and is only shown to you. With no pay on file we show time only."));
+    how.appendChild(el("p", "md-roi-explainer", me.rate_basis === "own"
+      ? "Each thing Zintria does for you has an agreed time estimate — the human time that task would have taken. Money is valued at your pay rate from your staff record, and is only shown to the owner and CEO."
+      : "Each thing Zintria does for you has an agreed time estimate — the human time that task would have taken. With no pay rate on your staff record, money is valued at £16.41 an hour — an Office Manager benchmark (£32,000 a year, 37.5-hour week; Manchester average £31,627, Indeed). It is only shown to the owner and CEO."));
     const tbl = el("table", "md-roi-rules");
     const hr = el("tr");
     for (const h of ["What", "Minutes each", "Status"]) hr.appendChild(el("th", "", h));
