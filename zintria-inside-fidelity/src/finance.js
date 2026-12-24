@@ -28,6 +28,7 @@ import { getState, consumeDirty } from "./state.js";
 import { onNavigate, currentSection, consumeNavIntent } from "./router.js";
 import { activeDemo, workspaceEyebrow } from "./domain.js";
 import { showFormModal, closeFormModal } from "./modal.js";
+import { createFinanceSections } from "./finance-extra.js";
 
 
 
@@ -107,18 +108,26 @@ export function mountFinance(root) {
 
   ctx.status = el("p", "fin-status"); ctx.status.setAttribute("role", "status");
   root.appendChild(ctx.status);
-  ctx.totals = el("div", "grid grid-3 b3-totals"); root.appendChild(ctx.totals);
-  ctx.visuals = el("div", "b3-visuals"); root.appendChild(ctx.visuals);
-  ctx.formHost = el("div", "b3-form-host"); root.appendChild(ctx.formHost);
+  // WS12–WS22 (24 Dec 2026): Finance section pills — Invoices (this
+  // file's own body, wrapped untouched below) plus the restored
+  // money-out side and the ruled additions, which live in
+  // finance-extra.js and render into ctx.extraHost.
+  ctx.navHost = el("div"); root.appendChild(ctx.navHost);
+  ctx.invWrap = el("div"); root.appendChild(ctx.invWrap);
+  ctx.extraHost = el("div"); ctx.extraHost.style.display = "none"; root.appendChild(ctx.extraHost);
+  ctx.totals = el("div", "grid grid-3 b3-totals"); ctx.invWrap.appendChild(ctx.totals);
+  ctx.visuals = el("div", "b3-visuals"); ctx.invWrap.appendChild(ctx.visuals);
+  ctx.formHost = el("div", "b3-form-host"); ctx.invWrap.appendChild(ctx.formHost);
   ctx.filterLine = el("p", "fin-filter"); ctx.filterLine.setAttribute("role", "status");
-  root.appendChild(ctx.filterLine);
-  ctx.chips = el("div", "toolbar section-spacer"); root.appendChild(ctx.chips);
+  ctx.invWrap.appendChild(ctx.filterLine);
+  ctx.chips = el("div", "toolbar section-spacer"); ctx.invWrap.appendChild(ctx.chips);
   const card = el("section", "card");
   ctx.tableHost = el("div", "table-wrap");
   card.appendChild(ctx.tableHost);
-  root.appendChild(card);
+  ctx.invWrap.appendChild(card);
   const note = el("div", "notice section-spacer", "Payment preparation is deliberately disabled until the secure approval engine and a payment provider are connected. This demo cannot move money.");
-  root.appendChild(note);
+  ctx.invWrap.appendChild(note);
+  ctx.sections = createFinanceSections({ host: ctx.extraHost, invWrap: ctx.invWrap, navHost: ctx.navHost, setStatus: (t) => setStatus(ctx, t) });
 
   onNavigate(() => {
     const here = currentSection() === "finance";

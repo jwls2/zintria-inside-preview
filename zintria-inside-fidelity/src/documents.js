@@ -131,6 +131,12 @@ export function mountDocuments(root) {
   search.placeholder = "Find a document…";
   search.style.maxWidth = "260px";
   search.addEventListener("input", () => { ctx.search = search.value.trim().toLowerCase(); paintTable(ctx); });
+  // Item P: upload an existing file (office-files upload route).
+  const uploadIn = el("input"); uploadIn.type = "file"; uploadIn.hidden = true;
+  uploadIn.setAttribute("aria-label", "Upload a file");
+  uploadIn.addEventListener("change", () => uploadFile(ctx, uploadIn));
+  const uploadBtn = btn("btn", "Upload a file", () => uploadIn.click());
+  toolbar.append(uploadBtn, uploadIn);
   ctx.countEl = el("span", "muted", "0 saved documents");
   ctx.countEl.style.fontSize = "9px";
   toolbar.append(search, ctx.countEl);
@@ -153,6 +159,19 @@ export function mountDocuments(root) {
       ? "Demo note: document records and drafts are stored in this browser. Secure file attachments require a connected workspace and private storage."
       : "Document records and summaries save to your workspace. Secure file attachments require private storage to be connected and verified.");
   root.appendChild(note);
+
+  // WS15 (24 Dec 2026): the renewals & expiry watch lives here —
+  // Documents is where the business already keeps its document
+  // records and review dates. ONE watch: the renewals register plus
+  // expiry dates read in place from the records themselves (staff
+  // training/certificates among them) — nothing is copied into a
+  // second list.
+  ctx.renewHost = el("div");
+  root.appendChild(ctx.renewHost);
+  loadRenewals(ctx);
+  ctx.tplHost = el("div");
+  root.appendChild(ctx.tplHost);
+  loadTemplates(ctx);
 
   subscribe((key) => { if (key === "roleApplied") ctx.stale = true; });
   onNavigate(() => {
@@ -207,6 +226,8 @@ function paintTable(ctx) {
     const acts = el("div", "inline-actions");
     acts.append(
       btn("btn btn-sm", "Open", () => openDocForm(ctx, d)),
+      btn("btn btn-sm", "Versions", () => openVersions(ctx, d)),
+      btn("btn btn-sm", "Download", () => downloadFile(ctx, d)),
       twoStepDelete(ctx, d),
     );
     actTd.appendChild(acts); tr.appendChild(actTd);
@@ -300,4 +321,399 @@ function openDocForm(ctx, d) {
   });
   body.append(form, status);
   showFormModal(d ? "Edit document record" : "Create a document record", body);
+}
+
+// ------------------------------------------------------------ WS15 renewals & expiry watch
+function watchState(expiresOn, warnDays) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = Math.round((Date.parse(String(expiresOn).slice(0, 10)) - today.getTime()) / 86400000);
+  return { days, state: isNaN(days) ? "ok" : days < 0 ? "lapsed" : days <= (warnDays || 30) ? "due" : "ok" };
+}
+async function loadRenewals(ctx) {
+  try {
+    const [reg, watch] = await Promise.all([req("/renewals"), req("/renewals/watch")]);
+    ctx.renewals = itemsOf(reg);
+    ctx.watch = (watch && watch.items) || [];
+    ctx.warnDays = (watch && watch.warn_days) || 30;
+  } catch { ctx.renewals = []; ctx.watch = []; ctx.warnDays = 30; }
+  paintRenewals(ctx);
+}
+
+function paintRenewals(ctx) {
+  const host = ctx.renewHost;
+  if (!host) return;
+  host.textContent = "";
+  const card = el("section", "card section-spacer");
+  const head = el("div", "card-header");
+  const titles = el("div");
+  titles.append(el("div", "card-title", "Renewals & expiry watch"), el("div", "card-subtitle", "Everything that expires, in one watch: the renewals register plus expiry dates on the records themselves (training and certificates included). Gia flags anything lapsed or due within " + (ctx.warnDays || 30) + " days."));
+  head.appendChild(titles);
+  head.appendChild(btn("btn btn-sm btn-primary", "＋ Add renewal", () => openRenewalForm(ctx, null)));
+  card.appendChild(head);
+  const body = el("div", "card-body");
+  const wrap = el("div", "table-wrap");
+  const table = el("table", "data-table");
+  const thead = el("thead"); const htr = el("tr");
+  for (const h of ["What expires", "Kind", "Expires", "State", "Owner", ""]) htr.appendChild(el("th", null, h));
+  thead.appendChild(htr); table.appendChild(thead);
+  const tbody = el("tbody");
+  const items = ctx.watch || [];
+  if (!items.length) {
+    const tr = el("tr"); const td = el("td", null, "Nothing on the watch yet. Add a renewal — insurance, a licence, a certificate, a contract — and it will be watched here.");
+    td.colSpan = 6; tr.appendChild(td); tbody.appendChild(tr);
+  }
+  for (const it of items) {
+    const tr = el("tr");
+    const nameTd = el("td");
+    nameTd.appendChild(el("b", null, it.name || "Renewal"));
+    const hist = (it.history || []).map((h) => (h.was || h.from || "") + " → " + (h.now || h.to || "")).filter((s) => s.trim() !== "→");
+    if (it.source === "record") nameTd.appendChild(el("small", null, "From a record — renew it on that record"));
+    else if (hist.length) nameTd.appendChild(el("small", null, "Renewed before: " + hist.join("; ")));
+    tr.append(nameTd, el("td", null, it.kind_label || ""), el("td", null, String(it.expires_on || "").slice(0, 10)));
+    const stTd = el("td");
+    const label = it.state === "lapsed" ? "Lapsed" : it.state === "due" ? "Due in " + it.days + " day" + (it.days === 1 ? "" : "s") : "In date";
+    stTd.appendChild(el("span", "status" + (it.state === "lapsed" ? " blocked" : it.state === "due" ? " pending" : ""), label));
+    tr.appendChild(stTd);
+    tr.appendChild(el("td", null, it.owner_name || ""));
+    const actTd = el("td");
+    const acts = el("div", "inline-actions");
+    if (it.source !== "record") acts.appendChild(btn("btn btn-sm", "Record renewal", () => openRenewalForm(ctx, it)));
+    actTd.appendChild(acts); tr.appendChild(actTd);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody); wrap.appendChild(table); body.appendChild(wrap);
+  card.appendChild(body);
+  host.appendChild(card);
+}
+
+function openRenewalForm(ctx, existing) {
+  const renewing = !!existing;
+  const body = el("div");
+  const form = el("form", "form-grid");
+  const nameIn = el("input"); nameIn.type = "text"; nameIn.value = renewing ? (existing.name || "") : ""; nameIn.placeholder = "Public liability insurance"; if (renewing) nameIn.disabled = true;
+  const kindIn = el("input"); kindIn.type = "text"; kindIn.value = renewing ? (existing.kind_label || "") : ""; kindIn.placeholder = "Insurance, licence, certificate, contract…"; if (renewing) kindIn.disabled = true;
+  const dateIn = el("input"); dateIn.type = "date"; dateIn.value = renewing ? "" : "";
+  const ownerIn = el("input"); ownerIn.type = "text"; ownerIn.value = renewing ? (existing.owner_name || "") : ""; ownerIn.placeholder = "Who renews it"; if (renewing) ownerIn.disabled = true;
+  const noteIn = el("input"); noteIn.type = "text"; noteIn.placeholder = "Note (optional)";
+  form.append(
+    field2("What expires", nameIn), field2("Kind", kindIn),
+    field2(renewing ? "New expiry date" : "Expiry date", dateIn), field2("Owner", ownerIn),
+    field2("Note", noteIn, true),
+  );
+  const status = el("p", "w6-status"); status.setAttribute("role", "status");
+  const acts = el("div", "heading-actions");
+  const save = btn("btn btn-primary", renewing ? "Record renewal" : "Add renewal"); save.type = "submit";
+  acts.append(btn("btn", "Cancel", () => closeFormModal()), save);
+  form.append(acts);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!dateIn.value) { status.textContent = "Give it an expiry date first."; return; }
+    try {
+      if (renewing) {
+        if (!activeDemo()) await req("/renewals/" + encodeURIComponent(existing.id) + "/renew", { method: "POST", body: { new_date: dateIn.value, note: noteIn.value.trim() || undefined } });
+        else {
+          // WS15 fix (checker, 24 Dec 2026): recompute the watch
+          // state from the NEW date — the row must not keep the old
+          // "due in N days" against a date months away.
+          const apply = (it) => { if (it.id === existing.id) { it.history = [...(it.history || []), { was: it.expires_on, now: dateIn.value }]; it.expires_on = dateIn.value; Object.assign(it, watchState(dateIn.value, ctx.warnDays)); } };
+          (ctx.renewals || []).forEach(apply); (ctx.watch || []).forEach(apply);
+          (ctx.watch || []).sort((a, b) => (a.days != null ? a.days : 9999) - (b.days != null ? b.days : 9999));
+        }
+        ctx.status.textContent = "Renewal recorded — the old date stays in the history." + (activeDemo() ? " (Demo: saved in this browser only.)" : "");
+      } else {
+        if (!nameIn.value.trim()) { status.textContent = "Name what expires first."; return; }
+        const rec = { id: "ren-local-" + Date.now(), name: nameIn.value.trim(), kind_label: kindIn.value.trim() || "Renewal", expires_on: dateIn.value, owner_name: ownerIn.value.trim(), note: noteIn.value.trim(), doc_link: "", history: [], source: "register" };
+        if (!activeDemo()) await req("/renewals", { method: "POST", body: { name: rec.name, kind_label: rec.kind_label, expires_on: rec.expires_on, owner_name: rec.owner_name || undefined, note: rec.note || undefined } });
+        ctx.status.textContent = "Renewal added to the watch." + (activeDemo() ? " (Demo: saved in this browser only.)" : "");
+        if (activeDemo()) {
+          // WS15 fix (checker, 24 Dec 2026): the watch list is what
+          // the card paints — the new renewal must join IT (with its
+          // computed state), not only the register list.
+          ctx.renewals = [rec, ...(ctx.renewals || [])];
+          ctx.watch = [...(ctx.watch || []), { ...rec, ...watchState(rec.expires_on, ctx.warnDays) }]
+            .sort((a, b) => (a.days != null ? a.days : 9999) - (b.days != null ? b.days : 9999));
+        }
+      }
+      closeFormModal();
+      if (activeDemo()) paintRenewals(ctx); else loadRenewals(ctx);
+    } catch (err) { status.textContent = err.message || FALLBACK_MSG; }
+  });
+  body.append(form, status);
+  showFormModal(renewing ? "Record a renewal" : "Add a renewal", body);
+}
+function field2(label, control, full) {
+  const f = el("div", "field" + (full ? " full" : ""));
+  f.append(el("label", null, label), control);
+  return f;
+}
+
+
+// ------------------------------------------------------------ item P (24 Dec 2026): upload, versions, download, templates, signing
+async function uploadFile(ctx, input) {
+  const file = input.files && input.files[0];
+  input.value = "";
+  if (!file) return;
+  try {
+    if (activeDemo()) {
+      ctx.items = [{ id: "file-local-" + Date.now(), kind: "upload", title: file.name, filename: file.name, status: "draft", source: "upload", version: 1, structured: { text: "" }, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }, ...ctx.items];
+      ctx.status.textContent = "“" + file.name + "” added to the demo list. (Demo: the file itself is not stored.)";
+      paintTable(ctx);
+      return;
+    }
+    const fd = new FormData();
+    fd.append("file", file);
+    const r = await apiFetch(tenantBase() + "/office-files/upload", { method: "POST", headers: authHeaders(), body: fd });
+    if (!r.ok) { let j = null; try { j = await r.json(); } catch { j = null; } throw new Error((j && j.detail && j.detail.message) || "The upload could not be completed."); }
+    ctx.status.textContent = "File uploaded.";
+    loadFiles(ctx);
+  } catch (err) { ctx.status.textContent = err.message || FALLBACK_MSG; }
+}
+async function downloadFile(ctx, d) {
+  try {
+    if (activeDemo()) {
+      const blob = new Blob([docText(d) || (d.title || "Document")], { type: "text/plain" });
+      const a = el("a"); a.href = URL.createObjectURL(blob); a.download = (d.filename || d.title || "document") + (d.filename ? "" : ".txt"); document.body.appendChild(a); a.click(); a.remove();
+      return;
+    }
+    const r = await apiFetch(tenantBase() + "/office-files/" + encodeURIComponent(d.id) + "/download", { headers: authHeaders() });
+    if (!r.ok) throw new Error("The download could not be completed.");
+    const blob = await r.blob();
+    const a = el("a"); a.href = URL.createObjectURL(blob); a.download = d.filename || d.title || "document"; document.body.appendChild(a); a.click(); a.remove();
+  } catch (err) { ctx.status.textContent = err.message || FALLBACK_MSG; }
+}
+async function openVersions(ctx, d) {
+  const bodyEl = el("div");
+  bodyEl.appendChild(el("p", "helper-text", "Loading…"));
+  showFormModal("Versions — " + (d.title || d.filename || "document"), bodyEl);
+  let versions = [];
+  try {
+    if (activeDemo()) {
+      const j = await req("/office-files/" + encodeURIComponent(d.id) + "/versions");
+      versions = Array.isArray(j) ? j : ((j && j.items) || []);
+    } else {
+      const j = await req("/office-files/" + encodeURIComponent(d.id) + "/versions");
+      versions = Array.isArray(j) ? j : ((j && j.items) || []);
+    }
+  } catch (err) { bodyEl.textContent = ""; bodyEl.appendChild(el("p", "helper-text", err.message || FALLBACK_MSG)); return; }
+  bodyEl.textContent = "";
+  if (!versions.length) bodyEl.appendChild(el("p", "helper-text", "Only the current version exists."));
+  for (const v of versions) {
+    const row = el("div", "tm-person");
+    row.append(el("span", "tm-person-name", "Version " + v.version + (v.bytes != null ? " · " + v.bytes + " bytes" : "")), el("span", "tm-person-sub", String(v.created_at || "").slice(0, 10)));
+    if (Number(v.version) !== Number(d.version || 1)) {
+      row.appendChild(btn("btn btn-sm", "Restore", async () => {
+        try {
+          if (!activeDemo()) await req("/office-files/" + encodeURIComponent(d.id) + "/versions/" + encodeURIComponent(v.version) + "/restore", { method: "POST", body: {} });
+          closeFormModal();
+          ctx.status.textContent = activeDemo() ? "Version " + v.version + " restored. (Demo: the restore is shown, not stored.)" : "Version " + v.version + " restored.";
+          if (!activeDemo()) loadFiles(ctx);
+        } catch (err) { ctx.status.textContent = err.message || FALLBACK_MSG; }
+      }));
+    }
+    bodyEl.appendChild(row);
+  }
+}
+
+// Templates (records kind "template") + signing panel per template.
+function tplKey(name) { const d = activeDemo(); return "zintria-batch-" + (d ? d.code : "live") + "-" + name; }
+function tplLoad(name, fallback) { try { const v = localStorage.getItem(tplKey(name)); return v ? JSON.parse(v) : fallback; } catch { return fallback; } }
+function tplSave(name, v) { try { localStorage.setItem(tplKey(name), JSON.stringify(v)); } catch { /* session only */ } }
+async function loadTemplates(ctx) {
+  const host = ctx.tplHost;
+  if (!host) return;
+  host.textContent = "";
+  const demo = !!activeDemo();
+  const card = el("section", "card section-spacer");
+  const head = el("div", "card-header");
+  const titles = el("div");
+  titles.append(el("div", "card-title", "Templates"), el("div", "card-subtitle", "Reusable documents — contracts, policies and letters. Start a new file from one, keep its versions, and send it for signing."));
+  head.appendChild(titles);
+  card.appendChild(head);
+  const body = el("div", "card-body");
+  card.appendChild(body);
+  host.appendChild(card);
+  let templates = [];
+  if (demo) templates = tplLoad("records-template", []);
+  else { try { templates = itemsOf(await req("/records/template")); } catch { templates = []; } }
+  ctx.templates = templates;
+  const status = el("p", "w6-status"); status.setAttribute("role", "status");
+  const listHost = el("div");
+  const paintList = () => {
+    listHost.textContent = "";
+    if (!templates.length) listHost.appendChild(el("p", "helper-text", "No templates yet."));
+    for (const t of templates) {
+      const row = el("div", "approval-row");
+      const copy = el("div", "approval-copy");
+      copy.append(el("b", null, t.title || "Template"), el("small", null, (t.doc_type || "other") + (t.needs_signature ? " · Needs a signature" : "")));
+      row.appendChild(copy);
+      const acts = el("span", "inline-actions");
+      acts.append(
+        btn("btn btn-sm", "Edit", () => openTemplateForm(ctx, t, paintList)),
+        btn("btn btn-sm", "Start from this template", async () => {
+          try {
+            if (demo) {
+              ctx.items = [{ id: "file-local-" + Date.now(), kind: "docx", title: t.title || "Document", status: "draft", source: "template", version: 1, structured: { text: t.body || "" }, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }, ...ctx.items];
+              paintTable(ctx);
+              status.textContent = "New file started from “" + (t.title || "the template") + "” — see the documents list above.";
+            } else {
+              const created = await req("/office-files", { method: "POST", body: { kind: "docx", title: t.title || "Document" } });
+              if (created && created.id) await req("/office-files/" + encodeURIComponent(created.id), { method: "PATCH", body: { structured: { text: t.body || "" } } });
+              status.textContent = "New file started from “" + (t.title || "the template") + "”.";
+              loadFiles(ctx);
+            }
+          } catch (err) { status.textContent = err.message || FALLBACK_MSG; }
+        }),
+        btn("btn btn-sm", "Versions", () => openTemplateVersions(ctx, t)),
+        btn("btn btn-sm", "Signing", () => openSigningPanel(ctx, t)),
+      );
+      row.appendChild(acts);
+      listHost.appendChild(row);
+    }
+  };
+  const addBtn = btn("btn btn-sm btn-primary", "＋ New template", () => openTemplateForm(ctx, null, paintList));
+  body.append(listHost, addBtn, status);
+  paintList();
+}
+function openTemplateForm(ctx, t, refresh) {
+  const demo = !!activeDemo();
+  const bodyEl = el("div");
+  const form = el("form", "form-grid");
+  const titleIn = el("input"); titleIn.type = "text"; titleIn.value = t ? (t.title || "") : "";
+  const typeSel = el("select");
+  for (const v of ["policy", "contract", "letter", "form", "handbook", "other"]) { const o = el("option", null, v); o.value = v; if (t && t.doc_type === v) o.selected = true; typeSel.appendChild(o); }
+  const sigBox = el("input"); sigBox.type = "checkbox"; sigBox.checked = !!(t && t.needs_signature);
+  const bodyIn = el("textarea"); bodyIn.value = t ? (t.body || "") : "";
+  form.append(field2("Title", titleIn, true), field2("Type", typeSel), field2("Needs a signature", sigBox), field2("Template text", bodyIn, true));
+  const status = el("p", "w6-status"); status.setAttribute("role", "status");
+  const acts = el("div", "heading-actions");
+  const save = btn("btn btn-primary", "Save template"); save.type = "submit";
+  acts.append(btn("btn", "Cancel", () => closeFormModal()), save);
+  form.append(acts);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!titleIn.value.trim()) { status.textContent = "Give the template a title first."; return; }
+    const rec = { title: titleIn.value.trim(), doc_type: typeSel.value, needs_signature: sigBox.checked, body: bodyIn.value };
+    try {
+      if (demo) {
+        const all = tplLoad("records-template", []);
+        if (t) { const i = all.findIndex((x) => String(x.id) === String(t.id)); if (i >= 0) all[i] = { ...all[i], ...rec }; }
+        else all.unshift({ id: "tpl-" + Date.now(), ...rec });
+        tplSave("records-template", all);
+        ctx.templates = all;
+      } else if (t) await req("/records/template/" + encodeURIComponent(t.id), { method: "PATCH", body: rec });
+      else await req("/records/template", { method: "POST", body: rec });
+      closeFormModal();
+      loadTemplates(ctx);
+    } catch (err) { status.textContent = err.message || FALLBACK_MSG; }
+  });
+  bodyEl.append(form, status);
+  showFormModal(t ? "Edit template" : "New template", bodyEl);
+}
+async function openTemplateVersions(ctx, t) {
+  const bodyEl = el("div");
+  bodyEl.appendChild(el("p", "helper-text", "Loading…"));
+  showFormModal("Versions — " + (t.title || "template"), bodyEl);
+  let versions = [];
+  try { const j = await req("/records/template/" + encodeURIComponent(t.id) + "/versions"); versions = itemsOf(j); } catch (err) { bodyEl.textContent = ""; bodyEl.appendChild(el("p", "helper-text", err.message || FALLBACK_MSG)); return; }
+  bodyEl.textContent = "";
+  if (!versions.length) bodyEl.appendChild(el("p", "helper-text", "Only the current version exists."));
+  for (const v of versions) {
+    const row = el("div", "tm-person");
+    row.append(el("span", "tm-person-name", "Version " + (v.version != null ? v.version : v.id)), el("span", "tm-person-sub", String(v.created_at || "").slice(0, 10)));
+    row.appendChild(btn("btn btn-sm", "Restore", async () => {
+      try {
+        if (!activeDemo()) await req("/records/template/" + encodeURIComponent(t.id) + "/versions/" + encodeURIComponent(v.id != null ? v.id : v.version) + "/restore", { method: "POST", body: {} });
+        closeFormModal();
+        ctx.status.textContent = "Template version restored." + (activeDemo() ? " (Demo: shown, not stored.)" : "");
+        if (!activeDemo()) loadTemplates(ctx);
+      } catch (err) { ctx.status.textContent = err.message || FALLBACK_MSG; }
+    }));
+    bodyEl.appendChild(row);
+  }
+}
+function openSigningPanel(ctx, t) {
+  const demo = !!activeDemo();
+  const bodyEl = el("div");
+  const status = el("p", "w6-status"); status.setAttribute("role", "status");
+  const listHost = el("div");
+  bodyEl.appendChild(el("p", "helper-text", demo ? "Nothing is emailed from the demo — sending records the request here so you can see the states it moves through." : "The person is emailed a link to view and sign. You see each state here as it happens."));
+  const paintReqs = async () => {
+    listHost.textContent = "";
+    let requests = [];
+    if (demo) requests = (tplLoad("signreqs", {}))[t.id] || [];
+    else { try { const j = await req("/documents/" + encodeURIComponent(t.id) + "/sign-requests"); requests = (j && j.requests) || []; } catch { requests = []; } }
+    if (!requests.length) listHost.appendChild(el("p", "helper-text", "No signing requests yet."));
+    for (const r of requests) {
+      const row = el("div", "approval-row");
+      const copy = el("div", "approval-copy");
+      copy.append(
+        el("b", null, (r.recipient_name || "") + " · " + (r.status || "")),
+        el("small", null, (r.recipient_email || "") + (r.viewed_at ? " · Viewed " + String(r.viewed_at).slice(0, 10) : "") + (r.signed_at ? " · Signed " + String(r.signed_at).slice(0, 10) + (r.signer_name ? " by " + r.signer_name : "") : "") + (r.decline_reason ? " · Declined: " + r.decline_reason : "") + (r.expires_at ? " · Expires " + String(r.expires_at).slice(0, 10) : "")),
+      );
+      row.appendChild(copy);
+      const acts = el("span", "inline-actions");
+      if (r.status === "sent" || r.status === "viewed") {
+        acts.appendChild(btn("btn btn-sm", "Cancel request", async () => {
+          try {
+            if (demo) {
+              const all = tplLoad("signreqs", {});
+              const mine = all[t.id] || [];
+              const one = mine.find((x) => String(x.id) === String(r.id));
+              if (one) one.status = "cancelled";
+              tplSave("signreqs", all);
+            } else await req("/documents/sign-requests/" + encodeURIComponent(r.id) + "/cancel", { method: "POST", body: {} });
+            paintReqs();
+          } catch (err) { status.textContent = err.message || FALLBACK_MSG; }
+        }));
+      }
+      if (r.status === "signed") {
+        acts.appendChild(btn("btn btn-sm btn-primary", "Download signed copy", async () => {
+          try {
+            if (demo) {
+              const blob = new Blob(["SIGNED COPY (demo)\n\n" + (t.body || "") + "\n\nSigned by " + (r.signer_name || r.recipient_name || "") + " on " + String(r.signed_at || "").slice(0, 10)], { type: "text/plain" });
+              const a = el("a"); a.href = URL.createObjectURL(blob); a.download = "signed-copy.txt"; document.body.appendChild(a); a.click(); a.remove();
+              return;
+            }
+            const resp = await apiFetch(tenantBase() + "/documents/sign-requests/" + encodeURIComponent(r.id) + "/signed-copy", { headers: authHeaders() });
+            if (!resp.ok) throw new Error("The signed copy could not be downloaded.");
+            const blob = await resp.blob();
+            const a = el("a"); a.href = URL.createObjectURL(blob); a.download = "signed-copy.txt"; document.body.appendChild(a); a.click(); a.remove();
+          } catch (err) { status.textContent = err.message || FALLBACK_MSG; }
+        }));
+      }
+      row.appendChild(acts);
+      listHost.appendChild(row);
+    }
+  };
+  const form = el("form", "form-grid");
+  const nameIn = el("input"); nameIn.type = "text"; nameIn.placeholder = "Recipient name";
+  const emailIn = el("input"); emailIn.type = "email"; emailIn.placeholder = "name@example.com";
+  const daysIn = el("input"); daysIn.type = "number"; daysIn.value = "14";
+  form.append(field2("Recipient name", nameIn), field2("Recipient email", emailIn), field2("Link expires after (days)", daysIn));
+  const acts = el("div", "heading-actions");
+  const send = btn("btn btn-primary", "Send for signing"); send.type = "submit";
+  acts.append(btn("btn", "Close", () => closeFormModal()), send);
+  form.append(acts);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!nameIn.value.trim() || !emailIn.value.trim()) { status.textContent = "Name the recipient and their email first."; return; }
+    try {
+      if (demo) {
+        const all = tplLoad("signreqs", {});
+        const mine = all[t.id] || [];
+        mine.unshift({ id: "sr-" + Date.now(), recipient_name: nameIn.value.trim(), recipient_email: emailIn.value.trim(), status: "sent", expires_at: new Date(Date.now() + (Number(daysIn.value) || 14) * 86400000).toISOString(), signed_at: null, signer_name: null, viewed_at: null, decline_reason: null, created_at: new Date().toISOString() });
+        all[t.id] = mine;
+        tplSave("signreqs", all);
+        status.textContent = "Request recorded. Nothing is emailed from the demo.";
+      } else {
+        await req("/documents/" + encodeURIComponent(t.id) + "/sign-requests", { method: "POST", body: { recipient_name: nameIn.value.trim(), recipient_email: emailIn.value.trim(), expires_days: Number(daysIn.value) || 14 } });
+        status.textContent = "Sent for signing.";
+      }
+      nameIn.value = ""; emailIn.value = "";
+      paintReqs();
+    } catch (err) { status.textContent = err.message || FALLBACK_MSG; }
+  });
+  bodyEl.append(form, listHost, status);
+  showFormModal("Signing — " + (t.title || "template"), bodyEl);
+  paintReqs();
 }

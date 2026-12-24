@@ -62,7 +62,7 @@ const SERVICES = Object.freeze([
   ["Calendar providers", "Live Google/Microsoft calendar sync is not yet implemented", "email_calendar"],
   ["Private document storage", "S3-compatible private file storage with tenant permissions and malware scanning. It remains disabled until your existing provider and scanner are configured and tested.", "private_file_storage"],
   ["Travel providers", "Trip.com and Duffel supplier access, live fares and price alerts are not verified in this comparison build", "travel_pricing"],
-  ["Accounting", "Accounting and bank-feed integrations are not connected", "accounting"],
+  ["Accounting", "Accountant export is available in Finance today. Live sync with Xero or QuickBooks is not connected.", "accounting"],
   ["Social publishing", "Instagram, Facebook, TikTok, YouTube and LinkedIn publishing are not connected", "social_publishing"],
 ]);
 
@@ -123,6 +123,11 @@ function paintRows(ctx) {
     copy.append(el("b", null, name), el("small", null, desc));
     row.appendChild(copy);
     const connected = !activeDemo() && ctx.connectedKeys.has(key);
+    if (key === "accounting") {
+      row.appendChild(el("span", "status draft", "Export available · sync not connected"));
+      host.appendChild(row);
+      continue;
+    }
     row.appendChild(el("span", "status " + (connected ? "connected" : "blocked"),
       activeDemo() ? "Not connected in local demo" : connected ? "Available in Zintria" : "Not integrated"));
     host.appendChild(row);

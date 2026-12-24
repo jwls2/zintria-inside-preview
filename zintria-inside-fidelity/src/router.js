@@ -32,6 +32,14 @@ export const SECTIONS = Object.freeze([
   { canonical: "billing",     anchor: "#ws-billing",     aliases: [] },
   { canonical: "gia",         anchor: "#ws-gia",         aliases: [] },
   { canonical: "marketing",   anchor: "#ws-marketing",   aliases: [] },
+  // Scout restored 24 Dec 2026 on Julie's ruling ("Put the Scout page
+  // back too") — a deliberate exception to the copy-theirs round-10
+  // removal, like the Travel search restoration. The screen, its rail
+  // icon and its label were never deleted; only this route entry, the
+  // rail item and the My Day card were.
+  { canonical: "scout",       anchor: "#ws-scout",       aliases: [] },
+  // Help (item 31): in the rail and reachable from Support.
+  { canonical: "help",        anchor: "#ws-help",        aliases: [] },
 ]);
 
 export const HOME = "myday"; // My Day is the home screen; it is not a #ws-* section.
@@ -48,7 +56,7 @@ export const SECTION_LABELS = Object.freeze({
   children: "Nursery", connections: "Connections", support: "Support",
   contacts: "Contacts", clients: "Client portfolio", calendar: "Calendar",
   delegation: "Delegation & cover", activity: "Activity history", billing: "Plans & billing",
-  gia: "Gia", marketing: "Launch & Growth",
+  gia: "Gia", marketing: "Launch & Growth", help: "Help",
 });
 export function labelFor(canonical) { return SECTION_LABELS[canonical] || canonical; }
 
@@ -184,6 +192,12 @@ export function navigate(spelling, { replace = false, intent = null } = {}) {
 export function backTarget() {
   return stack.length ? stack[stack.length - 1] : HOME;
 }
+// Whether Back has anywhere to go at all: backTarget() alone cannot say
+// (an empty stack also reports HOME), and the shell Back pill must never
+// sit on a page dead — it paints only when this is true.
+export function hasBackTarget() {
+  return stack.length > 0;
+}
 export function goBack() {
   navIntent = null; // Back is an ordinary arrival — never a filtered one (C1)
   const target = stack.length ? stack.pop() : HOME;
@@ -255,9 +269,11 @@ export function bootRouter() {
     const t = resolveHash(window.location.hash);
     // Round-9/10 fidelity fix: a #ws- hash that names no section (the
     // removed children/users routes, the round-10 removed urgent/blocked/
-    // scout/hr-approvals/leave routes, or any unknown ws- spelling) falls
+    // hr-approvals/leave routes, or any unknown ws- spelling) falls
     // back to My Day, exactly as the reference build falls back for
     // routes it does not have. Non-ws hashes (e.g. #signin) are untouched.
+    // (Scout was in that removed list until 24 Dec 2026, when Julie
+    // ruled it back — it is a live route again, in SECTIONS above.)
     if (!t && window.location.hash.replace(/^#/, "").startsWith("ws-")) { goHome(); return; }
     if (t && t !== current) {
       navIntent = null; // address-driven arrivals carry no segment intent (C1)

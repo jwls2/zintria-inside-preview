@@ -176,8 +176,10 @@ function paintInbox(ctx) {
   // actions — populated for the demo message shape ({sender, subject,
   // meta, when, unread}) as well as the live shape ({from_name, body,
   // read, created_at}). In a demo session Mark read/unread acts on the
-  // page's local copy; Review reply draft opens the draft editor
-  // pre-addressed to the sender with the reply subject.
+  // page's local copy; Review reply draft opens the saved reply
+  // draft for that sender/subject from the drafts store (see
+  // replyDraftFor), or a new pre-addressed reply draft when none
+  // has been saved.
   const list = ctx.inboxList;
   list.textContent = "";
   if (ctx.inboxCount) {
@@ -213,11 +215,24 @@ function paintInbox(ctx) {
     }
     const acts = el("div", "mail-actions");
     acts.appendChild(wbtn("w6-btn btn btn-sm", "Review reply draft", async () => {
+      // FIX (24 Dec 2026): this used to open the editor on a made-up
+      // object with `body: m.draft || ""` — no inbox payload has a
+      // `draft` field (the live /messages/inbox shape is {id, body,
+      // from_name, created_at, read}; the demo resolver spreads the
+      // message, which likewise carries no `draft`), so the editor
+      // ALWAYS opened blank and Save stayed disabled. The reply
+      // draft is a real Saved draft (the same /drafts store painted
+      // below): resolve it and open THAT — real id, real body.
+      const found = await replyDraftFor(ctx, from, subject);
+      if (found) { await openEditor(ctx, found); return; }
+      // No saved reply draft exists for this message: fall back to
+      // a NEW reply draft addressed to the sender — blank is honest
+      // here, because there is no draft to review yet.
       await openEditor(ctx, {
         id: null,
         recipient_name: from,
         subject: subject ? "Re: " + subject : "",
-        body: m.draft || "",
+        body: "",
         can_edit: true,
       });
     }));
@@ -237,6 +252,32 @@ function paintInbox(ctx) {
     row.appendChild(el("span", "status" + (priority === "Important" ? " pending" : ""), priority));
     list.appendChild(row);
   }
+}
+
+// The saved reply draft for an inbox message, if one exists: the
+// unsent draft in the /drafts store addressed to the message's
+// sender, or — failing that — the unsent draft whose subject is
+// this message's subject (with or without a "Re: " prefix). Drafts
+// are loaded by loadAll alongside the inbox, but a click can land
+// before that read finishes, so load them first if the list is
+// still empty.
+async function replyDraftFor(ctx, from, subject) {
+  if (!ctx.drafts || !ctx.drafts.length) { try { await loadDrafts(ctx); } catch { /* keep empty */ } }
+  const unsent = (ctx.drafts || []).filter((d) => d && !d.sent_at && (d.body || d.subject || d.recipient_name));
+  const who = String(from || "").trim().toLowerCase();
+  if (who) {
+    const byRecipient = unsent.find((d) => String(d.recipient_name || "").trim().toLowerCase() === who);
+    if (byRecipient) return byRecipient;
+  }
+  const core = String(subject || "").replace(/^re:\s*/i, "").trim().toLowerCase();
+  if (core.length >= 4) {
+    const bySubject = unsent.find((d) => {
+      const ds = String(d.subject || "").replace(/^re:\s*/i, "").trim().toLowerCase();
+      return ds && (ds === core || ds.includes(core) || core.includes(ds));
+    });
+    if (bySubject) return bySubject;
+  }
+  return null;
 }
 
 // ------------------------------------------------------------ drafts list (§7.3)

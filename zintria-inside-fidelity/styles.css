@@ -284,6 +284,12 @@ body {
   padding: 31px 34px 45px; max-width: 1500px; margin-left: 252px; margin-right: auto;
   position: relative;
 }
+/* Shell Back pill (Julie's ruling, 24 Dec 2026): one pill at the top of
+   the main column, above every page's heading; the button look is the
+   shared .btn/.btn-sm standard, this rule is placement only. The
+   painter (app.js paintBackPill) also toggles inline display, because
+   [hidden] alone is not honoured everywhere in the shell. */
+.shell-back { display: block; margin: 0 0 14px; }
 /* BIG CHAMPAGNE WAVE (24 Dec 2026, wave-clarity fix): the comparison
    build's .main-area treatment — dark vertical overlay gradient, soft
    radial glow, then the wave image itself (the same PNG theirs serves;
@@ -444,7 +450,6 @@ button.primary:hover { background-position: 100% 0; }
 [data-screen="onboarding"] .ob-sub-business { max-width: 700px; }
 /* FIX ROUND 2 (F8): the onboarding container takes focus on open
    (theirs focuses #page-content); no focus outline on the container. */
-[data-screen="onboarding"]:focus { outline: none; }
 .notice { background: linear-gradient(145deg, #15191f, #090b0e); border: 1px solid #3b424c; color: #f3f4f5; border-radius: 13px; padding: 11px 12px; font-size: 9px; line-height: 1.55; }
 /* ROUND-13 (24 Dec 2026) Fix 1 — THE shared field surface. The
    reference styles EVERY form control dark (its final-cascade group
@@ -462,7 +467,7 @@ button.primary:hover { background-position: 100% 0; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]),
 select, textarea {
   background: #090b0e; color: #fff; border: 1px solid #3a414b; border-radius: 8px;
-  padding: 10px 11px; font-size: 10px; font-family: inherit; outline: 0; box-sizing: border-box;
+  padding: 10px 11px; font-size: 10px; font-family: inherit; box-sizing: border-box;
 }
 input::placeholder, textarea::placeholder { color: #8f98a3; }
 input:focus, select:focus, textarea:focus { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; }
@@ -648,16 +653,11 @@ select option { background: #101318; color: #fff; }
   background: #fff8e8; box-shadow: 0 0 13px #f3e7ca99;
 }
 .myday .hero-date { color: #c5cbd3; font-weight: 500; letter-spacing: .04em; }
-.myday .hero-title {
-  margin: 17px 0 10px; font-size: clamp(29px, 3.7vw, 45px); line-height: 1.08;
-  font-weight: 750; letter-spacing: -.055em; color: #fff;
-}
-.myday .hero-title-em {
-  display: block; font-style: normal;
-  background: linear-gradient(100deg, #fffef8 0%, #f3e7ca 48%, #fffdf4 94%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.myday .hero-sub { margin: 0; font-size: 12px; line-height: 1.75; color: #c5cbd3; max-width: 560px; }
+/* The hero title ("Your business, in one clear picture.") was REMOVED
+   on Julie's ruling (24 Dec 2026 — "thats just advertising"), with its
+   .hero-title/.hero-title-em rules: the sub now follows the eyebrow
+   directly and carries the gap the title's top margin used to set. */
+.myday .hero-sub { margin: 14px 0 0; font-size: 12px; line-height: 1.75; color: #c5cbd3; max-width: 560px; }
 .myday .hero-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 21px; }
 .myday .hero-actions .btn-quiet { padding: 10px 13px; }
 .myday .hero-aside {
@@ -761,7 +761,6 @@ button.stat-card:hover { border-color: #3d454f; }
 }
 .myday .md-donut { display: block; width: 100%; height: 100%; }
 .myday .md-seg { cursor: pointer; }
-.myday .md-seg:focus { outline: none; }
 .myday .md-donut-hole {
   position: absolute; inset: 11px; border-radius: 50%;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -952,7 +951,7 @@ button.stat-card:hover { border-color: #3d454f; }
 .myday input[type="text"], .myday input[type="search"], .myday select, .myday textarea {
   background: #090b0e; border: 1px solid #3a414b; border-radius: 8px;
   color: #fff; padding: 10px 11px; font: inherit; font-size: 10px; width: 100%;
-  box-sizing: border-box; outline: none;
+  box-sizing: border-box;
 }
 .myday input::placeholder, .myday textarea::placeholder { color: #8f98a3; }
 .myday select option { background: #101318; }
@@ -1087,7 +1086,7 @@ button.stat-card:hover { border-color: #3d454f; }
 .md-search:focus-within { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; }
 .search-glyph { color: #868d85; font-size: 13px; flex: none; }
 .md-search-box {
-  flex: 1; min-width: 0; background: none; border: none; outline: none;
+  flex: 1; min-width: 0; background: none; border: none;
   color: #fff; font-size: 10px; font-family: inherit; padding: 0;
 }
 .md-search-box::placeholder { color: #8f98a3; }
@@ -1154,7 +1153,6 @@ button.stat-card:hover { border-color: #3d454f; }
   .myday .stat-value { font-size: 21px; }
   .myday .stat-label { padding-right: 24px; }
   .myday .day-hero { min-height: 0; padding: 22px 19px 47px; border-radius: 17px; }
-  .myday .hero-title { font-size: 31px; }
   .myday .hero-sub { font-size: 11px; }
   .myday .hero-aside { gap: 12px; }
   .myday .hero-aside-title { font-size: 16px; }
@@ -1215,7 +1213,7 @@ button.stat-card:hover { border-color: #3d454f; }
 .docs .doc-toolbar2 { justify-content: flex-start; }
 .docs .search-input, .docs input, .docs select, .docs textarea {
   width: 100%; background: #090b0e; color: #fff; border: 1px solid #3a414b;
-  border-radius: 8px; padding: 10px 11px; font-size: 10px; outline: 0; font-family: inherit; line-height: 1.1;
+  border-radius: 8px; padding: 10px 11px; font-size: 10px; font-family: inherit; line-height: 1.1;
 }
 .docs .search-input::placeholder, .docs input::placeholder, .docs textarea::placeholder { color: #8f98a3; }
 .docs .search-input:focus, .docs input:focus, .docs select:focus, .docs textarea:focus { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; }
@@ -1255,7 +1253,7 @@ button.stat-card:hover { border-color: #3d454f; }
   background: transparent; border: none; border-bottom: 1px solid #292f37; padding: 13px;
   font-size: 10px; color: #d9ddd4; cursor: pointer; font-family: inherit; min-width: 0;
 }
-.docs .file-row:hover, .docs .file-row:focus-visible { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; outline: 0; }
+.docs .file-row:hover, .docs .file-row:focus-visible { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; }
 .docs .doc-list .doc-row:last-child .file-row { border-bottom: 0; }
 .docs .file-title { font-weight: 700; }
 .docs .file-kind, .docs .file-updated { color: #d9ddd4; }
@@ -1359,7 +1357,7 @@ button.stat-card:hover { border-color: #3d454f; }
   background: #090b0e; color: #fff; border: 1px solid #3a414b; border-radius: 9px;
   padding: 10px 11px; font-size: 10px; font-family: inherit;
 }
-.reports input:focus { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; outline: 0; }
+.reports input:focus { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; }
 /* Cards (demo .card final L1036-1037). */
 .reports .card {
   background: linear-gradient(148deg, #15191f 0%, #090b0e 78%, #060709 100%);
@@ -1421,7 +1419,6 @@ button.stat-card { cursor: pointer; }
 .reports .donut-visual { display: block; width: 100%; height: 100%; }
 .reports .donut-wrap:after { content: ""; position: absolute; inset: 2px; border: 1px solid #ffffff26; border-radius: 50%; pointer-events: none; }
 .reports .donut-seg { cursor: pointer; }
-.reports .donut-seg:focus { outline: none; }
 .reports .donut-hole {
   position: absolute; inset: 11px; border-radius: 50%; pointer-events: none; text-align: center;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -1540,7 +1537,7 @@ button.stat-card { cursor: pointer; }
   background: #090b0e; color: #fff; border: 1px solid #3a414b;
   border-radius: 8px; padding: 10px 11px; font-size: 10px; font-family: inherit;
 }
-.team input:focus, .team select:focus, .team textarea:focus { border-color: #a78a4e; box-shadow: 0 0 0 3px #c1a15b18; outline: 0; }
+.team input:focus, .team select:focus, .team textarea:focus { border-color: #a78a4e; box-shadow: 0 0 0 3px #c1a15b18; }
 .team button.primary {
   background: linear-gradient(112deg, #fffef8 0%, #f7f0df 18%, #e8dec6 38%, #fffdf5 54%, #f0e6cf 76%, #fffef8 100%);
   background-size: 180% 100%; border: 1px solid #fff9e9; color: #111317;
@@ -1637,7 +1634,7 @@ h2.tm-h { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid #2c32
   background: #0c100e; color: #e9eae3; border: 1px solid #303832;
   border-radius: 8px; padding: 10px 11px; font-size: 10px; font-family: inherit;
 }
-.users input:focus, .users select:focus, .leave input:focus, .leave select:focus, .leave textarea:focus { border-color: #a78a4e; box-shadow: 0 0 0 3px #c1a15b18; outline: 0; }
+.users input:focus, .users select:focus, .leave input:focus, .leave select:focus, .leave textarea:focus { border-color: #a78a4e; box-shadow: 0 0 0 3px #c1a15b18; }
 .users button.primary {
   background: linear-gradient(112deg, #fffef8 0%, #f7f0df 18%, #e8dec6 38%, #fffdf5 54%, #f0e6cf 76%, #fffef8 100%);
   background-size: 180% 100%; border: 1px solid #fff9e9; color: #111317;
@@ -1754,7 +1751,7 @@ button.lv-kind.is-on { background: linear-gradient(112deg, #fffef8 0%, #f5edda 4
 }
 .nursery input:focus, .nursery select:focus, .nursery textarea:focus,
 .nursery-tools input:focus, .nursery-tools select:focus, .nursery-tools textarea:focus {
-  border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; outline: 0;
+  border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a;
 }
 .nursery select option, .nursery-tools select option { background: #101318; color: #fff; }
 .nursery input::placeholder, .nursery textarea::placeholder,
@@ -2084,6 +2081,48 @@ p.nu-line { display: block; margin: 0 8px 6px 0; }
   background: rgba(var(--z-gold-rgb), 0.08);
   border: 1px solid var(--z-gold); border-radius: 12px; padding: 12px;
 }
+/* WS7 — "We've noticed" nudge box: small, app-wide, sits above the Gia
+   FAB; a finding card, not a panel. */
+.noticed-box {
+  position: fixed; right: 24px; bottom: 96px; z-index: 61;
+  width: min(350px, calc(100vw - 48px));
+}
+.noticed-box[hidden] { display: none; }
+.noticed-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 0 2px 6px;
+}
+.noticed-kicker {
+  color: var(--z-gold); font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.noticed-close {
+  background: none; border: 0; color: var(--z-muted, #969B94);
+  font-size: 0.85rem; line-height: 1; padding: 4px 6px; cursor: pointer;
+}
+.noticed-close:hover { color: var(--z-text); }
+.noticed-card {
+  /* Solid surface in the Gia panel's own gradient — the shared
+     .gia-card tint is see-through by design (it sits on the panel),
+     and a floating nudge must not let the page bleed through. */
+  background: linear-gradient(150deg, #171B21fa, #05070Afc);
+  box-shadow: 0 14px 42px #000a;
+}
+.noticed-note { margin: 8px 0 0; color: var(--z-muted, #969B94); font-size: 0.78rem; }
+@media (max-width: 640px) {
+  .noticed-box { right: 14px; bottom: 78px; }
+}
+/* WS8 — Return on time card (old zd2-roi spirit: big figure first). */
+.md-roi-big { font-size: 2rem; font-weight: 700; color: var(--z-text); margin: 10px 0 2px; }
+.md-roi-line, .md-roi-team { margin: 4px 0; color: var(--z-text); }
+.md-roi-team { color: var(--z-muted, #969B94); }
+.md-roi-how { margin-top: 10px; }
+.md-roi-how summary { cursor: pointer; color: var(--z-gold); font-weight: 600; }
+.md-roi-lines { margin: 8px 0; padding-left: 18px; }
+.md-roi-explainer, .md-roi-note { color: var(--z-muted, #969B94); font-size: 0.85rem; }
+.md-roi-rules { border-collapse: collapse; margin-top: 8px; }
+.md-roi-rules th, .md-roi-rules td { text-align: left; padding: 4px 10px 4px 0; font-size: 0.88rem; }
+.md-roi-minutes { width: 72px; }
 .gia-card-title { margin: 0 0 6px; color: var(--z-text); font-size: 0.95rem; font-weight: 600; }
 .gia-card-row {
   display: flex; gap: 8px; margin: 0; padding: 5px 0;
@@ -2216,7 +2255,7 @@ p.nu-line { display: block; margin: 0 8px 6px 0; }
 .travel .w6-form { background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; }
 .travel .field { display: grid; gap: 6px; margin: 6px 0; max-width: 420px; }
 .travel .field-label { font-size: 9px; color: #a9afa5; }
-.travel input, .travel select, .travel textarea { background: #090b0e; color: #fff; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; font-size: 10px; outline: 0; font-family: inherit; width: 100%; }
+.travel input, .travel select, .travel textarea { background: #090b0e; color: #fff; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; font-size: 10px; font-family: inherit; width: 100%; }
 .travel input::placeholder, .travel textarea::placeholder { color: #8f98a3; }
 .travel input:focus, .travel select:focus, .travel textarea:focus { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; }
 .travel select option { background: #101318; color: #fff; }
@@ -2245,6 +2284,14 @@ p.nu-line { display: block; margin: 0 8px 6px 0; }
    carries NO font size/colour in Travel — every helper-text line takes
    the demo .helper-text values from the rule above. */
 .travel .w6-line { margin: 4px 0; }
+/* Search restored (24 Dec 2026, Julie's ruling): the results hosts and
+   partner cards the Flights/Hotels/Trains search paints, in the same
+   scoped Travel language as the rules above. */
+.travel .travel-results { margin-top: 10px; }
+.travel .travel-results:empty { margin-top: 0; }
+.travel .travel-partner-card { border: 1px solid #2c323a; border-radius: 12px; padding: 12px 14px; margin: 10px 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: linear-gradient(145deg, #101318, #090b0e); }
+.travel .travel-train-btn { justify-content: flex-start; }
+.travel .travel-train-detail { flex-basis: 100%; padding: 6px 0 2px 12px; }
 /* Phase 3 gate fix (21 Dec 2026, replaces the old .travel-scoped gate
    rule — replace-don't-layer, the scoped rule is deleted, not kept):
    the booking-gate line is the ONLY carrier of the w6-line+w6-gate
@@ -2291,7 +2338,7 @@ p.nu-line { display: block; margin: 0 8px 6px 0; }
 .meetings .card-body { padding: 18px 19px; }
 .meetings .field { display: grid; gap: 6px; margin: 6px 0; max-width: 420px; }
 .meetings .field-label { font-size: 9px; color: #a9afa5; }
-.meetings input, .meetings select, .meetings textarea { background: #090b0e; color: #fff; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; font-size: 10px; outline: 0; font-family: inherit; width: 100%; }
+.meetings input, .meetings select, .meetings textarea { background: #090b0e; color: #fff; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; font-size: 10px; font-family: inherit; width: 100%; }
 .meetings input::placeholder, .meetings textarea::placeholder { color: #8f98a3; }
 .meetings input:focus, .meetings select:focus, .meetings textarea:focus { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; }
 .meetings select option { background: #101318; color: #fff; }
@@ -2350,7 +2397,7 @@ p.nu-line { display: block; margin: 0 8px 6px 0; }
 .messages .card-title { font-size: 12px; font-weight: 650; color: #fff; margin: 0; }
 .messages .card-body { padding: 18px 19px; }
 .messages .w6-editor { margin-top: 15px; margin-bottom: 0; }
-.messages input, .messages select, .messages textarea { background: #090b0e; color: #fff; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; font-size: 10px; outline: 0; font-family: inherit; width: 100%; }
+.messages input, .messages select, .messages textarea { background: #090b0e; color: #fff; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; font-size: 10px; font-family: inherit; width: 100%; }
 .messages input::placeholder, .messages textarea::placeholder { color: #8f98a3; }
 .messages input:focus, .messages select:focus, .messages textarea:focus { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; }
 .messages select option { background: #101318; color: #fff; }
@@ -2439,7 +2486,7 @@ p.nu-line { display: block; margin: 0 8px 6px 0; }
    reference's do. Onboarding route cards (no .card-body child) and the
    Demo workspace section (.set-card, not .card) are untouched. */
 .setup .field input, .setup .field select, .setup .field textarea {
-  width: 100%; font-size: 10px; padding: 10px 11px; outline: 0; font-family: inherit; line-height: 1.2;
+  width: 100%; font-size: 10px; padding: 10px 11px; font-family: inherit; line-height: 1.2;
 }
 .setup .field input, .setup .field select { height: 34px; }
 .setup .btn { line-height: 1.1; }
@@ -2649,7 +2696,7 @@ button.primary.pub-card-action, .pub-retry { background: linear-gradient(112deg,
 }
 #signin-form input {
   width: 100%; box-sizing: border-box; background: #090b0e; color: #fff;
-  border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; font: inherit; font-size: 13px; outline: none;
+  border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; font: inherit; font-size: 13px;
 }
 #signin-form input::placeholder { color: #8f98a3; }
 #signin-form input:focus { border-color: #e8dec6; box-shadow: 0 0 0 3px #e8dec61a; }
@@ -2671,6 +2718,10 @@ button.primary.pub-card-action, .pub-retry { background: linear-gradient(112deg,
 .ws-switcher { background: var(--panel, #0b0d10); border: 1px solid var(--line2, #414852); border-radius: 14px; padding: 20px; width: min(420px, 92vw); color: var(--text, #fbfbfa); }
 .ws-switcher-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line, #292e36); }
 .ws-switcher-row small { color: var(--muted, #aeb4bd); }
+/* A row with a Switch action is clickable as a whole row (app.js
+   ws-row-clickable) — it must look it. */
+.ws-switcher-row.ws-row-clickable { cursor: pointer; }
+.ws-switcher-row.ws-row-clickable:hover { background: #ffffff08; }
 
 /* GAP-CLOSING B2: shared (gap pages) — theirs' component values (comparison
    styles.css final cascade), scoped to .b2 page roots so no existing rule
@@ -2766,7 +2817,7 @@ button.primary.pub-card-action, .pub-retry { background: linear-gradient(112deg,
 .b2 .gia-message-who { font-size: 9px; letter-spacing: .12em; font-weight: 800; color: var(--z-gold); margin-bottom: 7px; display: flex; gap: 8px; align-items: center; }
 .b2 .gia-message-text { white-space: normal; }
 .b2 .gia-compose { padding: 16px 18px; border-top: 1px solid rgba(var(--z-gold-rgb), 0.18); background: rgba(0,0,0,.12); }
-.b2 .gia-compose textarea { width: 100%; min-height: 66px; resize: vertical; border: 1px solid rgba(var(--z-gold-rgb), 0.28); border-radius: 12px; background: rgba(255,255,255,.035); color: var(--z-text); padding: 13px; font: inherit; font-size: 13px; outline: none; box-sizing: border-box; }
+.b2 .gia-compose textarea { width: 100%; min-height: 66px; resize: vertical; border: 1px solid rgba(var(--z-gold-rgb), 0.28); border-radius: 12px; background: rgba(255,255,255,.035); color: var(--z-text); padding: 13px; font: inherit; font-size: 13px; box-sizing: border-box; }
 .b2 .gia-compose textarea:focus { border-color: rgba(var(--z-gold-rgb), .62); }
 .b2 .gia-compose-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
 .b2 .gia-voice-tools, .b2 .gia-send-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -2802,6 +2853,9 @@ button.primary.pub-card-action, .pub-retry { background: linear-gradient(112deg,
 /* GAP-CLOSING B2: Delegation & cover — theirs .delegation-scope-* rules. */
 .b2 .delegation-scope-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .b2 .delegation-scope-row { border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.018); border-radius: 12px; padding: 13px; display: grid; gap: 6px; }
+/* WS11: scope rows are real navigation buttons now (Julie's clickability ruling). */
+button.delegation-scope-row { font: inherit; text-align: left; width: 100%; cursor: pointer; color: inherit; }
+button.delegation-scope-row:hover { border-color: rgba(243,231,202,.45); background: rgba(255,255,255,.045); }
 .b2 .delegation-scope-row b { color: var(--z-text); font-size: 13px; }
 .b2 .delegation-scope-row small { color: var(--z-text-dim); line-height: 1.5; }
 @media (max-width: 560px) { .b2 .delegation-scope-preview { grid-template-columns: 1fr; } }
@@ -2835,13 +2889,13 @@ button.primary.pub-card-action, .pub-retry { background: linear-gradient(112deg,
 .b2 .stat-foot { font-size: 9px; color: #aeb4bd; line-height: 1.0; }
 .b2 .notice { border: 1px solid #3b424c; background: linear-gradient(145deg, #15191f, #090b0e); padding: 11px 12px; border-radius: 9px; color: #f3f4f5; font-size: 9px; line-height: 1.55; }
 .b2 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-.b2 .search-input { line-height: 1.1; width: 100%; background: #090b0e; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; color: #fff; font-size: 10px; outline: 0; font-family: inherit; }
+.b2 .search-input { line-height: 1.1; width: 100%; background: #090b0e; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; color: #fff; font-size: 10px; font-family: inherit; }
 .b2 .search-input:focus { border-color: #ead7a8; box-shadow: 0 0 0 3px rgba(234,215,168,.1); }
 .b2 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
 .b2 .field { display: grid; gap: 6px; }
 .b2 .field.full { grid-column: 1 / -1; }
 .b2 .field label { font-size: 9px; color: #a9afa5; }
-.b2 .field input, .b2 .field select, .b2 .field textarea { width: 100%; background: #090b0e; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; color: #fff; font-size: 10px; outline: 0; font-family: inherit; box-sizing: border-box; }
+.b2 .field input, .b2 .field select, .b2 .field textarea { width: 100%; background: #090b0e; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; color: #fff; font-size: 10px; font-family: inherit; box-sizing: border-box; }
 .b2 .field textarea { min-height: 82px; resize: vertical; line-height: 1.5; }
 .b2 .field input:focus, .b2 .field select:focus, .b2 .field textarea:focus { border-color: #ead7a8; box-shadow: 0 0 0 3px rgba(234,215,168,.1); }
 .b2 .field select option { background: #101412; }
@@ -2868,7 +2922,7 @@ button.primary.pub-card-action, .pub-retry { background: linear-gradient(112deg,
 .b2-modal .field { display: grid; gap: 6px; }
 .b2-modal .field.full { grid-column: 1 / -1; }
 .b2-modal .field label { font-size: 9px; color: #a9afa5; }
-.b2-modal .field input, .b2-modal .field select, .b2-modal .field textarea { width: 100%; background: #090b0e; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; color: #fff; font-size: 10px; outline: 0; font-family: inherit; box-sizing: border-box; }
+.b2-modal .field input, .b2-modal .field select, .b2-modal .field textarea { width: 100%; background: #090b0e; border: 1px solid #3a414b; border-radius: 8px; padding: 10px 11px; color: #fff; font-size: 10px; font-family: inherit; box-sizing: border-box; }
 .b2-modal .field textarea { min-height: 82px; resize: vertical; line-height: 1.5; }
 .b2-modal .field select option { background: #101412; }
 .b2-modal .helper-text { font-size: 9px; color: #8f968e; line-height: 1.6; }
@@ -3134,3 +3188,284 @@ button.primary.pub-card-action, .pub-retry { background: linear-gradient(112deg,
 @media(max-width:900px){.marketing .immersive-showcase{grid-template-columns:1fr}.marketing .story-beats{grid-template-columns:repeat(2,minmax(0,1fr))}.marketing .marketing-hero{grid-template-columns:1fr}}
 @media(max-width:600px){.marketing .immersive-showcase{padding:15px}.marketing .immersive-stage{min-height:360px}.marketing .immersive-phone{width:183px;height:328px}.marketing .immersive-float-card{width:126px;padding:9px}.marketing .creative-sequence,.marketing .benchmark-lesson-grid,.marketing .audience-path-grid,.marketing .customer-hero-rule,.marketing .executive-voice-rule{grid-template-columns:1fr}.marketing .creative-review-grid{grid-template-columns:1fr}.marketing .page-heading{display:block}.marketing .heading-actions{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){.marketing .video-mock,.marketing .story-video-mock,.marketing .immersive-phone,.marketing .immersive-float-card{transition:none!important;transform:none!important}}
+
+/* ================================================================
+   ITEM R (24 Dec 2026, audit 44 drift 4, RULED "Fix it"): keyboard
+   focus. Every outline:none / outline:0 suppression in this file was
+   DELETED (21 of them — listed in the builder report); focus is now
+   carried by ONE shared indicator, defined here once, in the
+   champagne family, visible on the dark default and in light mode
+   (the light value is the deep bronze used for light-mode accents).
+   :focus-visible semantics: mouse clicks get no persistent outline.
+   Container-carried focus (the My Day search box, whose input is
+   borderless inside .md-search): the container carries THIS shared
+   ring via :focus-within, and the inner input's own outline is made
+   transparent in this same shared block — the indicator is the one
+   shared style, never a bare suppression. */
+:root { --z-focus: #e9dfc8; }
+html[data-appearance="light"] { --z-focus: #7c5f1e; }
+:focus-visible {
+  outline: 2px solid var(--z-focus);
+  outline-offset: 2px;
+}
+.md-search:focus-within { border-color: var(--z-focus); box-shadow: 0 0 0 2px var(--z-focus); }
+.md-search-box:focus-visible { outline-color: transparent; }
+
+/* Item A: the restored footer legal row, styled to the footer note. */
+#shell-legal-links { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0 34px 14px; }
+#shell-legal-links a { color: var(--z-text-dim); font-size: 11px; text-decoration: none; }
+#shell-legal-links a:hover { color: var(--z-gold); text-decoration: underline; }
+@media (max-width: 850px) { #shell-legal-links { padding: 0 17px 12px; } }
+
+/* Item E: the billing banner (slim, above the main column). */
+.billing-banner {
+  margin: 12px 34px 0 286px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: linear-gradient(145deg, #171c23, #0b0d10); border: 1px solid var(--z-gold);
+  border-radius: 12px; padding: 10px 14px; color: var(--z-text); font-size: 12px;
+}
+.billing-banner[hidden] { display: none; }
+@media (max-width: 1150px) { .billing-banner { margin-right: 24px; margin-left: 276px; } }
+@media (max-width: 850px) { .billing-banner { margin: 12px 17px 0; } }
+
+/* Item S: the small privacy notes on the support form and the
+   sign-up picker — the build's existing small-print voice. */
+.priv-note { font-size: 11px; color: var(--z-text-dim); margin-top: 10px; }
+.priv-note a { color: var(--z-gold); }
+
+/* ================================================================
+   ITEM Q (24 Dec 2026, Julie's ruling): per-user LIGHT MODE for the
+   MIDDLE SECTION ONLY. The left rail/panel keeps the standard dark
+   look — these rules are all scoped to #shell-main (plus the wave
+   layer it carries). The default dark look is untouched: nothing
+   here applies unless html carries data-appearance="light".
+   Palette: warm paper background, white cards, deep bronze-champagne
+   accent (the champagne family, darkened until it reads on light
+   surfaces), ink text, warm stone lines. Measured pairs (relative
+   luminance) are in the builder report — body text, muted text and
+   the accent all clear WCAG AA 4.5:1 on their surfaces. */
+html[data-appearance="light"] #shell-main {
+  --z-gold: #7c5f1e;
+  --z-gold-hi: #5f4a14;
+  --z-gold-soft: #6d571d;
+  --z-ink: #f7f4ee;
+  --z-panel: #ffffff;
+  --z-panel-2: #f3eee1;
+  --z-text: #191d23;
+  --z-text-dim: #4d5561;
+  --z-line: #ddd3bd;
+  --z-danger: #a33327;
+  --z-ok: #1d6b4a;
+  background: #f7f4ee;
+  color: #191d23;
+}
+/* The champagne wave keeps its place over the main-area head; the
+   dark fade becomes a light fade into the paper background. */
+html[data-appearance="light"] #shell-main::before {
+  background-image:
+    linear-gradient(180deg, #f7f4ee0a 0%, #f7f4ee33 17%, #f7f4eec2 46%, #f7f4eef5 78%, #f7f4ee 100%),
+    radial-gradient(ellipse at 82% 8%, #d9b64f26, transparent 36%),
+    url("assets/champagne-wave-bg.png");
+}
+html[data-appearance="light"] #shell-main .card {
+  background: linear-gradient(148deg, #ffffff 0%, #fdfaf3 78%, #faf6ec 100%);
+  border-color: #ddd3bd;
+  box-shadow: 0 10px 26px #7c5f1e14, inset 0 1px #ffffff;
+}
+html[data-appearance="light"] #shell-main .btn {
+  background: linear-gradient(145deg, #ffffff, #f1ebdd);
+  border-color: #b9ac8d; color: #191d23;
+  box-shadow: inset 0 1px #ffffff;
+}
+html[data-appearance="light"] #shell-main .btn:hover { background: linear-gradient(145deg, #ffffff, #f7f1e2); border-color: #7c5f1e; color: #191d23; }
+html[data-appearance="light"] #shell-main .btn-primary {
+  background: linear-gradient(112deg, #fffef8 0%, #f7f0df 18%, #e8dec6 38%, #fffdf5 54%, #f0e6cf 76%, #fffef8 100%);
+  border-color: #cbbd93; color: #111317;
+}
+html[data-appearance="light"] #shell-main .btn-quiet { background: transparent; color: #191d23; border-color: #b9ac8d; }
+html[data-appearance="light"] #shell-main .btn-danger { background: linear-gradient(145deg, #ffffff, #f6e9e4); border-color: #c99a90; color: #a33327; }
+html[data-appearance="light"] #shell-main button.primary {
+  background: linear-gradient(112deg, #fffef8 0%, #f7f0df 18%, #e8dec6 38%, #fffdf5 54%, #f0e6cf 76%, #fffef8 100%);
+  border-color: #cbbd93; color: #111317;
+}
+html[data-appearance="light"] #shell-main .chip { background: #ffffff; border-color: #c9bb9c; color: #333a44; }
+html[data-appearance="light"] #shell-main .chip.active { background: linear-gradient(112deg, #fffef8 0%, #f5edda 44%, #fffdf4 72%, #e9dfc8 100%); border-color: #b9ac8d; color: #111317; }
+html[data-appearance="light"] #shell-main input,
+html[data-appearance="light"] #shell-main select,
+html[data-appearance="light"] #shell-main textarea {
+  background: #ffffff; color: #191d23; border-color: #b9ac8d;
+}
+html[data-appearance="light"] #shell-main input::placeholder,
+html[data-appearance="light"] #shell-main textarea::placeholder { color: #6d7681; }
+html[data-appearance="light"] #shell-main select option { background: #ffffff; color: #191d23; }
+html[data-appearance="light"] #shell-main .data-table th { color: #4d5561; border-color: #ddd3bd; }
+html[data-appearance="light"] #shell-main .data-table td { border-color: #e7dfcd; }
+html[data-appearance="light"] #shell-main .status { background: #fbf7ec; border-color: #c9bb9c; color: #5c4a17; }
+html[data-appearance="light"] #shell-main .status.draft { color: #4d5561; }
+html[data-appearance="light"] #shell-main .notice { background: #fbf7ec; border-color: #ddd3bd; color: #333a44; }
+html[data-appearance="light"] #shell-main .helper-text,
+html[data-appearance="light"] #shell-main .muted,
+html[data-appearance="light"] #shell-main .w6-helper,
+html[data-appearance="light"] #shell-main .w6-count,
+html[data-appearance="light"] #shell-main .card-subtitle,
+html[data-appearance="light"] #shell-main .tm-note,
+html[data-appearance="light"] #shell-main .tm-person-sub,
+html[data-appearance="light"] #shell-main .approval-copy small { color: #4d5561; }
+html[data-appearance="light"] #shell-main .approval-row,
+html[data-appearance="light"] #shell-main .settings-row,
+html[data-appearance="light"] #shell-main .tm-person { border-color: #e7dfcd; }
+html[data-appearance="light"] #shell-main .w6-form,
+html[data-appearance="light"] #shell-main .w7-sec,
+html[data-appearance="light"] #shell-main .w7-card { background: #ffffff; border-color: #ddd3bd; }
+html[data-appearance="light"] #shell-main .gia-card { background: rgba(124, 95, 30, 0.06); border-color: #b9ac8d; }
+html[data-appearance="light"] #shell-main .md-search { background: #ffffff; border-color: #b9ac8d; }
+html[data-appearance="light"] #shell-main .md-search-box { color: #191d23; }
+html[data-appearance="light"] #shell-main .metric-bar { background: #e7dfcd; }
+html[data-appearance="light"] #shell-main .finrep-hidden-note { color: #4d5561; }
+html[data-appearance="light"] #shell-main .error { color: #a33327; }
+
+/* Item Q fix pass (24 Dec 2026, from the light-mode screenshots): the
+   page-scoped rules carry literal near-white text colours and dark
+   header bands that the variable remap cannot reach. These overrides
+   map exactly those shared surfaces — page titles, card headers and
+   titles, eyebrows, stat numbers, table cells, field labels and the
+   finrep legend — onto the light palette. Deliberate dark feature
+   panels (the My Day hero and its stat cards) keep their own dark
+   treatment in both modes; they are not .card-header surfaces. */
+html[data-appearance="light"] #shell-main .card-header {
+  background: linear-gradient(145deg, #fdfaf3, #f7f1e2);
+  border-bottom-color: #ddd3bd;
+}
+html[data-appearance="light"] #shell-main .card-title { color: #191d23; }
+html[data-appearance="light"] #shell-main .page-heading h1,
+html[data-appearance="light"] #shell-main h1.tm-h,
+html[data-appearance="light"] #shell-main h1.us-h,
+html[data-appearance="light"] #shell-main h1.lv-h,
+html[data-appearance="light"] #shell-main h1.hr-h,
+html[data-appearance="light"] #shell-main .nursery h1.nu-h,
+html[data-appearance="light"] #shell-main .nursery-tools h1.nu-h,
+html[data-appearance="light"] #shell-main .w6-h { color: #191d23; }
+html[data-appearance="light"] #shell-main .page-eyebrow,
+html[data-appearance="light"] #shell-main .tm-eyebrow,
+html[data-appearance="light"] #shell-main .finrep-eyebrow,
+html[data-appearance="light"] #shell-main .md-eyebrow { color: #7c5f1e; }
+html[data-appearance="light"] #shell-main .w6-sub,
+html[data-appearance="light"] #shell-main .messages .w6-sub,
+html[data-appearance="light"] #shell-main .marketing .w6-sub { color: #4d5561; }
+html[data-appearance="light"] #shell-main .report-number { color: #191d23; }
+html[data-appearance="light"] #shell-main .finrep-visual-title { color: #191d23; }
+html[data-appearance="light"] #shell-main .finrep-legend-item { color: #4d5561; }
+html[data-appearance="light"] #shell-main .finrep-legend-val { color: #191d23; }
+html[data-appearance="light"] #shell-main .stat-label { color: #5d5340; }
+html[data-appearance="light"] #shell-main .tm-note {
+  background: linear-gradient(145deg, #fdfaf3, #f7f1e2);
+  border-color: #ddd3bd; color: #333a44;
+}
+html[data-appearance="light"] #shell-main .tm-person { color: #191d23; }
+html[data-appearance="light"] #shell-main .tm-person-name { color: #191d23; }
+html[data-appearance="light"] #shell-main .field label { color: #4d5561; }
+html[data-appearance="light"] #shell-main .data-table td { color: #262b33; }
+html[data-appearance="light"] #shell-main .data-table td b { color: #191d23; }
+html[data-appearance="light"] #shell-main h2.tm-h { color: #191d23; border-bottom-color: #ddd3bd; }
+html[data-appearance="light"] #shell-main .md-status,
+html[data-appearance="light"] #shell-main .w6-status { color: #4d5561; }
+html[data-appearance="light"] #shell-main .finrep .stat-value, html[data-appearance="light"] #shell-main .b2 .stat-value { color: #191d23; }
+html[data-appearance="light"] #shell-main .finrep .stat-foot, html[data-appearance="light"] #shell-main .b2 .stat-foot { color: #4d5561; }
+html[data-appearance="light"] #shell-main .finrep-visual-card-title { color: #191d23; }
+html[data-appearance="light"] #shell-main .finrep-visual-card-sub { color: #4d5561; }
+html[data-appearance="light"] #shell-main .finrep-bar-labelrow { color: #4d5561; }
+html[data-appearance="light"] #shell-main .finrep-bar-labelrow b { color: #191d23; }
+html[data-appearance="light"] #shell-main .finrep-bar-track { background: linear-gradient(90deg, #efe9da, #f7f3e9); border-color: #d8cfb8; box-shadow: inset 0 1px 3px #7c5f1e1a; }
+html[data-appearance="light"] #shell-main .finrep-bar-fill { background: linear-gradient(90deg, #8a6d2f, #c9a94f 58%, #6d7681); box-shadow: none; }
+html[data-appearance="light"] #shell-main .visual-eyebrow { color: #7c5f1e; }
+html[data-appearance="light"] #shell-main .visual-title { color: #191d23; }
+html[data-appearance="light"] #shell-main .md-legend-name { color: #333a44; }
+html[data-appearance="light"] #shell-main .md-legend-val { color: #191d23; }
+html[data-appearance="light"] #shell-main .md-legend-pct, html[data-appearance="light"] #shell-main .md-legend .md-empty { color: #4d5561; }
+html[data-appearance="light"] #shell-main .md-bar-label { color: #4d5561; }
+html[data-appearance="light"] #shell-main .md-bar-val { color: #191d23; }
+html[data-appearance="light"] #shell-main .md-bar-track { background: #e7dfcd; border-color: #d8cfb8; }
+html[data-appearance="light"] #shell-main .messages .email-top b { color: #191d23; }
+html[data-appearance="light"] #shell-main .messages .email-subject { color: #191d23; }
+html[data-appearance="light"] #shell-main .messages .email-snippet { color: #4d5561; }
+html[data-appearance="light"] #shell-main .messages .email-item { border-bottom-color: #e7dfcd; }
+html[data-appearance="light"] #shell-main .messages .email-top small { color: #4d5561; }
+html[data-appearance="light"] #shell-main .messages .card-subtitle { color: #4d5561; }
+html[data-appearance="light"] #shell-main .messages .helper-text { color: #4d5561; }
+html[data-appearance="light"] #shell-main .messages .notice { background: #fbf7ec; border-color: #ddd3bd; color: #333a44; }
+html[data-appearance="light"] #shell-main .docs .table-wrap { background: #ffffff; }
+html[data-appearance="light"] #shell-main .table-wrap { background: #ffffff; }
+html[data-appearance="light"] #shell-main .approval-copy b { color: #191d23; }
+html[data-appearance="light"] #shell-main .approval-copy { color: #333a44; }
+
+/* FIX ROUND 2 (checker area 15): My Day's page-scoped palette (.myday
+   rules with literal near-white / pale-champagne colours) sat on cards
+   the light remap had already turned light, so whole elements washed
+   out — the sectionShell header band stayed dark while the generic
+   .card-title rule turned its title ink, the ROI big figure stayed
+   #fbfbfa on cream, and the pulse/queue/tackle/diary row text (row
+   colour #fbfbfa, inherited by the titles) vanished. Every rule below
+   is inside the light scope only; dark mode is untouched. Deliberate
+   dark surfaces keep their dark treatment: the hero and its stat
+   cards (their light-scope collisions are re-asserted at the end),
+   and the dark pills (queue-pill / pulse-pill / tackle-chip), which
+   read clearly on light cards as they are. */
+/* Section header band (Return on time, Meetings, Scout, Week): the
+   same light header treatment as .card-header, title in ink. */
+html[data-appearance="light"] #shell-main .myday .md-sec > .md-h {
+  background: linear-gradient(145deg, #fdfaf3, #f7f1e2);
+  border-bottom-color: #ddd3bd; color: #191d23;
+}
+/* Return on time: big figure in ink, sub-lines in the light muted. */
+html[data-appearance="light"] #shell-main .myday .md-roi-big { color: #191d23; }
+html[data-appearance="light"] #shell-main .myday .md-roi-line,
+html[data-appearance="light"] #shell-main .myday .md-roi-team,
+html[data-appearance="light"] #shell-main .myday .md-roi-explainer,
+html[data-appearance="light"] #shell-main .myday .md-roi-note { color: #4d5561; }
+html[data-appearance="light"] #shell-main .myday .md-roi-rules th { color: #4d5561; }
+/* Row cards (Business pulse / Approval queue / Tackle first / Today's
+   diary): titles in ink, sub-lines in the light muted, dividers in the
+   light line colour. Champagne status words become the light bronze;
+   white status words become ink. */
+html[data-appearance="light"] #shell-main .myday .pulse-row,
+html[data-appearance="light"] #shell-main .myday .queue-row,
+html[data-appearance="light"] #shell-main .myday .tackle-row,
+html[data-appearance="light"] #shell-main .myday .diary-row { color: #191d23; border-bottom-color: #e7dfcd; }
+html[data-appearance="light"] #shell-main .myday .pulse-sub,
+html[data-appearance="light"] #shell-main .myday .queue-sub,
+html[data-appearance="light"] #shell-main .myday .tackle-sub { color: #4d5561; }
+html[data-appearance="light"] #shell-main .myday .pulse-inview,
+html[data-appearance="light"] #shell-main .myday .tackle-gia { color: #7c5f1e; }
+html[data-appearance="light"] #shell-main .myday .pulse-review,
+html[data-appearance="light"] #shell-main .myday .pulse-count { color: #191d23; }
+html[data-appearance="light"] #shell-main .myday .diary-time,
+html[data-appearance="light"] #shell-main .myday .diary-meta { color: #4d5561; }
+html[data-appearance="light"] #shell-main .myday .diary-dot:before { background: #c9bb9c; }
+html[data-appearance="light"] #shell-main .myday .md-side-summary { border-top-color: #e7dfcd; }
+html[data-appearance="light"] #shell-main .myday .md-side-title { color: #191d23; }
+html[data-appearance="light"] #shell-main .myday .md-side-when { color: #4d5561; }
+/* Gia principle card: its background already follows the light .card
+   rule, so its dark-panel text palette is mapped onto light. */
+html[data-appearance="light"] #shell-main .myday .md-gia-principle,
+html[data-appearance="light"] #shell-main .myday .md-brief-list { color: #333a44; }
+html[data-appearance="light"] #shell-main .myday .gia-note-eyebrow { color: #7c5f1e; }
+html[data-appearance="light"] #shell-main .myday .md-brief-h { color: #191d23; }
+html[data-appearance="light"] #shell-main .myday .md-gia-reply { color: #4d5561; }
+html[data-appearance="light"] #shell-main .myday .gia-note-rule { background: #e7dfcd; }
+/* Empty states, the detail panel and the footer. */
+html[data-appearance="light"] #shell-main .myday .tackle-empty,
+html[data-appearance="light"] #shell-main .myday .queue-empty,
+html[data-appearance="light"] #shell-main .myday .diary-empty,
+html[data-appearance="light"] #shell-main .myday .md-empty { color: #4d5561; }
+html[data-appearance="light"] #shell-main .myday .tackle-empty-title,
+html[data-appearance="light"] #shell-main .myday .queue-empty-title,
+html[data-appearance="light"] #shell-main .myday .diary-empty-title { color: #191d23; }
+html[data-appearance="light"] #shell-main .myday .md-detail { color: #191d23; }
+html[data-appearance="light"] #shell-main .myday .md-detail h3 { color: #191d23; }
+html[data-appearance="light"] #shell-main .myday .page-footer { color: #4d5561; border-top-color: #ddd3bd; }
+html[data-appearance="light"] #shell-main .myday .md-foot-demo { color: #7c5f1e; }
+/* Deliberate dark surfaces: undo the generic light rules that leaked
+   onto them — the stat-card label (dark cards) and the hero's quiet
+   button (dark hero panel) keep their dark-mode values. */
+html[data-appearance="light"] #shell-main .myday .stat-label { color: #9ea49b; }
+html[data-appearance="light"] #shell-main .myday .day-hero .btn-quiet { background: transparent; border-color: #454c56; color: #f0f2f4; }
+html[data-appearance="light"] #shell-main .myday .day-hero .btn-quiet:hover { background: #ffffff0a; border-color: #e8dec6; }

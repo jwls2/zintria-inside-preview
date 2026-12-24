@@ -24,7 +24,7 @@
 // its own and paints what the payloads carry.
 
 import { apiFetch, authHeaders } from "./api.js";
-import { getState, consumeDirty, subscribe } from "./state.js";
+import { getState, consumeDirty, subscribe, displayRoleKey } from "./state.js";
 import { onNavigate, currentSection, goBack } from "./router.js";
 import { activeDemo, workspaceEyebrow } from "./domain.js";
 import { showFormModal, closeFormModal } from "./modal.js";
@@ -131,8 +131,7 @@ const LOG_LABELS = Object.freeze({ mood: "Mood", sleep: "Sleep", nappy: "Nappy",
 // this section to paint (parent / kitchen / team) — never to filter
 // data: the server filters every payload (§1.7).
 function sessionRoleKey() {
-  const s = getState();
-  const raw = String(s.viewedRole || s.realRole || "staff");
+  const raw = String(displayRoleKey());
   if (raw === "cook" || raw === "chef") return "kitchen";
   return raw;
 }

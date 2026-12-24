@@ -136,6 +136,14 @@ function paint(ctx) {
       try {
         if (!activeDemo()) await reqJson("/tasks/" + encodeURIComponent(t.id), { method: "PATCH", body: { done: check.checked } });
         ctx.tasks = ctx.tasks.map((x) => (String(x.id) === String(t.id) ? next : x));
+        // Item G: completing a recurring task spawns exactly ONE next
+        // occurrence (the server does the same on transition; in the
+        // demo the spawn happens here, once, honouring count/until).
+        if (check.checked && t.recurrence && t.recurrence.freq) {
+          const nxt = nextOccurrence(t);
+          if (nxt) { ctx.tasks = [nxt, ...ctx.tasks]; ctx.status.textContent = "Task completed — the next occurrence was added for " + (nxt.due_on || "") + "."; }
+        }
+        if (activeDemo()) saveTaskList(ctx.tasks);
         paint(ctx);
       } catch (err) { ctx.status.textContent = err.message || "It could not be completed."; check.checked = !check.checked; }
     });
@@ -145,6 +153,7 @@ function paint(ctx) {
     row.appendChild(text);
     row.appendChild(el("span", "priority-tag" + (taskPriority(t) === "High" ? "" : " medium"), taskPriority(t)));
     row.append(
+      btn("btn btn-sm", "Details", () => openTaskDetail(ctx, t)),
       btn("btn btn-sm", "Edit", () => openTaskForm(ctx, t)),
       twoStepDelete(ctx, t),
     );
@@ -159,6 +168,7 @@ function twoStepDelete(ctx, t) {
     try {
       if (!activeDemo()) await reqJson("/tasks/" + encodeURIComponent(t.id), { method: "DELETE" });
       ctx.tasks = ctx.tasks.filter((x) => String(x.id) !== String(t.id));
+      if (activeDemo()) saveTaskList(ctx.tasks);
       ctx.status.textContent = "Task deleted" + (activeDemo() ? " from the local demo workspace." : ".");
       paint(ctx);
     } catch (err) {
@@ -186,7 +196,14 @@ function openTaskForm(ctx, t) {
     if (t && taskPriority(t) === p) o.selected = true;
     priSel.appendChild(o);
   }
-  form.append(mkField("Title", titleIn, true), mkField("Due", dueIn), mkField("Source", srcIn), mkField("Priority", priSel));
+  // Item G: recurrence fields (recurrence.py clean_rule shape).
+  const recSel = el("select");
+  for (const [v, l] of [["", "Does not repeat"], ["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]]) { const o = el("option", null, l); o.value = v; if (t && t.recurrence && t.recurrence.freq === v) o.selected = true; recSel.appendChild(o); }
+  const recInt = el("input"); recInt.type = "number"; recInt.min = "1"; recInt.value = String((t && t.recurrence && t.recurrence.interval) || 1);
+  const recUntil = el("input"); recUntil.type = "date"; recUntil.value = (t && t.recurrence && t.recurrence.until) || "";
+  const recCount = el("input"); recCount.type = "number"; recCount.min = "1"; recCount.value = (t && t.recurrence && t.recurrence.count) || "";
+  form.append(mkField("Title", titleIn, true), mkField("Due", dueIn), mkField("Source", srcIn), mkField("Priority", priSel),
+    mkField("Repeats", recSel), mkField("Repeat every", recInt), mkField("Repeats until", recUntil), mkField("Repeats (times)", recCount));
   const status = el("p", "w6-status"); status.setAttribute("role", "status");
   const acts = el("div", "heading-actions");
   const save = btn("btn btn-primary", t ? "Save task" : "Create task");
@@ -196,7 +213,8 @@ function openTaskForm(ctx, t) {
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (!titleIn.value.trim()) { status.textContent = "Give the task a title first."; return; }
-    const rec = { ...(t || {}), id: t ? t.id : "task-local-" + Date.now(), title: titleIn.value.trim(), due: dueIn.value.trim(), due_on: dueIn.value.trim(), source: srcIn.value.trim(), priority: priSel.value, done: t ? taskDone(t) : false, status: t && taskDone(t) ? "completed" : "open" };
+    const recurrence = recSel.value ? { freq: recSel.value, interval: Math.max(1, Number(recInt.value) || 1), until: recUntil.value || null, count: recCount.value ? Number(recCount.value) : null } : null;
+    const rec = { ...(t || {}), id: t ? t.id : "task-local-" + Date.now(), title: titleIn.value.trim(), due: dueIn.value.trim(), due_on: dueIn.value.trim(), due_at: dueIn.value.trim(), source: srcIn.value.trim(), priority: priSel.value, recurrence, done: t ? taskDone(t) : false, status: t && taskDone(t) ? "completed" : "open" };
     try {
       if (!activeDemo()) {
         if (t) await reqJson("/tasks/" + encodeURIComponent(t.id), { method: "PATCH", body: rec });
@@ -204,6 +222,7 @@ function openTaskForm(ctx, t) {
       }
       if (t) ctx.tasks = ctx.tasks.map((x) => (String(x.id) === String(t.id) ? rec : x));
       else ctx.tasks = [rec, ...ctx.tasks];
+      if (activeDemo()) saveTaskList(ctx.tasks);
       ctx.status.textContent = (t ? "Task saved." : "Task created.") + (activeDemo() ? " (Demo: saved in this browser only.)" : "");
       closeFormModal();
       paint(ctx);
@@ -211,4 +230,124 @@ function openTaskForm(ctx, t) {
   });
   body.append(form, status);
   showFormModal(t ? "Edit task" : "Create a task", body);
+}
+
+
+// ------------------------------------------------------------ item G: task detail
+function extrasKey() { const d = activeDemo(); return "zintria-batch-" + (d ? d.code : "live") + "-taskextras"; }
+function loadExtras() { try { return JSON.parse(localStorage.getItem(extrasKey()) || "{}") || {}; } catch { return {}; } }
+function saveExtras(all) { try { localStorage.setItem(extrasKey(), JSON.stringify(all)); } catch { /* session only */ } }
+// FIX ROUND 2 (checker area 7): in the demo, created/edited/deleted/
+// completed tasks lived only in this page's memory, so a demo-created
+// task (and with it, access to its saved sub-steps/comments) vanished
+// on reload and its detail read 404'd against the seed list. Persist
+// the page's task list on every demo mutation — the demo twin in
+// demo-data.js serves this same store (zintria-batch-<code>-tasklist)
+// for /tasks and /tasks/{id}, exactly as studioposts/taskextras pair up.
+function tasksKey() { const d = activeDemo(); return "zintria-batch-" + (d ? d.code : "live") + "-tasklist"; }
+function saveTaskList(tasks) { try { localStorage.setItem(tasksKey(), JSON.stringify(tasks)); } catch { /* session only */ } }
+function advanceDue(isoDay, rule) {
+  const d = new Date(String(isoDay).slice(0, 10) + "T12:00:00");
+  if (Number.isNaN(d.getTime())) return "";
+  const n = Number(rule.interval) || 1;
+  if (rule.freq === "daily") d.setDate(d.getDate() + n);
+  else if (rule.freq === "weekly") d.setDate(d.getDate() + 7 * n);
+  else if (rule.freq === "monthly") d.setMonth(d.getMonth() + n);
+  else if (rule.freq === "yearly") d.setFullYear(d.getFullYear() + n);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function nextOccurrence(t) {
+  const rule = t.recurrence;
+  const occ = Number(t.occurrence) || 1;
+  const due = advanceDue(taskDue(t), rule);
+  if (!due) return null;
+  if (rule.count != null && occ >= Number(rule.count)) return null;
+  if (rule.until && due > String(rule.until).slice(0, 10)) return null;
+  return { ...t, id: "task-local-" + Date.now(), done: false, status: "open", completed_at: null, due, due_on: due, due_at: due, occurrence: occ + 1 };
+}
+async function openTaskDetail(ctx, t) {
+  const demo = !!activeDemo();
+  const body = el("div");
+  const status = el("p", "w6-status"); status.setAttribute("role", "status");
+  body.appendChild(el("p", "helper-text", (taskDue(t) || "No due date") + " · " + taskSource(t) + (t.recurrence ? " · Repeats " + t.recurrence.freq : "")));
+  const subHost = el("div");
+  const comHost = el("div");
+  body.append(el("h3", null, "Sub-steps"), subHost, el("h3", null, "Comments"), comHost, status);
+  showFormModal(t.title || "Task", body);
+  let detail = { subtasks: [], comments: [] };
+  if (demo) {
+    try { detail = await reqJson("/tasks/" + encodeURIComponent(t.id)); } catch { detail = { subtasks: [], comments: [] }; }
+  } else {
+    try { detail = await reqJson("/tasks/" + encodeURIComponent(t.id)); } catch (err) { status.textContent = err.message || "The task could not be loaded."; }
+  }
+  let subtasks = detail.subtasks || [];
+  let comments = detail.comments || [];
+  const paintSubs = () => {
+    subHost.textContent = "";
+    if (!subtasks.length) subHost.appendChild(el("p", "helper-text", "No sub-steps yet."));
+    for (const sub of subtasks) {
+      const row = el("div", "task-row");
+      const box = el("input", "task-check"); box.type = "checkbox"; box.checked = !!sub.done;
+      box.setAttribute("aria-label", "Complete " + (sub.title || "sub-step"));
+      box.addEventListener("change", async () => {
+        try {
+          if (demo) { sub.done = box.checked; const all = loadExtras(); all[t.id] = { subtasks, comments }; saveExtras(all); }
+          else await reqJson("/tasks/" + encodeURIComponent(t.id) + "/subtasks/" + encodeURIComponent(sub.id), { method: "PATCH", body: { done: box.checked } });
+          paintSubs();
+        } catch (err) { status.textContent = err.message || "It could not be completed."; box.checked = !box.checked; }
+      });
+      row.append(box, el("span", null, sub.title || ""));
+      subHost.appendChild(row);
+    }
+    const form = el("form", "form-grid");
+    const inp2 = el("input"); inp2.type = "text"; inp2.placeholder = "New sub-step";
+    form.append(mkFieldLocal("Add a sub-step", inp2, true));
+    const add = btn("btn btn-sm btn-primary", "Add sub-step"); add.type = "submit";
+    form.appendChild(add);
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (!inp2.value.trim()) return;
+      try {
+        if (demo) { const nu = { id: Date.now(), title: inp2.value.trim(), done: false, position: subtasks.length }; subtasks = [...subtasks, nu]; const all = loadExtras(); all[t.id] = { subtasks, comments }; saveExtras(all); }
+        else { const out = await reqJson("/tasks/" + encodeURIComponent(t.id) + "/subtasks", { method: "POST", body: { title: inp2.value.trim() } }); subtasks = [...subtasks, out]; }
+        inp2.value = "";
+        paintSubs();
+      } catch (err) { status.textContent = err.message || "It could not be completed."; }
+    });
+    subHost.appendChild(form);
+  };
+  const paintComs = () => {
+    comHost.textContent = "";
+    if (!comments.length) comHost.appendChild(el("p", "helper-text", "No comments yet."));
+    for (const c of comments) {
+      const row = el("div", "approval-row");
+      const copy = el("div", "approval-copy");
+      copy.append(el("b", null, c.author_name || "Team"), el("small", null, String(c.created_at || "").slice(0, 10)), el("p", null, c.body || ""));
+      row.appendChild(copy);
+      comHost.appendChild(row);
+    }
+    const form = el("form", "form-grid");
+    const inp2 = el("textarea"); inp2.placeholder = "Write a comment…";
+    form.append(mkFieldLocal("Add a comment", inp2, true));
+    const add = btn("btn btn-sm btn-primary", "Add comment"); add.type = "submit";
+    form.appendChild(add);
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (!inp2.value.trim()) return;
+      try {
+        if (demo) { const nu = { id: Date.now(), author_name: "Business Owner (demo)", body: inp2.value.trim(), created_at: new Date().toISOString() }; comments = [...comments, nu]; const all = loadExtras(); all[t.id] = { subtasks, comments }; saveExtras(all); }
+        else { const out = await reqJson("/tasks/" + encodeURIComponent(t.id) + "/comments", { method: "POST", body: { body: inp2.value.trim() } }); comments = [...comments, out]; }
+        inp2.value = "";
+        paintComs();
+      } catch (err) { status.textContent = err.message || "It could not be completed."; }
+    });
+    comHost.appendChild(form);
+  };
+  paintSubs();
+  paintComs();
+}
+function mkFieldLocal(label, control, full) {
+  const f = el("div", "field" + (full ? " full" : ""));
+  f.append(el("label", null, label), control);
+  return f;
 }

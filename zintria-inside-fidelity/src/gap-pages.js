@@ -21,9 +21,11 @@
 // visible in the page for the rest of the tab session. In a signed-in
 // session a failed write is reported and nothing is painted as saved.
 import { apiFetch, authHeaders } from "./api.js";
-import { getState } from "./state.js";
+import { getState, displayRoleKey } from "./state.js";
+import { navigate } from "./router.js";
 import { activeDemo, PLANS, EXTRA_SEAT_PENCE_PER_MONTH, TRIAL_DAYS, formatMoney, workspaceEyebrow } from "./domain.js";
 import { readAloud, voiceCapable, demoGiaReply } from "./gia.js";
+import { demoDataset } from "./demo-data.js";
 
 // ------------------------------------------------------------ small helpers
 function el(tag, cls, text) {
@@ -488,6 +490,7 @@ export async function mountClients(root) {
       const actTd = el("td");
       const acts = el("div", "inline-actions");
       acts.appendChild(btn("btn btn-sm", "Open profile", () => openClientForm(c)));
+      acts.appendChild(btn("btn btn-sm", "Timeline", () => openClientTimeline(c)));
       acts.appendChild(btn("btn btn-sm", c.status === "active" ? "Archive" : "Restore", async () => {
         const next = c.status === "active" ? "archived" : "active";
         if (!demo) {
@@ -508,6 +511,12 @@ export async function mountClients(root) {
     cardEl.appendChild(wrap);
     root.appendChild(cardEl);
     notice(root, "These profiles belong to your Zintria workspace and are not yet separate client workspaces. Tasks, invoices and business contacts can now be linked to each client. Files, inbound email, calendar synchronisation and automated client reporting are separate future integrations. Private working notes are not included in Gia’s general AI context. " + (demo ? "Demo profiles stay in this browser only." : "Connected profiles are saved through the tenant-scoped API."));
+    // WS16 + WS17 (24 Dec 2026): reviews and customer messages live
+    // here because the customers being asked and messaged are this
+    // portfolio's own records.
+    await paintReviewsCard(root, demo);
+    await paintBroadcastCard(root, demo);
+    paintClientTools(root, demo, col, render, { tasks, invoices, contacts });
     search.addEventListener("input", () => {
       const q = search.value.trim().toLowerCase();
       for (const tr of tbody.querySelectorAll("tr[data-client-search]")) {
@@ -586,7 +595,375 @@ export async function mountClients(root) {
       }),
     ]);
   }
+  async function openClientTimeline(c) {
+    const bodyEl = el("div");
+    bodyEl.appendChild(el("p", "helper-text", "Loading…"));
+    showModal("Timeline — " + c.displayName, bodyEl, [btn("btn", "Close", () => closeModal())]);
+    let events = []; let basis = "";
+    if (demo) {
+      const j = await getJson("/records/client/" + encodeURIComponent(c.id) + "/timeline");
+      if (j && Array.isArray(j.events)) { events = j.events; basis = j.basis || ""; }
+    } else {
+      const j = await getJson("/records/client/" + encodeURIComponent(c.id) + "/timeline");
+      if (j && Array.isArray(j.events)) { events = j.events; basis = j.basis || ""; }
+    }
+    bodyEl.textContent = "";
+    if (basis) bodyEl.appendChild(el("p", "helper-text", basis));
+    if (!events.length) bodyEl.appendChild(el("p", "helper-text", "No timeline events recorded for this client yet."));
+    const sorted = [...events].sort((a, b) => String(b.when || "").localeCompare(String(a.when || "")));
+    for (const ev of sorted) {
+      const row = el("div", "approval-row");
+      const copy = el("div", "approval-copy");
+      copy.append(el("b", null, ev.title || ev.label || "Event"), el("small", null, String(ev.when || "").slice(0, 10) + (ev.amount != null ? " · £" + Number(ev.amount).toLocaleString("en-GB") : "")));
+      row.appendChild(copy);
+      bodyEl.appendChild(row);
+    }
+  }
   await render();
+}
+
+
+// ============================================================ CLIENT TOOLS (item I, 24 Dec 2026)
+// Import (CSV preview then confirm), Duplicates + owner-only merge, and
+// the per-client Timeline — wired to record_tools_api.py shapes. Demo
+// runs the same logic over the page's local client collection.
+function parseDemoCsv(text) {
+  const lines = String(text || "").split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length < 2) return { rows: [], errors: ["The file needs a header row and at least one row of data."] };
+  const split = (l) => l.split(",").map((x) => x.trim().replace(/^"|"$/g, ""));
+  const heads = split(lines[0]).map((h) => h.toLowerCase());
+  const nameIdx = heads.findIndex((h) => ["name", "display_name", "display name", "client", "client name", "organisation", "organization"].includes(h));
+  const rows = []; const errors = [];
+  lines.slice(1).forEach((l, i) => {
+    const cells = split(l);
+    const name = nameIdx >= 0 ? (cells[nameIdx] || "") : (cells[0] || "");
+    if (!name) { errors.push("Row " + (i + 2) + ": no name — skipped."); return; }
+    rows.push({ displayName: name, clientCode: cells[heads.indexOf("client_code")] || cells[heads.indexOf("code")] || "", clientType: cells[heads.indexOf("client_type")] || "business", countryCode: (cells[heads.indexOf("country_code")] || "GB").toUpperCase(), currency: (cells[heads.indexOf("currency")] || "GBP").toUpperCase() });
+  });
+  return { rows, errors };
+}
+
+
+function paintClientTools(root, demo, col, render, extras) {
+  // ---- Import customers ----
+  const impBody = card(root, "Import customers", "Choose a CSV file — you'll see a preview of what would happen before anything is saved.");
+  impBody.parentElement.classList.add("section-spacer");
+  const fileIn = el("input"); fileIn.type = "file"; fileIn.accept = ".csv,text/csv";
+  fileIn.setAttribute("aria-label", "Choose a CSV file of customers");
+  const impStatus = el("p", "w6-status"); impStatus.setAttribute("role", "status");
+  const previewHost = el("div");
+  let csvText = "";
+  fileIn.addEventListener("change", async () => {
+    const f = fileIn.files && fileIn.files[0];
+    if (!f) return;
+    csvText = await f.text();
+    previewHost.textContent = "";
+    impStatus.textContent = "Previewing…";
+    try {
+      let summary;
+      if (demo) {
+        const parsed = parseDemoCsv(csvText);
+        const existing = new Set(col.rows.map((c) => String(c.displayName || "").trim().toLowerCase()));
+        let imported = 0; let duplicates = 0;
+        for (const r of parsed.rows) { if (existing.has(r.displayName.trim().toLowerCase())) duplicates++; else imported++; }
+        summary = { imported, skipped: parsed.errors.length, duplicates, errors: parsed.errors, _parsed: parsed };
+      } else {
+        const r = await writeJson("/records/client/import", "POST", { csv: csvText, dry_run: true });
+        let j = null; try { j = r ? await r.json() : null; } catch { j = null; }
+        if (!r || !r.ok) throw new Error((j && j.detail && j.detail.message) || "The preview could not be run.");
+        summary = j || {};
+      }
+      impStatus.textContent = "";
+      previewHost.appendChild(el("p", "helper-text",
+        "Preview: " + (summary.imported != null ? summary.imported : 0) + " would be imported, "
+        + (summary.skipped != null ? summary.skipped : 0) + " skipped, "
+        + (summary.duplicates != null ? summary.duplicates : 0) + " duplicate(s) already on record."));
+      for (const e of (summary.errors || []).slice(0, 8)) previewHost.appendChild(el("p", "helper-text", String(e && e.message ? e.message : e)));
+      const confirmBtn = btn("btn btn-primary", "Confirm import", async () => {
+        confirmBtn.disabled = true;
+        try {
+          if (demo) {
+            const existing = new Set(col.rows.map((c) => String(c.displayName || "").trim().toLowerCase()));
+            let n = 0;
+            for (const r of summary._parsed.rows) {
+              if (existing.has(r.displayName.trim().toLowerCase())) continue;
+              col.rows.unshift({ id: uid("client"), clientCode: r.clientCode || "CL-DEMO" + String(Date.now()).slice(-5), displayName: r.displayName, clientType: r.clientType || "business", countryCode: r.countryCode || "GB", currency: r.currency || "GBP", timezone: "Europe/London", language: "en-GB", privateNotes: "", status: "active" });
+              n++;
+            }
+            persist("clients");
+            impStatus.textContent = n + " customer(s) imported into the local demo workspace.";
+            render();
+          } else {
+            const r = await writeJson("/records/client/import", "POST", { csv: csvText, dry_run: false });
+            let j = null; try { j = r ? await r.json() : null; } catch { j = null; }
+            if (!r || !r.ok) throw new Error((j && j.detail && j.detail.message) || "The import could not be completed.");
+            impStatus.textContent = "Import finished: " + ((j && j.imported) != null ? j.imported : 0) + " imported, " + ((j && j.skipped) != null ? j.skipped : 0) + " skipped, " + ((j && j.duplicates) != null ? j.duplicates : 0) + " duplicate(s).";
+            render();
+          }
+        } catch (err) { impStatus.textContent = err.message || "The import could not be completed."; confirmBtn.disabled = false; }
+      });
+      previewHost.appendChild(confirmBtn);
+    } catch (err) { impStatus.textContent = err.message || "The preview could not be run."; }
+  });
+  impBody.append(fileIn, previewHost, impStatus);
+
+  // ---- Duplicates ----
+  const dupBody = card(root, "Duplicates", "Customers who look like the same record twice. Merging keeps one record and cannot be undone from the list — only the owner can merge.");
+  dupBody.parentElement.classList.add("section-spacer");
+  const dupStatus = el("p", "w6-status"); dupStatus.setAttribute("role", "status");
+  const paintDupes = async () => {
+    dupBody.textContent = "";
+    let groups = [];
+    if (demo) {
+      const byName = {};
+      for (const c of col.rows) { const k = String(c.displayName || "").trim().toLowerCase(); if (k) (byName[k] = byName[k] || []).push(c); }
+      groups = Object.values(byName).filter((g) => g.length > 1).map((g) => ({ key: g[0].displayName, records: g.map((c) => ({ id: c.id, name: c.displayName })) }));
+    } else {
+      const j = await getJson("/records/client/duplicates");
+      groups = (j && j.groups) || [];
+    }
+    if (!groups.length) dupBody.appendChild(el("p", "helper-text", "No duplicate customers found."));
+    const isOwner = displayRoleKey() === "owner";
+    for (const g of groups) {
+      dupBody.appendChild(el("h3", null, String(g.key || "Duplicate")));
+      for (const rec of (g.records || [])) {
+        const row = el("div", "approval-row");
+        const copy = el("div", "approval-copy");
+        copy.append(el("b", null, rec.name || rec.id), el("small", null, String(rec.id)));
+        row.appendChild(copy);
+        if (isOwner) {
+          const others = (g.records || []).filter((x) => x.id !== rec.id);
+          if (others.length) row.appendChild(btn("btn btn-sm", "Keep this one & merge the rest", () => {
+            const mBody = el("div");
+            mBody.appendChild(el("p", "helper-text", "Merge " + others.map((o) => o.name || o.id).join(", ") + " into “" + (rec.name || rec.id) + "”? The merged-away records are removed and this cannot be undone from the list."));
+            showModal("Merge duplicate customers?", mBody, [
+              btn("btn", "Cancel", () => closeModal()),
+              btn("btn btn-danger", "Merge", async () => {
+                try {
+                  if (demo) {
+                    const dropIds = new Set(others.map((o) => String(o.id)));
+                    for (let i = col.rows.length - 1; i >= 0; i--) if (dropIds.has(String(col.rows[i].id))) col.rows.splice(i, 1);
+                    persist("clients");
+                  } else {
+                    for (const o of others) {
+                      const r = await writeJson("/records/client/merge", "POST", { keep_id: rec.id, merge_id: o.id, confirm: true });
+                      if (r && !r.ok) { let j = null; try { j = await r.json(); } catch { j = null; } throw new Error((j && j.detail && j.detail.message) || "A merge could not be completed."); }
+                    }
+                  }
+                  closeModal();
+                  dupStatus.textContent = "Merged. “" + (rec.name || rec.id) + "” is the record kept.";
+                  render();
+                } catch (err) { dupStatus.textContent = err.message || "The merge could not be completed."; closeModal(); }
+              }),
+            ]);
+          }));
+        }
+        dupBody.appendChild(row);
+      }
+    }
+    if (!isOwner && groups.length) dupBody.appendChild(el("p", "helper-text", "Only the owner can merge records."));
+    dupBody.appendChild(dupStatus);
+  };
+  paintDupes();
+}
+
+// ============================================================ REVIEWS (WS16) + BROADCAST (WS17)
+function lsGet(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } }
+function lsSet(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* session only */ } }
+function demoCode() { const d = activeDemo(); return d ? d.code : "live"; }
+
+async function paintReviewsCard(root, demo) {
+  const storeKey = "zintria-reviews-" + demoCode();
+  let data = demo ? lsGet(storeKey, null) : null;
+  if (!data) {
+    const j = await getJson("/reviews");
+    data = { settings: (j && j.settings) || { review_link: "", quiet_days: 90 }, asks: (j && j.asks) || [] };
+    if (demo) lsSet(storeKey, data);
+  }
+  const body = card(root, "Reviews — ask, and keep track", "Save your review link once. When an invoice is paid, Gia prepares the ask for that customer — nothing is sent without your Yes. No incentives, ever: the wording only asks.");
+  const linkIn = textInput("url", data.settings.review_link || "", "https://… your review link");
+  const quietIn = textInput("number", String(data.settings.quiet_days != null ? data.settings.quiet_days : 90), "Quiet days");
+  quietIn.style.maxWidth = "110px";
+  const sRow = el("div", "toolbar");
+  sRow.append(field("Review link", linkIn), field("Quiet period (days)", quietIn), btn("btn btn-sm", "Save review settings", async () => {
+    data.settings = { review_link: linkIn.value.trim(), quiet_days: Math.max(0, Number(quietIn.value) || 90) };
+    if (!demo) { const r = await writeJson("/reviews/settings", "PUT", data.settings); if (r && !r.ok) { toast("Review settings could not be saved.", true); return; } }
+    if (demo) lsSet(storeKey, data);
+    toast("Review settings saved.");
+  }));
+  body.appendChild(sRow);
+  const prepRow = el("div", "toolbar");
+  const custIn = textInput("text", "", "Customer name");
+  prepRow.append(field("Prepare an ask for", custIn), btn("btn btn-sm", "Prepare ask", async () => {
+    const name = custIn.value.trim();
+    if (!name) { toast("Enter the customer name.", true); return; }
+    if (!data.settings.review_link) { toast("Save your review link first — the ask carries it.", true); return; }
+    if (!demo) {
+      const r = await writeJson("/reviews/prepare", "POST", { customer_name: name });
+      if (r && !r.ok) { toast("No ask was prepared — the customer may have been asked recently, or has already left a review.", true); return; }
+      toast("Ask prepared — it waits below for your Yes.");
+    } else {
+      const recent = data.asks.find((a) => a.customer_name === name && a.status !== "dismissed");
+      if (recent) { toast("No second ask prepared: " + name + " already has an ask (" + recent.status + "). One ask per customer per piece of work.", true); return; }
+      data.asks.unshift({ id: "ra-local-" + Date.now(), document_id: null, customer_name: name, status: "prepared", prepared_at: new Date().toISOString(), asked_at: null, message: "Hi " + name + ",\n\nThank you for your business. If you have a moment, we would really appreciate a review of your experience:\n" + data.settings.review_link + "\n\nThank you again." });
+      lsSet(storeKey, data);
+      toast("Ask prepared — it waits below for your Yes. (Demo: stored in this browser only.)");
+    }
+    const host = root.querySelector(".b2-reviews-list");
+    if (host) paintAsks(host, data, demo, storeKey);
+  }));
+  body.appendChild(prepRow);
+  const listHost = el("div", "b2-reviews-list");
+  body.appendChild(listHost);
+  paintAsks(listHost, data, demo, storeKey);
+}
+function paintAsks(host, data, demo, storeKey) {
+  host.textContent = "";
+  const wrap = el("div", "table-wrap");
+  const t = el("table", "data-table");
+  const thead = el("thead"); const htr = el("tr");
+  for (const h of ["Customer", "Status", "Prepared", "Asked", ""]) htr.appendChild(el("th", null, h));
+  thead.appendChild(htr); t.appendChild(thead);
+  const tbody = el("tbody");
+  if (!data.asks.length) {
+    const tr = el("tr"); const td = el("td", null, "No review asks yet. When an invoice is paid, the ask is prepared here.");
+    td.colSpan = 5; tr.appendChild(td); tbody.appendChild(tr);
+  }
+  for (const a of data.asks) {
+    const tr = el("tr");
+    tr.append(el("td", null, a.customer_name || ""), el("td", null, { prepared: "Prepared — waiting for your Yes", asked: "Asked", review_left: "Review left", dismissed: "Dismissed" }[a.status] || a.status), el("td", null, String(a.prepared_at || "").slice(0, 10)), el("td", null, a.asked_at ? String(a.asked_at).slice(0, 10) : "—"));
+    const acts = el("div", "inline-actions");
+    const setStatus = async (st) => {
+      if (!demo) { const r = await writeJson("/reviews/" + encodeURIComponent(a.id) + "/status", "POST", { status: st }); if (r && !r.ok) { toast("That could not be recorded.", true); return; } }
+      a.status = st; if (demo) lsSet(storeKey, data);
+      paintAsks(host, data, demo, storeKey);
+    };
+    if (a.status === "prepared") {
+      acts.appendChild(btn("btn btn-sm btn-primary", "Send ask", async () => {
+        if (!demo) {
+          const r = await writeJson("/reviews/" + encodeURIComponent(a.id) + "/send", "POST", {});
+          if (r && !r.ok) { toast("The ask could not be sent — it may have no email recorded for this customer.", true); return; }
+          let ms = "";
+          try { const j = await r.json(); ms = (j && j.mail_status) || ""; } catch { /* no body */ }
+          a.status = "asked"; a.asked_at = new Date().toISOString();
+          toast(ms === "sent"
+            ? "Review ask emailed to " + a.customer_name + " and recorded in the tracking list."
+            : "Review ask recorded and placed in the outbox — no live mail transport is connected, so it has not reached the customer's inbox yet.");
+        }
+        else { a.status = "asked"; a.asked_at = new Date().toISOString(); lsSet(storeKey, data); toast("Review ask sent to " + a.customer_name + " and recorded in the tracking list."); }
+        paintAsks(host, data, demo, storeKey);
+      }));
+      acts.appendChild(btn("btn btn-sm", "Dismiss", () => setStatus("dismissed")));
+    }
+    if (a.status === "asked") acts.appendChild(btn("btn btn-sm", "Mark review left", () => setStatus("review_left")));
+    const td = el("td"); td.appendChild(acts); tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+  t.appendChild(tbody); wrap.appendChild(t);
+  host.appendChild(wrap);
+}
+
+async function paintBroadcastCard(root, demo) {
+  const suppKey = "zintria-broadcast-supp-" + demoCode();
+  const histKey = "zintria-broadcasts-" + demoCode();
+  const body = card(root, "Message customers — one message to many", "Email through your usual sending. Only customers with marketing consent recorded are ever included; every message carries an opt-out, and an opt-out is honoured forever.");
+  const modeSel = selectInput([{ value: "all", label: "All customers" }, { value: "group", label: "One group" }], "all");
+  const groupSel = selectInput([], "");
+  const countLine = el("p", "helper-text", "Counting the audience…");
+  const state = { audience: null };
+  const loadAudience = async () => {
+    const qs = modeSel.value === "group" && groupSel.value ? "?mode=group&group=" + encodeURIComponent(groupSel.value) : "?mode=all";
+    const j = await getJson("/broadcasts/audience" + qs);
+    let a = j || { recipients: [], recipient_count: 0, excluded_no_consent: 0, excluded_suppressed: 0, excluded_no_email: 0, groups: [] };
+    if (demo) {
+      const supp = new Set(lsGet(suppKey, []).map((e) => String(e).toLowerCase()));
+      if (supp.size) {
+        const before = a.recipients.length;
+        a = { ...a, recipients: a.recipients.filter((r) => !supp.has(String(r.email || "").toLowerCase())) };
+        a.excluded_suppressed = (a.excluded_suppressed || 0) + (before - a.recipients.length);
+        a.recipient_count = a.recipients.length;
+      }
+      const opts = (a.groups || []).map((g) => ({ value: g, label: g }));
+      const cur = groupSel.value;
+      groupSel.textContent = "";
+      for (const o of opts) { const op = el("option", null, o.label); op.value = o.value; groupSel.appendChild(op); }
+      if (cur) groupSel.value = cur;
+    }
+    state.audience = a;
+    countLine.textContent = a.recipient_count + " customer(s) will receive it · " + (a.excluded_no_consent || 0) + " left out (no marketing consent recorded) · " + (a.excluded_suppressed || 0) + " left out (opted out — never contacted again) · " + (a.excluded_no_email || 0) + " left out (no email address).";
+  };
+  modeSel.addEventListener("change", loadAudience);
+  groupSel.addEventListener("change", loadAudience);
+  const audRow = el("div", "toolbar");
+  audRow.append(field("Audience", modeSel), field("Group", groupSel));
+  body.append(audRow, countLine);
+  const subjIn = textInput("text", "", "Subject");
+  const bodyIn = textArea("", "Write the message…", 5);
+  body.append(field("Subject", subjIn), field("Message", bodyIn));
+  if (demo) {
+    body.appendChild(btn("btn btn-sm", "Ask Gia to draft it", () => {
+      const draft = demoGiaReply("Draft a short customer update message");
+      if (draft) bodyIn.value = String(draft).slice(0, 2000);
+      toast("Draft placed in the box — edit it, then the send is yours.");
+    }));
+  }
+  body.appendChild(btn("btn btn-primary", "Send to this audience", async () => {
+    if (!subjIn.value.trim() || !bodyIn.value.trim()) { toast("Write a subject and a message first.", true); return; }
+    if (!state.audience || !state.audience.recipient_count) { toast("Nobody is in this audience once consent and opt-outs are applied.", true); return; }
+    const payload = { subject: subjIn.value.trim(), body: bodyIn.value.trim(), audience_mode: modeSel.value, audience_group: modeSel.value === "group" ? groupSel.value : undefined };
+    if (!demo) {
+      const r = await writeJson("/broadcasts", "POST", payload);
+      if (r && !r.ok) { toast("The message could not be sent.", true); return; }
+      toast("Sent and recorded: " + state.audience.recipient_count + " recipient(s).");
+    } else {
+      const hist = lsGet(histKey, []);
+      hist.unshift({ id: "bc-local-" + Date.now(), subject: payload.subject, sent_at: new Date().toISOString(), recipient_count: state.audience.recipient_count, audience_mode: payload.audience_mode, audience_group: payload.audience_group || null });
+      lsSet(histKey, hist);
+      toast("Sent (demo — recorded in this browser only): " + state.audience.recipient_count + " recipient(s). Every message carried the opt-out line.");
+    }
+    paintBroadcastHistory(histHost, demo, histKey);
+  }));
+  // Marking: groups + consent live on the customer record itself.
+  const markRow = el("div", "toolbar");
+  const clientsJ = await getJson("/records/client");
+  const clientSel = selectInput(itemsOf(clientsJ).map((c) => ({ value: c.id, label: c.displayName || c.name || c.display_name || c.id })), "");
+  const groupsIn = textInput("text", "", "Groups, comma separated");
+  const consentIn = el("input"); consentIn.type = "checkbox";
+  const consentWrap = el("label", null, " Marketing consent recorded ");
+  consentWrap.appendChild(consentIn);
+  markRow.append(field("Customer record", clientSel), field("Groups", groupsIn), consentWrap, btn("btn btn-sm", "Save marking", async () => {
+    const groups = groupsIn.value.split(",").map((s) => s.trim()).filter(Boolean);
+    if (!demo) { const r = await writeJson("/broadcasts/mark/" + encodeURIComponent(clientSel.value), "POST", { groups, marketing_consent: consentIn.checked }); if (r && !r.ok) { toast("The marking could not be saved.", true); return; } }
+    toast(demo ? "Marking saved on the record (demo: the sample audience data already carries its markings)." : "Marking saved on the customer record.");
+    loadAudience();
+  }));
+  body.appendChild(markRow);
+  // Opt-out recording: permanent.
+  const optRow = el("div", "toolbar");
+  const optIn = textInput("email", "", "customer@example.com");
+  optRow.append(field("Record an opt-out (permanent)", optIn), btn("btn btn-sm btn-danger", "Opt out forever", async () => {
+    const email = optIn.value.trim();
+    if (!email) { toast("Enter the email address.", true); return; }
+    if (!demo) { const r = await writeJson("/broadcasts/opt-out", "POST", { email }); if (r && !r.ok) { toast("The opt-out could not be recorded.", true); return; } }
+    else { const supp = lsGet(suppKey, []); if (!supp.includes(email)) supp.push(email); lsSet(suppKey, supp); }
+    toast(email + " opted out — they are excluded from every future send, automatically.");
+    optIn.value = "";
+    loadAudience();
+  }));
+  body.appendChild(optRow);
+  const histHost = el("div");
+  body.appendChild(histHost);
+  paintBroadcastHistory(histHost, demo, histKey);
+  loadAudience();
+}
+async function paintBroadcastHistory(host, demo, histKey) {
+  host.textContent = "";
+  host.appendChild(el("h3", null, "Previous sends"));
+  let items = [];
+  if (demo) items = lsGet(histKey, []);
+  else { const j = await getJson("/broadcasts"); items = itemsOf(j); }
+  if (!items.length) { host.appendChild(el("p", "helper-text", "No sends recorded yet.")); return; }
+  for (const b of items) host.appendChild(el("p", null, String(b.sent_at || "").slice(0, 10) + " · " + (b.subject || "Message") + " · to " + (b.recipient_count != null ? b.recipient_count : "?") + " customer(s)"));
 }
 
 // ============================================================ CALENDAR (theirs renderCalendar L705)
@@ -600,15 +977,47 @@ function normEvent(e) {
     duration: e.duration || (e.ends_at && starts ? Math.max(0, Math.round((Date.parse(e.ends_at) - Date.parse(starts)) / 60000)) || 30 : 30),
     where: e.where || e.location || "",
     kind: e.kind || "Meeting",
+    recurrence: e.recurrence || null,
+    reminder_minutes: e.reminder_minutes != null ? e.reminder_minutes : null,
+    attendees: Array.isArray(e.attendees) ? e.attendees : [],
   };
 }
 function isoLocal(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
+// Item H (24 Dec 2026): virtual expansion of a recurring series inside
+// the visible range — the same rule the server applies (recurrence.py:
+// freq/interval/until/count; occurrences are never pre-created).
+function expandEventDates(ev, rangeStart, rangeEnd) {
+  const out = [];
+  const rule = ev.recurrence;
+  if (!rule || !rule.freq) { if (ev.date >= rangeStart && ev.date <= rangeEnd) out.push(ev.date); return out; }
+  const advance = (isoDay) => {
+    const d = new Date(isoDay + "T12:00:00");
+    const n = Number(rule.interval) || 1;
+    if (rule.freq === "daily") d.setDate(d.getDate() + n);
+    else if (rule.freq === "weekly") d.setDate(d.getDate() + 7 * n);
+    else if (rule.freq === "monthly") d.setMonth(d.getMonth() + n);
+    else if (rule.freq === "yearly") d.setFullYear(d.getFullYear() + n);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  };
+  let cur = ev.date; let n = 1;
+  while (cur <= rangeEnd && n <= 366) {
+    if (rule.count != null && n > Number(rule.count)) break;
+    if (rule.until && cur > String(rule.until).slice(0, 10)) break;
+    if (cur >= rangeStart) out.push(cur);
+    cur = advance(cur); n++;
+  }
+  return out;
+}
+
 export async function mountCalendar(root) {
   root.textContent = "";
   root.classList.add("b2");
   const demo = !!activeDemo();
+  let teamMembers = [];
+  try { teamMembers = itemsOf(await getJson("/people")); } catch { teamMembers = []; }
+  if (!teamMembers.length) { try { teamMembers = itemsOf(await getJson("/members")); } catch { teamMembers = []; } }
   const render = async () => {
     root.textContent = "";
     const j = await getJson("/calendar/events?limit=500");
@@ -641,7 +1050,11 @@ export async function mountCalendar(root) {
       const cell = el("div", "calendar-cell" + (!valid ? " muted" : "") + (key === todayKey ? " today" : ""));
       cell.appendChild(el("div", "day-num", valid ? String(num) : ""));
       if (valid) {
-        for (const ev of events.filter((e) => e.date === key).slice(0, 2)) {
+        const monthStart = isoLocal(new Date(now.getFullYear(), now.getMonth(), 1));
+        const monthEnd = isoLocal(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+        const todays = [];
+        for (const e of events) for (const dISO of expandEventDates(e, monthStart, monthEnd)) if (dISO === key) todays.push(e);
+        for (const ev of todays.slice(0, 2)) {
           const chip = el("div", "calendar-event" + (ev.kind === "Client" ? " blue" : ""), (ev.time ? ev.time + " " : "") + ev.title);
           chip.setAttribute("role", "button");
           chip.setAttribute("tabindex", "0");
@@ -659,12 +1072,19 @@ export async function mountCalendar(root) {
     root.appendChild(monthCard);
     const upBody = card(root, "Upcoming events", "");
     upBody.parentElement.classList.add("section-spacer");
-    const sorted = [...events].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const upStart = isoLocal(new Date());
+    const upEnd = isoLocal(new Date(Date.now() + 62 * 86400000));
+    const expanded = [];
+    for (const e of events) for (const dISO of expandEventDates(e, upStart, upEnd)) expanded.push({ ...e, date: dISO });
+    const sorted = expanded.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     for (const ev of sorted) {
       const row = el("div", "approval-row");
       const copy = el("div", "approval-copy");
       copy.appendChild(el("b", null, ev.title));
-      copy.appendChild(el("small", null, ev.date + " · " + ev.time + " · " + ev.where));
+      copy.appendChild(el("small", null, ev.date + " · " + ev.time + " · " + ev.where
+        + (ev.recurrence ? " · Repeats " + ev.recurrence.freq : "")
+        + (ev.reminder_minutes != null ? " · Reminder " + ev.reminder_minutes + " min before" : "")
+        + ((ev.attendees || []).length ? " · With " + ev.attendees.join(", ") : "")));
       row.appendChild(copy);
       const acts = el("span", "inline-actions");
       acts.appendChild(btn("btn btn-sm", "Edit", () => openEventForm(ev)));
@@ -692,23 +1112,52 @@ export async function mountCalendar(root) {
     const durI = textInput("number", String(e.duration || 30), "30");
     const whereI = textInput("text", e.where, "Room or video link");
     const kindS = selectInput(["Meeting", "Client", "Personal"].map((v) => ({ value: v })), e.kind || "Meeting");
+    // Item H: recurrence + reminder + attendees (team members selectable;
+    // an outside name is a guest — the label says exactly what happens).
+    const recS = selectInput([{ value: "", label: "Does not repeat" }, { value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }, { value: "yearly", label: "Yearly" }], (e.recurrence && e.recurrence.freq) || "");
+    const recInt = textInput("number", String((e.recurrence && e.recurrence.interval) || 1));
+    const recUntil = textInput("date", (e.recurrence && e.recurrence.until) || "");
+    const recCount = textInput("number", (e.recurrence && e.recurrence.count) || "");
+    const remS = selectInput([{ value: "", label: "No reminder" }, { value: "5", label: "5 minutes before" }, { value: "15", label: "15 minutes before" }, { value: "30", label: "30 minutes before" }, { value: "60", label: "1 hour before" }, { value: "1440", label: "1 day before" }], e.reminder_minutes != null ? String(e.reminder_minutes) : "");
+    const attWrap = el("div");
+    const attChecks = [];
+    for (const m of teamMembers) {
+      const name = m.name || m.full_name || m.email || "";
+      if (!name) continue;
+      const lab = el("label", "gia-consent-row");
+      const box = el("input"); box.type = "checkbox"; box.value = name;
+      if ((e.attendees || []).includes(name)) box.checked = true;
+      const sp = el("span"); sp.appendChild(el("b", null, name));
+      lab.append(box, sp);
+      attWrap.appendChild(lab);
+      attChecks.push(box);
+    }
+    if (!teamMembers.length) attWrap.appendChild(helperText("No team list is available here."));
+    const guestI = textInput("text", (e.attendees || []).filter((a) => !teamMembers.some((m) => (m.name || m.full_name || m.email) === a)).join(", "), "Outside name");
     form.append(field("Meeting or event", titleI), field("Date", dateI), field("Time", timeI),
-      field("Duration (minutes)", durI), field("Location", whereI), field("Type", kindS));
+      field("Duration (minutes)", durI), field("Location", whereI), field("Type", kindS),
+      field("Repeats", recS), field("Repeat every (number)", recInt), field("Repeats until", recUntil), field("Repeats (times)", recCount),
+      field("Reminder", remS), field("Attendees — team", attWrap), field("Guest — no invite is sent from here; invites go through Meetings", guestI));
     showModal(existing ? "Edit diary event" : "Add diary event", form, [
       btn("btn", "Cancel", () => closeModal()),
       btn("btn btn-primary", "Save event", async () => {
         const title = titleI.value.trim();
         if (!title) { toast("Enter the meeting or event title.", true); return; }
+        const attendees = attChecks.filter((b) => b.checked).map((b) => b.value);
+        for (const g of guestI.value.split(",").map((x) => x.trim()).filter(Boolean)) attendees.push(g);
+        const recurrence = recS.value ? { freq: recS.value, interval: Math.max(1, Number(recInt.value) || 1), until: recUntil.value || null, count: recCount.value ? Number(recCount.value) : null } : null;
         const rec = {
           id: existing ? existing.id : uid("event"),
           title, date: dateI.value, time: timeI.value || "09:00",
           duration: Number(durI.value) || 30, where: whereI.value.trim(), kind: kindS.value,
+          recurrence, reminder_minutes: remS.value ? Number(remS.value) : null, attendees,
         };
         if (!demo) {
           const starts = rec.date + "T" + rec.time + ":00";
           const ends = new Date(Date.parse(starts) + rec.duration * 60000).toISOString();
           const r = await writeJson("/calendar/events" + (existing ? "/" + encodeURIComponent(rec.id) : ""), existing ? "PATCH" : "POST", {
             title: rec.title, starts_at: starts, ends_at: ends, location: rec.where, kind: rec.kind,
+            attendees: rec.attendees, recurrence: rec.recurrence, reminder_minutes: rec.reminder_minutes,
           });
           if (r && !r.ok) { toast("The diary event could not be saved.", true); return; }
         }
@@ -727,45 +1176,213 @@ export async function mountCalendar(root) {
   await render();
 }
 
-// ============================================================ DELEGATION & COVER (theirs renderDelegation L999, demo branch; DELEGATION_SCOPES L142)
+// ============================================================ DELEGATION & COVER
+// WS11 REPAIR (24 Dec 2026) — REPLACED. The B2 mount was theirs' OFFLINE
+// demo branch copied whole: an inert preview (a "Secure workspace
+// connection required" wall + the scope list as plain divs) painted in
+// EVERY mode, with no control wired to anything — Julie found the whole
+// page dead in her hands. The real machinery exists and is now wired:
+//   GET /tenants/{id}/standing-delegation → {mine, incoming, can_set}
+//   PUT /tenants/{id}/standing-delegation  (StandingBody; clear:true clears)
+// (business_profile_api.py + packages/authz/standing.py; areas the
+// server honours are approvals/leave/finance only — set_mine drops
+// anything else, so the form offers exactly those three.) The old live
+// build's standing-delegation form (apps/web uib-1.js: name + until +
+// Save/Clear + status line) is the reference shape. In demo the state
+// is kept in this browser only (the page note says so); members come
+// from the demo dataset through the same /members pipeline.
+// The scope list below is ALSO the page's index: per Julie's
+// clickability ruling each item navigates to where that kind of thing
+// is actually changed (target = the section named in `go`).
 const DELEGATION_SCOPES = [
-  ["Tasks", "Create, assign, update and complete workspace tasks."],
-  ["Diary & calendar", "Create and update workspace diary entries."],
-  ["Meetings", "Manage meeting records, agendas and follow-ups."],
-  ["Documents", "Manage workspace document records and review dates."],
-  ["Contacts", "Manage business contacts and relationship notes."],
-  ["Travel preparation", "Prepare travel requests and options; no booking."],
-  ["Trade records", "Manage operational trade, job or service records."],
-  ["View finance", "Read invoices and financial summaries."],
-  ["Manage invoice records", "Create and edit invoices within the cap below; no payments."],
+  // NOTE: there is no Tasks page in this build or in theirs — tasks are
+  // worked on My Day (its tasks list + tackle-first). The row lands
+  // there, where tasks are actually changed.
+  ["Tasks", "Create, assign, update and complete workspace tasks.", "myday"],
+  ["Diary & calendar", "Create and update workspace diary entries.", "calendar"],
+  ["Meetings", "Manage meeting records, agendas and follow-ups.", "meetings"],
+  ["Documents", "Manage workspace document records and review dates.", "docs"],
+  ["Contacts", "Manage business contacts and relationship notes.", "contacts"],
+  ["Travel preparation", "Prepare travel requests and options; no booking.", "travel"],
+  ["Trade records", "Manage operational trade, job or service records.", "zs46"],
+  ["View finance", "Read invoices and financial summaries.", "finance"],
+  ["Manage invoice records", "Create and edit invoices within the cap below; no payments.", "finance"],
 ];
+const AREA_WORDS = [["approvals", "Approvals"], ["leave", "Leave"], ["finance", "Finance"]];
+const DELEGATION_DEMO_KEY = "zintria-delegation-demo-ws11";
+function delegationDemoState() {
+  try { const v = JSON.parse(localStorage.getItem(DELEGATION_DEMO_KEY) || "null"); if (v && typeof v === "object") return v; } catch { /* default below */ }
+  return { mine: null, incoming: [], can_set: true };
+}
+function saveDelegationDemo(state) {
+  try { localStorage.setItem(DELEGATION_DEMO_KEY, JSON.stringify(state)); } catch { /* storage blocked */ }
+}
+async function delegationReq(path, opts = {}) {
+  const r = await apiFetch(tenantBase() + path, {
+    method: opts.method || "GET",
+    headers: { ...authHeaders(), ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}) },
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  });
+  let data = null;
+  try { data = await r.json(); } catch { /* non-JSON */ }
+  if (!r.ok) throw new Error((data && data.detail && data.detail.message) || "It could not be completed.");
+  return data;
+}
 export function mountDelegation(root) {
   root.textContent = "";
   root.classList.add("b2");
-  // Theirs renders this exact page whenever there is no secure workspace
-  // connection (demo mode); the connected branch needs the server-enforced
-  // delegation API, which this front end does not wire — NAMED GAP, see report.
   pageHead(root, "Delegation & cover", "Give a trusted colleague clearly defined temporary authority while you are away.");
-  const body = card(root, "", "");
-  body.parentElement.querySelector(".card-header").remove();
-  const empty = el("div", "empty-state");
-  empty.appendChild(el("div", "empty-icon", "⇄"));
-  empty.appendChild(el("b", null, "Secure workspace connection required"));
-  empty.appendChild(el("p", null, "Temporary authority must be stored and enforced by the secure business workspace. It cannot be safely enabled in this local browser-only demo."));
-  const inner = el("div", "notice", "When connected, only the business owner can create or revoke cover. Every grant has an exact start and end time, explicit permissions and a permanent audit entry.");
-  empty.appendChild(inner);
-  body.appendChild(empty);
-  const gridBody = card(root, "What can be delegated", "");
+  const ctx = { root, state: null, members: [] };
+
+  const coverBody = card(root, "While you're away", "Set who covers for you, what they can cover, and until when. It is recorded, and you can clear it at any time.");
+  coverBody.parentElement.classList.add("section-spacer");
+  ctx.coverHost = el("div");
+  coverBody.appendChild(ctx.coverHost);
+  ctx.coverHost.appendChild(el("p", "helper-text", "Loading…"));
+
+  const gridBody = card(root, "What can be delegated", "Open the place where each kind of thing is changed.");
   gridBody.parentElement.classList.add("section-spacer");
   const grid = el("div", "delegation-scope-preview");
-  for (const [label, desc] of DELEGATION_SCOPES) {
-    const row = el("div", "delegation-scope-row");
-    row.appendChild(el("b", null, label));
-    row.appendChild(el("small", null, desc));
+  for (const [label, desc, go] of DELEGATION_SCOPES) {
+    const row = el("button", "delegation-scope-row");
+    row.type = "button";
+    row.append(el("b", null, label + " →"), el("small", null, desc));
+    row.addEventListener("click", () => navigate(go));
     grid.appendChild(row);
   }
   gridBody.appendChild(grid);
   gridBody.appendChild(helperText("Email sending, social publishing, payments, signing contracts, owner approvals and deleting another person's records are never included in temporary cover."));
+  root.appendChild(el("div", "notice section-spacer", activeDemo()
+    ? "DEMO · sample data only. Cover you set here is saved only in this browser. In a connected workspace it is stored and enforced by the server, and every change is written to the workspace activity record."
+    : "Connected workspace · Only the owner, CEO or a manager can set standing cover. Every grant has an exact end date, explicit areas and a permanent audit entry."));
+
+  loadDelegation(ctx);
+}
+
+async function loadDelegation(ctx) {
+  try {
+    const [state, members] = await Promise.all([
+      activeDemo() ? Promise.resolve(delegationDemoState()) : delegationReq("/standing-delegation"),
+      delegationReq("/members").catch(() => []),
+    ]);
+    ctx.state = state;
+    ctx.members = Array.isArray(members) ? members : (members.items || members.members || []);
+  } catch (err) {
+    ctx.coverHost.textContent = "";
+    ctx.coverHost.appendChild(el("p", "helper-text", "Cover could not be loaded: " + (err.message || "try again.")));
+    const retry = btn("btn btn-sm", "Try again", () => loadDelegation(ctx));
+    ctx.coverHost.appendChild(retry);
+    return;
+  }
+  paintDelegation(ctx);
+}
+
+function paintDelegation(ctx) {
+  const host = ctx.coverHost;
+  host.textContent = "";
+  const state = ctx.state || {};
+  const mine = state.mine;
+  const status = el("p", "w7-status");
+  status.setAttribute("role", "status");
+  if (mine && mine.active) {
+    host.appendChild(el("p", "helper-text",
+      "Cover is ACTIVE: " + (mine.to_name || mine.to_role || "your delegate") + " covers "
+      + (mine.areas || ["approvals"]).map((a) => (AREA_WORDS.find(([k]) => k === a) || [a, a])[1]).join(", ")
+      + (mine.until_on ? " until " + mine.until_on : " (no end date set)") + "."
+      + (mine.note ? " Note: " + mine.note : "")));
+  } else {
+    host.appendChild(el("p", "helper-text", "No standing cover is set."));
+  }
+  for (const inc of state.incoming || []) {
+    host.appendChild(el("p", "helper-text", "You are covering for " + (inc.from_name || inc.to_name || "a colleague") + (inc.until_on ? " until " + inc.until_on : "") + "."));
+  }
+  if (!state.can_set) {
+    host.appendChild(el("p", "helper-text", "Only the owner, CEO or a manager can set standing cover."));
+    return;
+  }
+  const form = el("form", "form-grid");
+  const mkField = (label, control, full) => {
+    const f = el("div", "field" + (full ? " full" : ""));
+    f.append(el("label", null, label), control);
+    return f;
+  };
+  const who = el("select");
+  who.setAttribute("aria-label", "Delegate to");
+  const blank = el("option", null, "Choose a person…");
+  blank.value = "";
+  who.appendChild(blank);
+  for (const m of ctx.members) {
+    const name = m.name || m.email || "";
+    if (!name) continue;
+    const o = el("option", null, name);
+    o.value = JSON.stringify({ id: m.user_id || m.id || null, name });
+    who.appendChild(o);
+  }
+  if (mine && mine.to_name) {
+    for (const o of who.options) {
+      try { if (JSON.parse(o.value || "{}").name === mine.to_name) { who.value = o.value; break; } } catch { /* ignore */ }
+    }
+  }
+  const until = el("input");
+  until.type = "date";
+  until.setAttribute("aria-label", "Cover until");
+  if (mine && mine.until_on) until.value = String(mine.until_on).slice(0, 10);
+  form.append(mkField("Delegate to", who), mkField("Cover until", until));
+  const areaWrap = el("div", "field full");
+  areaWrap.appendChild(el("label", null, "What they can cover"));
+  const chosen = new Set((mine && mine.areas) || ["approvals", "leave"]);
+  for (const [key, word] of AREA_WORDS) {
+    const lab = el("label");
+    const box = el("input");
+    box.type = "checkbox";
+    box.checked = chosen.has(key);
+    box.dataset.area = key;
+    lab.append(box, document.createTextNode(" " + word));
+    areaWrap.appendChild(lab);
+  }
+  form.appendChild(areaWrap);
+  const noteIn = el("input");
+  noteIn.type = "text";
+  noteIn.maxLength = 400;
+  noteIn.placeholder = "Note (optional)";
+  if (mine && mine.note) noteIn.value = mine.note;
+  form.append(mkField("Note", noteIn, true));
+  const acts = el("div", "heading-actions");
+  const save = btn("btn btn-primary", "Save cover");
+  save.type = "submit";
+  acts.appendChild(save);
+  if (mine) acts.appendChild(btn("btn", "Clear cover", async () => {
+    try {
+      if (activeDemo()) { const s = delegationDemoState(); s.mine = null; saveDelegationDemo(s); ctx.state = s; }
+      else { await delegationReq("/standing-delegation", { method: "PUT", body: { clear: true } }); await loadDelegation(ctx); return; }
+      paintDelegation(ctx);
+      ctx.root.querySelector(".w7-status") && (ctx.root.querySelector(".w7-status").textContent = "");
+    } catch (err) { status.textContent = err.message || "It could not be completed."; }
+  }));
+  form.append(acts, status);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    let pick = null;
+    try { pick = JSON.parse(who.value || "null"); } catch { pick = null; }
+    if (!pick || !pick.name) { status.textContent = "Choose who should cover for you."; return; }
+    const areas = [...form.querySelectorAll("input[data-area]:checked")].map((b) => b.dataset.area);
+    if (!areas.length) { status.textContent = "Choose at least one area they can cover."; return; }
+    const body = { to_user_id: pick.id, to_name: pick.name, until_on: until.value || null, areas, note: noteIn.value.trim() || null };
+    try {
+      if (activeDemo()) {
+        const s = delegationDemoState();
+        s.mine = { to_user_id: body.to_user_id, to_name: body.to_name, until_on: body.until_on, areas: body.areas, note: body.note || "", active: true };
+        saveDelegationDemo(s);
+        ctx.state = s;
+        paintDelegation(ctx);
+      } else {
+        const out = await delegationReq("/standing-delegation", { method: "PUT", body });
+        ctx.state = { ...(ctx.state || {}), mine: out.mine || null };
+        paintDelegation(ctx);
+      }
+    } catch (err) { status.textContent = err.message || "It could not be completed."; }
+  });
+  host.appendChild(form);
 }
 
 // ============================================================ ACTIVITY HISTORY (theirs renderActivity L892, demo branch)
@@ -818,43 +1435,111 @@ export function mountActivity(root) {
 // ladder, defined once): Solo £39, Team £379 (≤5), Business £749 (≤10),
 // Enterprise £1,875 + £499 setup (≤25); yearly = 10× monthly; extra seats
 // £75/person/mo; 7-day free trial for everyone.
-export function mountBilling(root) {
+export async function mountBilling(root) {
+  // Item D rework (24 Dec 2026): the page now reads the TRUE billing
+  // state fresh on EVERY mount — GET /billing/subscription returns the
+  // subscription + stripe + access blocks from the server's one
+  // enforcement computation. The old closing copy claiming checkout /
+  // portal "not connected" was untrue and is DELETED.
   root.textContent = "";
   root.classList.add("b2");
   const demo = !!activeDemo();
-  const pill = el("span", "status draft", "Demo pricing");
-  pageHead(root, "Plans & billing", "Illustrative Zintria pricing. The demo does not activate subscriptions or collect payments.", pill);
-  const note = el("div", "notice", "All plans include a " + TRIAL_DAYS + "-day trial. Yearly billing is ten times the monthly base price. Additional seats are " + formatMoney(EXTRA_SEAT_PENCE_PER_MONTH) + " per person per month.");
-  note.style.marginBottom = "14px";
-  root.appendChild(note);
-  const grid = el("div", "grid grid-4");
-  for (const plan of Object.values(PLANS)) {
-    const cardEl = el("section", "card record-card");
-    cardEl.appendChild(el("div", "record-kind", plan.name));
-    const price = el("div", "report-number", formatMoney(plan.monthlyPence));
-    const per = el("small", "b2-per", " / month");
-    price.appendChild(per);
-    cardEl.appendChild(price);
-    cardEl.appendChild(el("p", null, plan.maxSeats === 1 ? "1 user" : "Up to " + plan.maxSeats + " users"));
-    const row = el("div", "settings-row");
-    const rc = el("div");
-    rc.appendChild(el("small", null, "Yearly billing"));
-    rc.appendChild(el("b", null, formatMoney(plan.monthlyPence * 10) + " / year"));
-    row.appendChild(rc);
-    cardEl.appendChild(row);
-    if (plan.setupPence) {
-      const noteParts = [formatMoney(plan.setupPence) + " setup"];
-      if (plan.minTermMonths) noteParts.push(plan.minTermMonths + "-month minimum");
-      cardEl.appendChild(el("p", "gold", noteParts.join(" · ")));
+  const status = el("p", "w6-status"); status.setAttribute("role", "status");
+  const render = async () => {
+    root.textContent = "";
+    pageHead(root, "Plans & billing", demo
+      ? "Sample subscription for this demo workspace. The live billing portal opens for signed-in owners."
+      : "Your plan, seats and billing — read fresh from your subscription every time this page opens.");
+    root.appendChild(status);
+    let data = null;
+    try {
+      const j = await getJson("/billing/subscription");
+      if (j) data = j;
+    } catch { data = null; }
+    if (demo) {
+      const sampleNote = el("div", "notice", "SAMPLE subscription — this demo has no live billing. In a signed-in workspace the Manage billing button below opens the secure billing portal for owners.");
+      sampleNote.style.marginBottom = "14px";
+      root.appendChild(sampleNote);
     }
-    grid.appendChild(cardEl);
-  }
-  root.appendChild(grid);
-  const closeCard = el("section", "card section-spacer");
-  const closeBody = el("div", "card-body");
-  closeBody.appendChild(helperText("This is a pricing illustration only. Checkout, tax calculation, renewals, plan changes and payment-provider webhooks are not connected."));
-  closeCard.appendChild(closeBody);
-  root.appendChild(closeCard);
+    if (!data && !demo) {
+      root.appendChild(el("div", "notice section-spacer", "Your subscription details could not be loaded just now. Nothing was changed — try opening this page again."));
+    }
+    const sub = (data && data.subscription) || (demo ? { plan_code: "team", billing_period: "monthly", status: "active", seats_limit: 5, current_period_start: "", current_period_end: "" } : null);
+    const stripe = (data && data.stripe) || null;
+    const access = (data && data.access) || null;
+    if (access && (access.state === "grace" || access.state === "read_only") && access.message) {
+      const warn = el("div", "notice section-spacer", access.message);
+      warn.setAttribute("role", "alert");
+      root.appendChild(warn);
+    }
+    if (sub) {
+      const body = card(root, demo ? "Your subscription (SAMPLE)" : "Your subscription", "");
+      const rows = [
+        ["Plan", String(sub.plan_code || "—") + (sub.billing_period ? " · " + sub.billing_period : "")],
+        ["Seats", String(sub.seats_limit != null ? sub.seats_limit : (stripe && stripe.seats != null ? stripe.seats : "—"))],
+        ["Status", String(sub.status || (stripe && stripe.status) || "—")],
+        ["Current period", (String(sub.current_period_start || "").slice(0, 10) || "—") + " to " + (String(sub.current_period_end || (stripe && stripe.current_period_end) || "").slice(0, 10) || "—")],
+        ["Next payment", stripe && stripe.cancel_at_period_end ? "Subscription ends " + String(stripe.current_period_end || "").slice(0, 10) + " — no further payment" : (String((stripe && stripe.current_period_end) || sub.current_period_end || "").slice(0, 10) || "—")],
+      ];
+      for (const [k, v] of rows) {
+        const r = el("div", "settings-row");
+        const c = el("div");
+        c.append(el("b", null, k), el("small", null, v));
+        r.appendChild(c);
+        body.appendChild(r);
+      }
+      if (stripe && stripe.last_payment_failed_at) body.appendChild(helperText("The last payment failed on " + String(stripe.last_payment_failed_at).slice(0, 10) + ". Update your card in the billing portal."));
+    }
+    const isOwner = ["owner", "ceo"].includes(displayRoleKey());
+    if (!demo && isOwner) {
+      const manage = btn("btn btn-primary", "Manage billing", async () => {
+        manage.disabled = true;
+        try {
+          const r = await writeJson("/billing/portal-session", "POST", {});
+          let j = null;
+          try { j = r ? await r.json() : null; } catch { j = null; }
+          if (r && r.ok && j && j.url) { window.location.assign(j.url); return; }
+          const msg = (j && j.detail && j.detail.message) || (j && j.message) || "Billing could not be opened. Please try again.";
+          status.textContent = msg;
+        } catch { status.textContent = "Billing could not be opened. Please try again."; }
+        manage.disabled = false;
+      });
+      const acts = el("div", "heading-actions section-spacer");
+      acts.appendChild(manage);
+      root.appendChild(acts);
+    }
+    if (demo) {
+      const acts = el("div", "heading-actions section-spacer");
+      acts.appendChild(btn("btn", "Manage billing", () => { status.textContent = "The live billing portal opens for signed-in owners — it isn't part of the demo."; }));
+      root.appendChild(acts);
+    }
+    const note = el("div", "notice", "All plans include a " + TRIAL_DAYS + "-day trial. Yearly billing is ten times the monthly base price. Additional seats are " + formatMoney(EXTRA_SEAT_PENCE_PER_MONTH) + " per person per month.");
+    note.style.marginBottom = "14px";
+    root.appendChild(note);
+    const grid = el("div", "grid grid-4");
+    for (const plan of Object.values(PLANS)) {
+      const cardEl = el("section", "card record-card");
+      cardEl.appendChild(el("div", "record-kind", plan.name));
+      const price = el("div", "report-number", formatMoney(plan.monthlyPence));
+      price.appendChild(el("small", "b2-per", " / month"));
+      cardEl.appendChild(price);
+      cardEl.appendChild(el("p", null, plan.maxSeats === 1 ? "1 user" : "Up to " + plan.maxSeats + " users"));
+      const row = el("div", "settings-row");
+      const rc = el("div");
+      rc.appendChild(el("small", null, "Yearly billing"));
+      rc.appendChild(el("b", null, formatMoney(plan.monthlyPence * 10) + " / year"));
+      row.appendChild(rc);
+      cardEl.appendChild(row);
+      if (plan.setupPence) {
+        const noteParts = [formatMoney(plan.setupPence) + " setup"];
+        if (plan.minTermMonths) noteParts.push(plan.minTermMonths + "-month minimum");
+        cardEl.appendChild(el("p", "gold", noteParts.join(" · ")));
+      }
+      grid.appendChild(cardEl);
+    }
+    root.appendChild(grid);
+  };
+  await render();
 }
 
 // ============================================================ GIA PAGE (theirs renderGia L663)
@@ -1119,4 +1804,117 @@ export async function mountGiaPage(root) {
   side.appendChild(el("div", "notice", demo
     ? "You can test Gia’s speech controls and local sample-data replies now. The full conversational AI, online research and connected business intelligence require the secured API, Anthropic server key and owner consent."
     : "The live Gia endpoint needs a deployed API and secure business login. No OpenAI API key is needed."));
+
+  // ---- Item M (24 Dec 2026): Gia preparations. Each button POSTs
+  // /gia/prep/{kind}; the returned card is shown with Yes/No decided
+  // through the EXISTING pending-action confirm route
+  // (/gia/agent/confirm {id, yes}) — the same flow gia.js's panel uses.
+  const prepBody = card(root, "Ask Gia to prepare", "Gia prepares the work and waits for your Yes — she never sends, books or pays on her own.");
+  prepBody.parentElement.classList.add("section-spacer");
+  const prepStatus = el("p", "w6-status"); prepStatus.setAttribute("role", "status");
+  const prepHost = el("div");
+  const showPrepCard = (cardData) => {
+    prepHost.textContent = "";
+    if (!cardData) { prepStatus.textContent = "Gia couldn't prepare that just now."; return; }
+    const c = el("div", "gia-card");
+    c.appendChild(el("b", null, cardData.title || "Prepared by Gia"));
+    for (const row of (cardData.rows || [])) {
+      const r = el("div", "settings-row");
+      const cc = el("div");
+      cc.append(el("b", null, String(row[0] != null ? row[0] : "")), el("small", null, String(row[1] != null ? row[1] : "")));
+      r.appendChild(cc);
+      c.appendChild(r);
+    }
+    if (cardData.body) c.appendChild(el("p", "helper-text", String(cardData.body)));
+    const acts = el("div", "gia-card-acts");
+    const decide = async (yes) => {
+      if (demo) { acts.textContent = ""; acts.appendChild(el("p", "gia-card-done", "This is the demo — nothing is saved or sent. In a signed-in workspace Gia waits for this Yes before doing anything.")); return; }
+      try {
+        const r = await writeJson("/gia/agent/confirm", "POST", { id: cardData.id, yes, token: cardData.confirm_token || null });
+        let j = null; try { j = r ? await r.json() : null; } catch { j = null; }
+        if (r && r.ok) { acts.textContent = ""; acts.appendChild(el("p", "gia-card-done", (j && (j.reply || j.message)) || (yes ? "Done." : "OK — Gia won't do that."))); }
+        else throw new Error((j && j.detail && j.detail.message) || "confirm failed");
+      } catch (err) { prepStatus.textContent = err.message || "That didn't go through — please try again."; }
+    };
+    acts.append(btn("gia-yes btn btn-sm btn-primary", "Yes", () => decide(true)), btn("gia-no btn btn-sm", "No", () => decide(false)));
+    c.appendChild(acts);
+    prepHost.appendChild(c);
+  };
+  const runPrep = async (kind, payload) => {
+    prepStatus.textContent = "Gia is preparing…";
+    // Demo: the API pipeline answers every Gia POST locally with its
+    // honest demo refusal (api.js step 3c) and never reaches the demo
+    // resolver, so the ONE preparation the demo can compute for real —
+    // the rota draft, from the demo dataset's own shifts (the same
+    // computation demo-data.js's /gia/prep/rota twin performs) — is
+    // computed here from that dataset. Nothing is faked: the other
+    // kinds surface the pipeline's plain refusal message.
+    if (demo && kind === "rota") {
+      const ds = demoDataset((activeDemo() || {}).code) || {};
+      const f = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      const plus = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); d.setDate(d.getDate() + n); return f(d); };
+      const rows = [["Week starting", plus(f(new Date()), 7)]];
+      for (const sh of (ds.rotaShifts || []).slice(0, 14)) rows.push([sh.person_name, plus(sh.works_on, 7) + " " + sh.starts_at + "–" + sh.ends_at]);
+      prepStatus.textContent = "";
+      if (rows.length > 1) { showPrepCard({ id: "demo-prep-rota", title: "Draft next week's rota from this week's pattern", rows }); return; }
+      prepStatus.textContent = "There are no sample shifts to draft from.";
+      return;
+    }
+    try {
+      const r = await writeJson("/gia/prep/" + kind, "POST", payload || {});
+      let j = null; try { j = r ? await r.json() : null; } catch { j = null; }
+      if (j && j.ok === false && j.message) throw new Error(j.message);
+      if (!r || !r.ok) throw new Error((j && j.detail && j.detail.message) || (j && j.message) || "Gia couldn't prepare that.");
+      prepStatus.textContent = "";
+      showPrepCard(j && j.card);
+    } catch (err) { prepStatus.textContent = err.message || "Gia couldn't prepare that."; }
+  };
+  const prepBtns = el("div", "inline-actions");
+  prepBtns.append(
+    btn("btn", "Draft a quote", () => {
+      const form = formGrid();
+      const custI = textInput("text", "", "Customer name");
+      const descI = textInput("text", "", "What the line is for");
+      const qtyI = textInput("number", "1");
+      const priceI = textInput("number", "", "£ per item");
+      form.append(field("Customer", custI), field("Line — description", descI), field("Quantity", qtyI), field("Unit price (£)", priceI));
+      showModal("Draft a quote", form, [
+        btn("btn", "Cancel", () => closeModal()),
+        btn("btn btn-primary", "Ask Gia to draft it", () => {
+          if (!custI.value.trim() || !descI.value.trim()) { toast("Name the customer and the line first.", true); return; }
+          closeModal();
+          runPrep("quote", { customer: custI.value.trim(), lines: [{ description: descI.value.trim(), qty: Number(qtyI.value) || 1, unit_price: Number(priceI.value) || 0 }] });
+        }),
+      ]);
+    }),
+    btn("btn", "Draft next week's rota", () => runPrep("rota", {})),
+    btn("btn", "Payroll summary", () => runPrep("payroll-summary", {})),
+    btn("btn", "Summarise a document", async () => {
+      const docsJ = await getJson("/records/template");
+      const docs = itemsOf(docsJ);
+      if (!docs.length) { prepStatus.textContent = "There are no documents to summarise yet."; return; }
+      const form = formGrid();
+      const sel = selectInput(docs.map((d) => ({ value: String(d.id), label: d.title || "Document" })), String(docs[0].id));
+      form.append(field("Document", sel));
+      showModal("Summarise a document", form, [
+        btn("btn", "Cancel", () => closeModal()),
+        btn("btn btn-primary", "Ask Gia", () => { closeModal(); runPrep("document-summary", { doc_id: sel.value }); }),
+      ]);
+    }),
+    btn("btn", "Chase a signature", async () => {
+      const docsJ = await getJson("/records/template");
+      const docs = itemsOf(docsJ);
+      if (!docs.length) { prepStatus.textContent = "There are no documents to chase a signature on yet."; return; }
+      const form = formGrid();
+      const sel = selectInput(docs.map((d) => ({ value: String(d.id), label: d.title || "Document" })), String(docs[0].id));
+      form.append(field("Document", sel));
+      showModal("Chase a signature", form, [
+        btn("btn", "Cancel", () => closeModal()),
+        btn("btn btn-primary", "Ask Gia", () => { closeModal(); runPrep("signature-chase", { doc_id: sel.value }); }),
+      ]);
+    }),
+  );
+  prepBody.append(prepBtns, prepHost, prepStatus);
+  if (demo) prepBody.appendChild(helperText("In this demo only the rota draft is computed for real, from the sample shifts. The other preparations are available in a signed-in workspace — Gia never fakes a prepared draft."));
 }
+

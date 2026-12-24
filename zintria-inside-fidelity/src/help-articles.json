@@ -1,0 +1,524 @@
+[
+ {
+  "slug": "how-much-zintria-costs",
+  "title": "How much Zintria costs",
+  "category": "Billing and plans",
+  "body": "Solo is \u00a339 a month for one person, with full access. Solo with Meeting notes is \u00a348.95 a month. Team is \u00a3379 a month, flat, for up to 5 people \u2014 not a price per person. Team with Meeting notes is \u00a3388.95 a month. Business is \u00a3749 a month, flat, for up to 10 people. Business with Meeting notes is \u00a3758.95 a month. Enterprise is \u00a31,875 a month plus a \u00a3499 setup fee, arranged by quote \u2014 contact us.",
+  "source_label": "From our Pricing page",
+  "source_url": "/ui/#pricing",
+  "owner_only": false
+ },
+ {
+  "slug": "meeting-notes-add-on",
+  "title": "Meeting notes add-on",
+  "category": "Billing and plans",
+  "body": "Meeting notes is an optional add-on: \u00a39.95 a month. Solo with Meeting notes is \u00a348.95 a month. Team with Meeting notes is \u00a3388.95 a month. Business with Meeting notes is \u00a3758.95 a month. It stays off unless you add it. You can paste meeting text onto your day for free instead.",
+  "source_label": "From our Pricing page",
+  "source_url": "/ui/#pricing",
+  "owner_only": false
+ },
+ {
+  "slug": "enterprise",
+  "title": "Enterprise",
+  "category": "Using Zintria",
+  "body": "Enterprise is \u00a31,875 a month plus a \u00a3499 setup fee, arranged with us by quote. It covers up to 25 people, with a 12-month minimum term. It is for larger teams. It covers things like agreeing how many people are included and agreeing record-keeping terms. To ask for a quote, press \"Pass this to support\" below and our support team will get back to you.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "paying-and-subscribing",
+  "title": "Paying and subscribing",
+  "category": "Using Zintria",
+  "body": "Paid plans are live. Every new subscription starts with a 7-day free trial. Card details are taken when you sign up, nothing is charged until the trial ends, and your paid plan then starts automatically. Cancel before the trial ends and you pay nothing. Press Subscribe on the Pricing page to start, through Stripe's own secure checkout \u2014 your card details go straight to Stripe. Once you have subscribed, the Manage billing button on the Pricing page opens the secure billing portal, where you can update your card, download invoices, change plan, pause or cancel.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "the-free-trial",
+  "title": "The free trial",
+  "category": "Your data and terms",
+  "body": "Every new subscription starts with a 7-day free trial. Card details are taken when you sign up, nothing is charged until the trial ends, and your paid plan then starts automatically. Cancel before the trial ends and you pay nothing.",
+  "source_label": "From our Terms of Service",
+  "source_url": "/ui/legal/terms.html",
+  "owner_only": false
+ },
+ {
+  "slug": "price-changes",
+  "title": "Price changes",
+  "category": "Your data and terms",
+  "body": "If prices or plans change, the account owner gets at least 30 days' notice in the app or by email before the change applies, and can cancel before it does.",
+  "source_label": "From our Terms of Service",
+  "source_url": "/ui/legal/terms.html",
+  "owner_only": false
+ },
+ {
+  "slug": "what-zintria-is",
+  "title": "What Zintria is",
+  "category": "Your data and terms",
+  "body": "Zintria is an AI office manager for small and medium-sized businesses. It brings a day's work into one place, including reminders, meetings, documents, messages, invoices, approvals, HR, leave and the finance desk. It puts each person's day in priority order and prepares suggested replies and actions for people to check.",
+  "source_label": "From our Terms of Service",
+  "source_url": "/ui/legal/terms.html",
+  "owner_only": false
+ },
+ {
+  "slug": "nothing-is-sent-without-approval",
+  "title": "Nothing is sent without approval",
+  "category": "Your data and terms",
+  "body": "Zintria prepares work for people to check. Nothing it drafts is sent, posted, paid or created in another app until someone in your business with the right role approves it, under the rules you set. Zintria never moves money.",
+  "source_label": "From our Terms of Service",
+  "source_url": "/ui/legal/terms.html",
+  "owner_only": false
+ },
+ {
+  "slug": "chase-an-invoice",
+  "title": "Chase an invoice",
+  "category": "Money",
+  "body": "Zintria watches money owed to your business. It warns the payer before the due date, and the first chase for an invoice always waits for the owner's approval \u2014 nothing is sent until you say yes. Once that first chase has been approved and sent, later stages follow about weekly, each one firmer than the last. As soon as the invoice is marked paid, chasing stops and no further letters go out. Bills your business owes are never chased by email; they raise a reminder inside Zintria instead.",
+  "source_label": "From our Finance desk",
+  "source_url": "/ui/#home",
+  "owner_only": false
+ },
+ {
+  "slug": "advice",
+  "title": "Advice",
+  "category": "Using Zintria",
+  "body": "No. Zintria prepares work for you to check, but it doesn't give legal, tax, financial or HR advice.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "who-owns-the-account",
+  "title": "Who owns the account",
+  "category": "Your data and terms",
+  "body": "The person who creates the account becomes the owner of the business account. Zintria is for businesses, and you need to be 18 or over to use it.",
+  "source_label": "From our Terms of Service",
+  "source_url": "/ui/legal/terms.html",
+  "owner_only": false
+ },
+ {
+  "slug": "your-information-stays-yours",
+  "title": "Your information stays yours",
+  "category": "Your data and terms",
+  "body": "Your business's information stays yours. Zintria stores and uses it only to provide Zintria to your business.",
+  "source_label": "From our Terms of Service",
+  "source_url": "/ui/legal/terms.html",
+  "owner_only": false
+ },
+ {
+  "slug": "which-law-applies",
+  "title": "Which law applies",
+  "category": "Your data and terms",
+  "body": "The Terms are governed by the law of England and Wales, and the courts of England and Wales can deal with any dispute.",
+  "source_label": "From our Terms of Service",
+  "source_url": "/ui/legal/terms.html",
+  "owner_only": false
+ },
+ {
+  "slug": "where-data-is-kept",
+  "title": "Where data is kept",
+  "category": "Your data and terms",
+  "body": "Zintria's data and its backups are held on secure cloud servers. The service is hosted by Render in Frankfurt, Germany (EU).",
+  "source_label": "From our Privacy Policy",
+  "source_url": "/ui/legal/privacy.html",
+  "owner_only": false
+ },
+ {
+  "slug": "what-we-do-not-do-with-data",
+  "title": "What we do not do with data",
+  "category": "Your data and terms",
+  "body": "We do not sell your information. We do not use it for advertising, and we have no advertising partners. We do not use tracking cookies or analytics tools.",
+  "source_label": "From our Privacy Policy",
+  "source_url": "/ui/legal/privacy.html",
+  "owner_only": false
+ },
+ {
+  "slug": "ai-and-your-data",
+  "title": "AI and your data",
+  "category": "Using Zintria",
+  "body": "Zintria organises your information on secure cloud servers. The service is hosted by Render in Frankfurt, Germany (EU). Questions you ask the assistant are processed by an AI provider working for us, only to answer them, and your data is never used to train AI models. Nothing is sent, paid or posted until someone with the right role approves it.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "cookies",
+  "title": "Cookies",
+  "category": "Using Zintria",
+  "body": "Zintria doesn't use cookies, analytics or advertising trackers. It keeps some settings in your own browser so the app works, and you can clear them any time.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "how-data-is-protected",
+  "title": "How data is protected",
+  "category": "Your data and terms",
+  "body": "Passwords are stored only as one-way bcrypt hashes, so nobody can see them. Sign-in tokens are stored only in hashed form. Access keys for connected apps are encrypted (AES-256-GCM) with a key for each workspace. Each business's data is kept separate, roles control who sees finance, HR and leave, and connections to zintria.co.uk are encrypted (HTTPS).",
+  "source_label": "From our Privacy Policy",
+  "source_url": "/ui/legal/privacy.html",
+  "owner_only": false
+ },
+ {
+  "slug": "two-step-sign-in",
+  "title": "Two-step sign-in",
+  "category": "Using Zintria",
+  "body": "Yes. In Settings, choose Set up two-step sign-in and scan the square with an authenticator app on your phone. After that, Zintria asks for the 6 numbers from the app before you open money or staff records. If you choose Not now, we will not ask you again, and you can still set it up any time from Settings. If your workspace does not use two-step sign-in, you will not be asked to set it up.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "who-can-see-my-business-s-data",
+  "title": "Who can see my business's data",
+  "category": "Using Zintria",
+  "body": "Inside your business, each person's role decides what they see. For example, money and HR stay with the roles you give that access to. Zintria support can't see inside your workspace unless an owner or admin turns on \"Allow support access\" in Support for 1 hour, 24 hours or 3 days. It switches off on its own, and everything support looks at is recorded in your activity log.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "your-data-rights",
+  "title": "Your data rights",
+  "category": "Your data and terms",
+  "body": "Under UK data protection law you can ask for a copy of your information, ask for it to be corrected or deleted, ask us to limit or stop using it, or ask for it in a format you can reuse. To make a request, type it here and it will go to support.",
+  "source_label": "From our Privacy Policy",
+  "source_url": "/ui/legal/privacy.html",
+  "owner_only": false
+ },
+ {
+  "slug": "complaints-to-the-regulator",
+  "title": "Complaints to the regulator",
+  "category": "Your data and terms",
+  "body": "If you are unhappy with how we handle your information, please tell us first so we can try to put it right. You can also complain to the Information Commissioner's Office: ico.org.uk/make-a-complaint or 0303 123 1113.",
+  "source_label": "From our Privacy Policy",
+  "source_url": "/ui/legal/privacy.html",
+  "owner_only": false
+ },
+ {
+  "slug": "voice-and-read-aloud",
+  "title": "Voice and read-aloud",
+  "category": "Using Zintria",
+  "body": "Speech to text happens in your browser, and Zintria only receives the words, never the recording. Some browsers, like Chrome and Edge, send your voice to their maker to turn it into text. Read-aloud uses the speaker button and never the microphone, and you can switch it off any time.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "server-logs-and-backups",
+  "title": "Server logs and backups",
+  "category": "Your data and terms",
+  "body": "Server logs are kept for 14 days. Nightly database backups are encrypted and each kept for 30 days.",
+  "source_label": "From our Privacy Policy",
+  "source_url": "/ui/legal/privacy.html",
+  "owner_only": false
+ },
+ {
+  "slug": "signing-in",
+  "title": "Signing in",
+  "category": "Using Zintria",
+  "body": "Go to zintria.co.uk, type your email and password, and press Sign in. To check what you've typed, press the eye button next to the password. If you have forgotten it, press \"Forgot password?\".",
+  "source_label": "From our help guide",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "resetting-your-password",
+  "title": "Resetting your password",
+  "category": "Using Zintria",
+  "body": "Press \"Forgot password?\" on the sign-in page and enter your email. We'll send a link from no-reply@zintria.co.uk that works for 30 minutes, so check your spam or junk folder if it isn't in your inbox. After you set a new password, go back and sign in with it.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "password-rules",
+  "title": "Password rules",
+  "category": "Using Zintria",
+  "body": "New passwords need at least 8 characters and can't be a very common one, like 'password1' or '12345678'. A short phrase of three or four words is easy to remember and hard to guess. You can press the eye icon to check what you've typed.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "changing-your-password-or-email",
+  "title": "Changing your password or email",
+  "category": "Using Zintria",
+  "body": "To change your password, open Settings, then Security & sessions: type your current password first, then your new one. When it changes, every other session in this workspace is signed out straight away, and this one stays signed in. Only use \"Forgot password?\" on the sign-in page if you have forgotten your password. Changing the email address on your account isn't in the app yet, so ask support here.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "creating-an-account",
+  "title": "Creating an account",
+  "category": "Using Zintria",
+  "body": "On the sign-in page, press \"Create an account\". Type your email and a password of at least 8 characters. You will be signed in straight away, and you become the owner of your new business account.",
+  "source_label": "From our help guide",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "the-demos",
+  "title": "The demos",
+  "category": "Using Zintria",
+  "body": "There are two demos. Little Horizons is a day nursery, so pick it to see staff, rotas, children, parents and bills. North Quay is a freight company, so pick it to see supplier invoices and reviewing them. Nothing you do in a demo is saved, and you can go back any time with the \"See the demos\" button.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "older-demos",
+  "title": "Older demos",
+  "category": "Using Zintria",
+  "body": "That demo is no longer available. There are two demos now: Little Horizons, a day nursery, and North Quay, a freight company. Nothing you do in a demo is saved.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "about-this-assistant",
+  "title": "About this assistant",
+  "category": "Using Zintria",
+  "body": "I answer common questions about Zintria using our own pages: pricing, terms, privacy and how-to help. If I'm not sure, I pass your question to the support team instead of guessing. I can't change anything on your account.",
+  "source_label": "From our Support page",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "which-apps-you-can-connect",
+  "title": "Which apps you can connect",
+  "category": "Using Zintria",
+  "body": "You can connect Gmail, Google Calendar, Microsoft Outlook (email and calendar) and Xero: open \"Your business\", then \"Connected apps\". Nothing goes to people outside your company without approval, and Zintria never moves money.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "phones-and-tablets",
+  "title": "Phones and tablets",
+  "category": "Using Zintria",
+  "body": "There's no app to download. Zintria runs in your web browser and works on phones and tablets as well as computers. Open zintria.co.uk on your phone and add it to your home screen as a shortcut if you like.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "reports",
+  "title": "Reports",
+  "category": "Using Zintria",
+  "body": "Reports is in the top menu, next to My Day, and shows a daily or weekly summary of your day. If you can't see it, your role may not include Reports, so ask your business owner.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "view-as",
+  "title": "View as",
+  "category": "Using Zintria",
+  "body": "\"View as\" lets you preview Zintria as another role, like Office Manager, HR or Staff, so you can check what each person will see. It doesn't change anyone's real access. Switch it back to your own role to return to normal. If you are the only person on the account, View as is hidden \u2014 there is nobody else to preview. It comes back when you invite your team.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "when-someone-leaves",
+  "title": "When someone leaves",
+  "category": "Using Zintria",
+  "body": "Open Team, choose the person and mark them as leaving with their last working day, and their access ends from then. Their past work stays in your records.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "the-starter-value-page",
+  "title": "The Starter value page",
+  "category": "Using Zintria",
+  "body": "It's an estimate of what Zintria handled for you this month and the time it saved, so you can judge whether it's worth it. The figures are estimates.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "allow-support-access",
+  "title": "Allow support access",
+  "category": "Using Zintria",
+  "body": "Allow support access lets Zintria support look inside your account to fix a problem. Only an owner or admin can switch it on: open Support, choose for how long (1 hour, 24 hours or 3 days) and press \"Allow support access\". It switches itself off after that time, you can press \"Switch it off now\" at any moment, and everything support looks at is written to your activity log.",
+  "source_label": "From our Support page",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "read-aloud",
+  "title": "Read aloud",
+  "category": "Using Zintria",
+  "body": "Press the Read aloud button (the speaker button) and Zintria reads the screen out through your speakers. It uses the speakers, not the microphone. If the Reading box gets stuck, type \"read aloud stuck\" here and it will be cleared.",
+  "source_label": "From our help guide",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "talking-to-zintria",
+  "title": "Talking to Zintria",
+  "category": "Using Zintria",
+  "body": "Press the microphone button and speak. Press the stop button to send what you said. Your browser may ask to use the microphone the first time; press Allow.",
+  "source_label": "From our help guide",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "signing-out",
+  "title": "Signing out",
+  "category": "Using Zintria",
+  "body": "Press \"Sign out\" at the bottom of any page.",
+  "source_label": "From our help guide",
+  "source_url": "/ui/#support",
+  "owner_only": false
+ },
+ {
+  "slug": "connect-email-calendar",
+  "title": "Connecting your email and calendar",
+  "category": "Connecting your apps",
+  "body": "Open \"Your business\", then \"Connected apps\". Find Microsoft 365 / Outlook or Gmail and press Connect. You sign in on that provider's own page and agree to what Zintria may do \u2014 read your email, write drafts for you to check, and send only what you have approved. Back in Connected apps you can see what each app is allowed to do and change it. Anything that goes to people outside your company waits for your approval first, and Zintria never moves money.",
+  "source_label": "From the Connected apps screen",
+  "source_url": "/ui/#connections",
+  "owner_only": false
+ },
+ {
+  "slug": "connect-xero",
+  "title": "Connecting Xero",
+  "category": "Connecting your apps",
+  "body": "Open \"Your business\", then \"Connected apps\", and find Xero under the accounting apps. Press Connect and sign in to Xero on Xero's own page. After you agree, pick which Xero organisation to connect. Any change to Xero is always asked about first, whatever your approval rules say, and Zintria never moves money \u2014 it prepares the change and waits for a person to approve it.",
+  "source_label": "From the Connected apps screen",
+  "source_url": "/ui/#connections",
+  "owner_only": false
+ },
+ {
+  "slug": "invite-your-team",
+  "title": "Inviting your team",
+  "category": "Your team",
+  "body": "Open Team and add the person with their email address and the role they should have. They are added as invited straight away. You can copy their invite link and share it yourself, or press Send and Zintria emails the invite to them. Only an owner can add another owner. Until a person joins, their invite stays listed so you can send the link again.",
+  "source_label": "From the Team screen",
+  "source_url": "/ui/#team-board",
+  "owner_only": false
+ },
+ {
+  "slug": "set-up-the-rota",
+  "title": "Setting up the rota",
+  "category": "Your team",
+  "body": "The rota planner builds a draft week for your team. Open the rota planner, check the draft week it makes, and adjust the shifts that are wrong. People can ask for shift swaps, and cover rules decide who can cover a shift. Holiday, sickness and where people are sit on the Leave screen, and days are counted from the dates already written there.",
+  "source_label": "From the rota planner",
+  "source_url": "/ui/#home",
+  "owner_only": false
+ },
+ {
+  "slug": "gia-approvals",
+  "title": "How Gia's approvals work",
+  "category": "Working with Gia",
+  "body": "Gia prepares work for people to check: suggested replies, actions and changes are drafted, never sent. Nothing Gia drafts is sent, posted, paid or created in another app until someone in your business with the right role approves it, under the rules you set in Connected apps \u2014 you choose who can approve, and anything going to people outside your company is always asked about first. Any change to Xero is always asked about, whatever you choose.",
+  "source_label": "From our Terms of Service",
+  "source_url": "/ui/legal/terms.html",
+  "owner_only": false
+ },
+ {
+  "slug": "billing-today",
+  "title": "Billing and payment: what happens today",
+  "category": "Billing and plans",
+  "body": "Paid plans are live. Every new subscription starts with a 7-day free trial. Card details are taken when you sign up, nothing is charged until the trial ends, and your paid plan then starts automatically. Cancel before the trial ends and you pay nothing. Press Subscribe on the Pricing page and payments go through Stripe's own secure checkout \u2014 your card details go straight to Stripe, and Zintria never sees or stores them. Once you have subscribed, Plans & billing inside Zintria opens the secure billing portal, where you can update your card, download invoices, change plan, pause or cancel. When you come back, Plans & billing shows your plan, seats and next payment exactly as they stand.",
+  "source_label": "From our help answers",
+  "source_url": "/ui/#support",
+  "owner_only": true
+ },
+ {
+  "slug": "accessibility",
+  "title": "Accessibility at Zintria",
+  "category": "Using Zintria",
+  "body": "Zintria is audited against the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. Our accessibility statement lists what was checked, what conforms, and the known exceptions with the reasons for them. If something in Zintria is hard for you to use, tell us through Support and we will help another way while we fix it.",
+  "source_label": "Our accessibility statement",
+  "source_url": "/ui/legal/accessibility.html",
+  "owner_only": false
+ },
+ {
+  "slug": "getting-started",
+  "title": "Getting started with Zintria",
+  "category": "Getting started",
+  "body": "Your workspace is your business: its clients, team, money and documents all live in the one place, and one sign-in can hold several businesses \u2014 switch between them from the workspace name at the top of the side panel. My Day is your morning page: what needs you, what Gia has prepared, and anything she has noticed. Gia prepares work \u2014 drafts, chases, cover suggestions \u2014 and nothing is sent, booked or paid until you say yes. Start by adding your team and your clients; everything else builds on those.",
+  "source_label": "From the app",
+  "source_url": "/ui/#ws-myday",
+  "owner_only": false
+ },
+ {
+  "slug": "invoices-and-chasing",
+  "title": "Invoices, quotes and chasing payment",
+  "category": "Money",
+  "body": "Invoices and quotes live in Finance. A quote is priced from its lines \u2014 the total is worked out for you \u2014 and an accepted quote becomes an invoice in one tap, line for line. Send the quote or invoice to the customer from Finance; they can accept or decline a quote themselves on the page they receive. When an invoice goes overdue, or a quote goes quiet, Gia prepares the follow-up for you \u2014 nothing is ever sent without your yes. Repeating invoices can be set to raise themselves as drafts on a schedule you choose.",
+  "source_label": "From the Finance screen",
+  "source_url": "/ui/#ws-finance",
+  "owner_only": false
+ },
+ {
+  "slug": "leave-and-absence",
+  "title": "Leave, absence and cover",
+  "category": "Your team",
+  "body": "Leave and absence are recorded on the Leave screen and the rota. When someone is off, Zintria works out what their absence touches \u2014 shifts, cover, tasks, meetings \u2014 and Gia nudges the owner with what is affected and who could cover, as a prepared suggestion that waits for a yes. Nothing is reassigned on its own. If someone leaves the business, everything they owned stays on the system; Gia lists what needs a new owner so nothing leaves with them.",
+  "source_label": "From the Leave screen",
+  "source_url": "/ui/#ws-leave",
+  "owner_only": false
+ },
+ {
+  "slug": "security-and-sessions",
+  "title": "Your password and signed-in sessions",
+  "category": "Your data and terms",
+  "body": "Open Settings, then Security & sessions. To change your password you type your current password first; when it changes, every other session in this workspace is signed out straight away, and this one stays signed in. The same screen lists your real signed-in sessions for this workspace \u2014 when each started and when it was last active \u2014 and you can end any of them. Ending the session you are using signs you out.",
+  "source_label": "From the Settings screen",
+  "source_url": "/ui/#ws-settings",
+  "owner_only": false
+ },
+ {
+  "slug": "if-a-payment-fails",
+  "title": "If a payment fails",
+  "category": "Billing and plans",
+  "body": "If a subscription payment fails, you keep full access for three days while the payment is retried, and Zintria tells you plainly on screen. Update your card in Plans & billing during those three days and nothing changes. If the three days pass unpaid \u2014 or a cancellation reaches the end of the period you have paid for \u2014 the workspace becomes read-only: everyone can still sign in, look at everything and export the data, but no new work can be added or changed. Your data is never deleted for non-payment. Pay, or restart the subscription, and full access comes back straight away.",
+  "source_label": "From Plans & billing",
+  "source_url": "/ui/#ws-billing",
+  "owner_only": true
+ },
+ {
+  "slug": "export-your-data",
+  "title": "Exporting everything",
+  "category": "Your data and terms",
+  "body": "Open Settings, then Your data, and choose Export everything. You get one zip file with every table of your business's data as JSON and CSV, a list of everyone with access, and your uploaded files. Passwords, keys and tokens are never included \u2014 they are shown as redacted. The export is written into your business's activity record, so you can always see when one was taken.",
+  "source_label": "From the Settings screen",
+  "source_url": "/ui/#ws-settings",
+  "owner_only": false
+ },
+ {
+  "slug": "erase-this-business",
+  "title": "Erasing a business",
+  "category": "Your data and terms",
+  "body": "Only the owner can erase a business, from Settings, then Your data. Cancel the Zintria plan first \u2014 erasure will not start while a plan is active. You confirm with a code we show you and by typing the business name exactly. Erasing removes all of the business's data in Zintria \u2014 records, documents, files and stored mail \u2014 and it cannot be undone. Some things are kept after erasure: a short erasure record holding only counts and a scrambled code for the business, never names, emails or content (file checksums are in the export you can take before erasing, not in this record); security and activity records, with personal details replaced by \u201c[erased]\u201d; and a placeholder for the business, renamed \u201cErased business\u201d, that those records refer to. If the business holds anti-money-laundering or similar records still inside their legal retention period, you will be warned, asked to export first and keep the export safely, and asked to confirm you understand before erasure can go ahead.",
+  "source_label": "From the Settings screen",
+  "source_url": "/ui/#ws-settings",
+  "owner_only": true
+ },
+ {
+  "slug": "transfer-ownership",
+  "title": "Handing the business to a new owner",
+  "category": "Billing and plans",
+  "body": "The current owner can hand the workspace to someone else from Settings, under Ownership. Name a member of the team, or invite someone by email first. Nothing moves until that person accepts from their own sign-in \u2014 an unaccepted offer changes nothing, and you can cancel it any time before they accept. When they accept, they become the owner, you drop to the role you chose when you started the transfer (or leave the business entirely, if that is what you picked), any support access that was switched on is revoked, and the subscription becomes the new owner's responsibility \u2014 they are asked to check the payment card in Plans & billing. The whole transfer is written into the business's activity record.",
+  "source_label": "From the Settings screen",
+  "source_url": "/ui/#ws-settings",
+  "owner_only": true
+ },
+ {
+  "slug": "cis-subcontractors",
+  "title": "CIS deductions on subcontractor bills",
+  "category": "Money",
+  "body": "If you pay subcontractors under the Construction Industry Scheme, record each subcontractor's CIS status in Finance \u2014 gross payment status, standard rate (20%) or the higher rate (30%) \u2014 as you have it from HMRC. On their bill, record the labour part and the materials part: the deduction is worked out on the labour part only, and Finance shows what is actually payable. Finance also totals your CIS per tax month (the 6th to the 5th) and gives you each subcontractor's payment and deduction statement figures. Zintria does not file your CIS return \u2014 you file it with HMRC, using these figures.",
+  "source_label": "From the Finance screen",
+  "source_url": "/ui/#ws-finance",
+  "owner_only": false
+ }
+]

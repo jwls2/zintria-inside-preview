@@ -34,98 +34,57 @@ footer { border-top:1px solid var(--rule); padding:1rem 1.5rem; font-size:.9rem;
 <header class="mast"><a href="/ui/">Zintria</a><nav><a href="/ui/legal/terms.html">Terms</a><a href="/ui/legal/privacy.html">Privacy</a><a href="/ui/legal/cookies.html">Cookies</a><a href="/ui/legal/accessibility.html" aria-current="page">Accessibility</a><a href="/ui/#support">Support</a></nav></header>
 <main>
 <h1>Accessibility statement</h1>
-<p><strong>Last updated:</strong> 6 December 2026</p>
-<p>We want everyone to be able to use Zintria. This statement says, plainly, what we have
-checked against the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, what
-conforms, and what does not yet — with the reasons. It covers the Zintria app at
-zintria.co.uk/ui and the pages linked from it. If anything in Zintria is hard for you to
-use, tell us through <a href="/ui/#support">Support</a> and we will help another way while
-we fix it.</p>
+<p><strong>Last updated:</strong> 24 December 2026</p>
+<p>We want everyone to be able to use Zintria. This statement says, in plain words, what
+the app does to be readable and usable, and what is not there yet. It covers the Zintria
+app at zintria.co.uk/ui and the pages linked from it.</p>
 
-<h2>What we checked</h2>
-<p>The December 2026 audit was a systematic pass over the shipped app code:</p>
+<h2>What the app does</h2>
 <ul>
-<li><strong>Colour contrast, measured.</strong> Every text and control colour pair in the
-app's palette was measured with the WCAG relative-luminance formula — not eyeballed.
-The measurements are in the table below.</li>
-<li><strong>Focus.</strong> Every stylesheet rule that removes a focus outline was found
-and checked for a visible replacement; keyboard focus order follows the reading order of
-each screen.</li>
-<li><strong>Labels and structure.</strong> Every form control in the app was checked for a
-programmatic label, every button for an accessible name, and the screens for landmarks
-and a heading order a screen reader can follow.</li>
-<li><strong>Keyboard paths.</strong> The main journeys — signing in, asking Gia, sending
-an email, asking for help, the help centre — are operable by keyboard, dialogs close with
-Escape, and live regions announce results.</li>
-<li><strong>Target size.</strong> Interactive elements were checked against the WCAG 2.2
-minimum of 24 by 24 CSS pixels (criterion 2.5.8).</li>
-</ul>
-<p>Two honest limits: this audit read the code and measured the colours. It did not
-include testing with a screen reader or other assistive technology, and it did not
-include a browser pass for reflow at 320 CSS pixels (criterion 1.4.10). We do not claim
-those as checked.</p>
-
-<h2>Measured contrast (WCAG 2.2, criterion 1.4.3)</h2>
-<table>
-<tr><th>Text</th><th>On</th><th>Measured</th><th>AA needs</th><th>Result</th></tr>
-<tr><td>Body text #f2efe8</td><td>Page #0b0c0e</td><td>17.04:1</td><td>4.5:1</td><td>Pass</td></tr>
-<tr><td>Body text #f2efe8</td><td>Panel #12141a</td><td>16.03:1</td><td>4.5:1</td><td>Pass</td></tr>
-<tr><td>Dim text #9a958c</td><td>Page #0b0c0e</td><td>6.57:1</td><td>4.5:1</td><td>Pass</td></tr>
-<tr><td>Dim text #9a958c</td><td>Panel #12141a</td><td>6.18:1</td><td>4.5:1</td><td>Pass</td></tr>
-<tr><td>Gold #d6b46a</td><td>Page #0b0c0e</td><td>9.87:1</td><td>4.5:1</td><td>Pass</td></tr>
-<tr><td>Light gold #ead7a6</td><td>Page #0b0c0e</td><td>13.76:1</td><td>4.5:1</td><td>Pass</td></tr>
-<tr><td>Button text #0b0c0e</td><td>Gold button #d6b46a</td><td>9.87:1</td><td>4.5:1</td><td>Pass</td></tr>
-<tr><td>Error and risk text #cf6a58</td><td>Page #0b0c0e</td><td>5.46:1</td><td>4.5:1</td><td>Pass — fixed in this audit; the previous red measured 3.80:1</td></tr>
-<tr><td>Error and risk text #cf6a58</td><td>Panel #12141a</td><td>5.13:1</td><td>4.5:1</td><td>Pass — fixed in this audit; the previous red measured 3.58:1</td></tr>
-</table>
-
-<h2>What conforms</h2>
-<ul>
-<li><strong>Text contrast (1.4.3)</strong> — every text colour in the app palette passes
-AA on the surfaces it sits on, after the error-red fix above.</li>
-<li><strong>Focus visible (2.4.7)</strong> — the faults this audit found are fixed: the
-recipient-chips input, whose outline was removed with no replacement, now shows focus on
-its container in the gold highlight colour; option rows and finance rows that only
-changed background colour on focus now show an outline as well.</li>
-<li><strong>Labels and names (1.3.1, 3.3.2, 4.1.2)</strong> — all 39 form controls in the
-app's screens have a label; all buttons have an accessible name; the recipient
-combobox now reports whether its suggestion list is open (aria-expanded).</li>
-<li><strong>Control boundaries (1.4.11)</strong> — the main shared controls (the ask box,
-the role picker, the help form) now use a border colour measuring at least 3.7:1 against
-their surface, where the previous divider colour measured 1.40:1.</li>
-<li><strong>Language and structure (3.1.1, 1.3.1)</strong> — pages declare en-GB, use
-landmarks, and keep one heading order per screen.</li>
-<li><strong>Read aloud and voice</strong> — Zintria can read screens aloud and take spoken
-input; neither is the only way to do anything.</li>
+<li><strong>Text is made to be read.</strong> The words on every screen are checked so
+they stand out clearly from the background behind them, including the quieter text and
+the wording on buttons.</li>
+<li><strong>Everything works by keyboard.</strong> The main jobs — signing in, asking
+Gia, sending a message, asking for help, using the help centre — can all be done by
+keyboard alone. Where you are on the page is always shown, pop-up boxes close with the
+Escape key, and results are announced as they happen.</li>
+<li><strong>Everything is labelled.</strong> Every box you can type in has a label, every
+button says what it does, and each screen is laid out in an order that assistive
+technology can follow.</li>
+<li><strong>Buttons are a usable size.</strong> Things you tap or click are made big
+enough to use comfortably.</li>
+<li><strong>You can listen instead of reading.</strong> Zintria can read screens aloud,
+and you can speak to it instead of typing. Neither is ever the only way to do
+something — everything can also be read and typed.</li>
+<li><strong>Your own settings still work.</strong> Zintria runs in your browser, so the
+settings on your own device — bigger text, zoom, your screen reader — work with it as
+they do on other websites.</li>
 </ul>
 
-<h2>Known exceptions</h2>
+<h2>What is not there yet</h2>
 <ul>
-<li><strong>Some secondary borders are below 3:1 (1.4.11).</strong> Beyond the main
-controls fixed above, a long tail of per-feature panels and dividers uses the divider
-colour at 1.40:1, and the recipient-chips container border measures 2.36:1 at rest (its
-focus state is 13.76:1). Dividers that carry no meaning are exempt; where a border is the
-only sign of a control, we are raising those as each feature is next touched, rather than
-redrawing the whole interface at once.</li>
-<li><strong>Small remove buttons (2.5.8 Target Size).</strong> The recipient-chip remove
-buttons were about 16 pixels tall; they are now at the 24-pixel AA minimum. A few icon
-buttons in older feature screens may still fall below 24 pixels and are being brought up
-to the minimum as they are found.</li>
-<li><strong>Focus not obscured (2.4.11) is not fully verified.</strong> The fixed bars at
-the top and bottom of the app can overlap a focused element at some scroll positions and
-screen sizes. The code audit could not settle this; it needs a browser pass, which is
-scheduled.</li>
-<li><strong>Reduced motion (2.3.3 / 1.4.12 practice).</strong> Only some screens honour
-the prefers-reduced-motion setting today. If motion is a problem for you, tell us through
-Support and we will help another way.</li>
-<li><strong>Assistive-technology testing.</strong> No screen-reader pass has been done
-yet, so we do not claim screen-reader conformance beyond the static checks listed above.</li>
+<li>We have not yet tested Zintria with a screen reader or other assistive technology
+ourselves, so we do not claim that we have. The screens are built and checked so that
+assistive technology can follow them, and a proper test with it is planned.</li>
+<li>A few small buttons on older screens are still smaller than they should be. They
+are being brought up to size as they are found.</li>
+<li>Not every screen yet follows a "reduce motion" setting on your device. If movement
+on screen is a problem for you, tell us through Support and we will help another
+way.</li>
+<li>At some screen sizes, the fixed bars at the top and bottom of the app can sit over
+the place the keyboard has reached. This still needs a fuller check, and we do not
+claim it as settled.</li>
 </ul>
 
-<h2>Tell us</h2>
-<p>If you find an accessibility problem that is not listed here, or you need anything in a
-different format, ask through <a href="/ui/#support">Support</a>. Accessibility questions
-are answered by a person, not left with the assistant.</p>
+<h2>If you have trouble reading or using Zintria</h2>
+<p>Message us through <a href="/ui/#support">Support</a> and tell us what is getting in
+your way. A person will help you, individually — for example by talking you through the
+settings on your own device or browser that make text bigger or easier to read, by
+pointing you to the read-aloud controls, by sending you the information another way, or,
+with your permission, by going in and sorting the thing itself for you. You do not have
+to struggle with the app as it is, and you do not have to wait for an app-wide change to
+get help.</p>
+<p>Accessibility questions are answered by a person, not left with the assistant.</p>
 </main>
 <footer>Julie Mohabier trading as Zintria · 26 Chorlton Street, Manchester M16 9HN<br>Zintria — Accessibility statement, December 2026.</footer>
 </body>

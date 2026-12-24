@@ -1,0 +1,49 @@
+{
+  "_about": "Travel partner connect-list. Public IDs only, never secrets. Statuses: active (in use), coming_soon (needs keys/approval), pending_partner_reply (waiting on them — not connected), connected (live). Keep in sync with packages/travel_engine/partners.py.",
+  "bookingcom_cj": { "publisher_id": "", "advert_id": "" },
+  "tripcom": { "alliance_id": "11157350", "sid": "334597313" },
+  "partners": [
+    {
+      "key": "trains",
+      "label": "National Rail / Trainline",
+      "status": "active",
+      "role": "train_links",
+      "kinds": ["train"],
+      "note": "Free train times and book links. Zintria does not sell tickets."
+    },
+    {
+      "key": "tripcom",
+      "label": "Trip.com",
+      "status": "connected",
+      "role": "book_flights_hotels",
+      "kinds": ["flight", "hotel"],
+      "note": "Live affiliate partner for flights and hotels. You book and pay on Trip.com; Zintria never books or pays."
+    },
+    {
+      "key": "bookingcom",
+      "label": "Booking.com",
+      "status": "coming_soon",
+      "role": "book_hotels",
+      "kinds": ["hotel"],
+      "note": "Hotel search and booking when Trip.com is short. Needs partner approval and keys."
+    },
+    {
+      "key": "airhint",
+      "label": "AirHINT",
+      "status": "active",
+      "role": "price_alerts",
+      "kinds": ["flight_price_alert"],
+      "note": "Flight price-drop scanning and buy-or-wait alerts. Active for watching fares; does not book tickets.",
+      "url": "https://www.airhint.com/"
+    },
+    {
+      "key": "duffel",
+      "label": "Duffel",
+      "status": "connected",
+      "role": "flights",
+      "kinds": ["flight"],
+      "note": "Flight search. Nothing is booked until you confirm the fare.",
+      "approved_on": "2026-10-17"
+    }
+  ]
+}

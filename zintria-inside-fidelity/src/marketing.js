@@ -28,6 +28,7 @@ import { getState } from "./state.js";
 import { activeDemo } from "./domain.js";
 import { onNavigate, currentSection } from "./router.js";
 import { demoAddApproval, demoDataset } from "./demo-data.js";
+import { showFormModal, closeFormModal } from "./modal.js";
 
 // ------------------------------------------------------------ small helpers (gap-pages.js pattern)
 function el(tag, cls, text) {
@@ -320,6 +321,8 @@ function paint(ctx) {
     row.append(l, el("span", "status blocked", "Not connected"));
     chBody.appendChild(row);
   }
+
+  paintStudioPosts(ctx, root, demo);
 
   // 9 — Closing notice (honest product voice)
   const n = el("div", "notice section-spacer",
@@ -1034,4 +1037,135 @@ async function requestApproval(ctx, c) {
   });
   if (!r || !r.ok) { toast("Approval could not be requested.", true); return; }
   toast("Campaign submitted for review. Nothing was published.");
+}
+
+
+// ------------------------------------------------------------ item K (24 Dec 2026): Studio posts
+// Compose / draft / publish / schedule against studio_api.py. A post is
+// only ever shown "published" on a real provider receipt — the server
+// records failed + the plain reason when nothing is connected, and the
+// demo twin does exactly the same locally.
+function studioStore(code) { try { return JSON.parse(localStorage.getItem("zintria-batch-" + code + "-studioposts") || "[]") || []; } catch { return []; } }
+function studioSave(code, rows) { try { localStorage.setItem("zintria-batch-" + code + "-studioposts", JSON.stringify(rows)); } catch { /* session only */ } }
+async function paintStudioPosts(ctx, root, demo) {
+  const body = cardInto(root, "Posts", "Write a post for your own connected social accounts. Drafts stay here until you publish or schedule them.", true);
+
+  const status = el("p", "w6-status"); status.setAttribute("role", "status");
+  const listHost = el("div");
+  let posts = [];
+  let providers = [];
+  if (demo) { posts = studioStore(activeDemo().code); providers = []; }
+  else {
+    try {
+      const j = await getJson("/studio/posts");
+      posts = (j && j.posts) || [];
+      providers = (j && j.connected_providers) || [];
+    } catch { posts = []; }
+  }
+  body.appendChild(el("p", "helper-text", providers.length ? "Connected: " + providers.join(", ") : "No social account is connected yet — publishing will record the post as failed with the reason, never as sent."));
+  const paintList = () => {
+    listHost.textContent = "";
+    if (!posts.length) listHost.appendChild(el("p", "helper-text", "No posts yet."));
+    for (const p of posts) {
+      const row = el("div", "approval-row");
+      const copy = el("div", "approval-copy");
+      copy.append(el("b", null, p.title || "Untitled post"), el("small", null, (p.body || "").slice(0, 120)));
+      copy.append(el("small", null, "State: " + (p.state || "draft") + ((p.platforms || []).length ? " · " + p.platforms.join(", ") : "") + (p.scheduled_for ? " · Scheduled for " + String(p.scheduled_for).slice(0, 16).replace("T", " ") : "") + (p.state === "failed" && p.failure_reason ? " · " + p.failure_reason : "")));
+      row.appendChild(copy);
+      const acts = el("span", "inline-actions");
+      if (p.state !== "published") {
+        acts.appendChild(btn("btn btn-sm btn-primary", "Publish now", async () => {
+          try {
+            if (demo) {
+              p.state = "failed";
+              p.failure_reason = "No social account is connected for this business, so nothing was posted.";
+              studioSave(activeDemo().code, posts);
+            } else {
+              const r = await writeJson("/studio/posts/" + encodeURIComponent(p.id) + "/publish", "POST", {});
+              let j = null; try { j = r ? await r.json() : null; } catch { j = null; }
+              if (!r || !r.ok) throw new Error((j && j.detail && j.detail.message) || "Publishing could not be completed.");
+              const i = posts.findIndex((x) => String(x.id) === String(p.id));
+              if (i >= 0 && j) posts[i] = j;
+            }
+            paintList();
+          } catch (err) { status.textContent = err.message || "Publishing could not be completed."; }
+        }));
+        acts.appendChild(btn("btn btn-sm", "Schedule", () => {
+          const form = el("form", "form-grid");
+          const when = el("input"); when.type = "datetime-local";
+          const f = el("div", "field full"); f.append(el("label", null, "Schedule for"), when); form.appendChild(f);
+          // FIX ROUND 2 (checker area 10): showFormModal(title, contentEl)
+          // takes no actions argument — this caller was the only one that
+          // passed one, and modal.js silently dropped it, leaving the
+          // Schedule modal with no confirm button. The buttons now live
+          // inside the form content, like every other modal caller.
+          const modalActs = el("div", "heading-actions");
+          modalActs.append(
+            btn("btn", "Cancel", () => closeFormModal()),
+            btn("btn btn-primary", "Schedule", async () => {
+              if (!when.value) { status.textContent = "Choose a date and time first."; return; }
+              try {
+                if (demo) { p.state = "scheduled"; p.scheduled_for = when.value; studioSave(activeDemo().code, posts); }
+                else {
+                  const r = await writeJson("/studio/posts/" + encodeURIComponent(p.id) + "/schedule", "POST", { scheduled_for: when.value });
+                  if (r && !r.ok) { let j = null; try { j = await r.json(); } catch { j = null; } throw new Error((j && j.detail && j.detail.message) || "Scheduling could not be completed."); }
+                  const j = r ? await r.json().catch(() => null) : null;
+                  const i = posts.findIndex((x) => String(x.id) === String(p.id));
+                  if (i >= 0 && j) posts[i] = j; else { p.state = "scheduled"; p.scheduled_for = when.value; }
+                }
+                closeFormModal();
+                paintList();
+              } catch (err) { status.textContent = err.message || "Scheduling could not be completed."; }
+            }),
+          );
+          form.appendChild(modalActs);
+          showFormModal("Schedule post", form);
+        }));
+      }
+      row.appendChild(acts);
+      listHost.appendChild(row);
+    }
+  };
+  // compose form
+  const form = el("form", "form-grid");
+  const titleIn = el("input"); titleIn.type = "text"; titleIn.placeholder = "Post title";
+  const bodyIn = el("textarea"); bodyIn.placeholder = "Write the post…";
+  const platWrap = el("div");
+  const platBoxes = [];
+  for (const name of ["Instagram", "Facebook", "TikTok", "YouTube", "LinkedIn"]) {
+    const lab = el("label", "gia-consent-row");
+    const box = el("input"); box.type = "checkbox"; box.value = name;
+    const sp = el("span"); sp.appendChild(el("b", null, name));
+    lab.append(box, sp);
+    platWrap.appendChild(lab);
+    platBoxes.push(box);
+  }
+  const mkF = (label, control, full) => { const f = el("div", "field" + (full ? " full" : "")); f.append(el("label", null, label), control); return f; };
+  form.append(mkF("Title", titleIn, true), mkF("Post", bodyIn, true), mkF("Platforms", platWrap, true));
+  const acts = el("div", "heading-actions");
+  const saveDraft = btn("btn btn-primary", "Save draft"); saveDraft.type = "submit";
+  acts.appendChild(saveDraft);
+  form.appendChild(acts);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const payload = { title: titleIn.value.trim(), body: bodyIn.value.trim(), platforms: platBoxes.filter((b) => b.checked).map((b) => b.value) };
+    if (!payload.title && !payload.body) { status.textContent = "Write the post first."; return; }
+    try {
+      if (demo) {
+        posts = [{ id: "post-local-" + Date.now(), ...payload, state: "draft", scheduled_for: null, failure_reason: null, created_at: new Date().toISOString() }, ...posts];
+        studioSave(activeDemo().code, posts);
+        status.textContent = "Draft saved. (Demo: saved in this browser only.)";
+      } else {
+        const r = await writeJson("/studio/posts", "POST", payload);
+        let j = null; try { j = r ? await r.json() : null; } catch { j = null; }
+        if (!r || !r.ok) throw new Error((j && j.detail && j.detail.message) || "The draft could not be saved.");
+        if (j) posts = [j, ...posts];
+        status.textContent = "Draft saved.";
+      }
+      titleIn.value = ""; bodyIn.value = "";
+      paintList();
+    } catch (err) { status.textContent = err.message || "The draft could not be saved."; }
+  });
+  body.append(form, listHost, status);
+  paintList();
 }

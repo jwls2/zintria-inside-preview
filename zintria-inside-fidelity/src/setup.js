@@ -22,7 +22,9 @@
 // fix-round F3) at the foot of Settings.
 
 import { apiFetch, authHeaders } from "./api.js";
-import { getState, setDemoDismissed } from "./state.js";
+import { getState, setDemoDismissed, displayRoleKey } from "./state.js";
+import { ALL_PACK_CHOICES, isKnownPackLabel } from "./packs.js";
+import { cachedAppearance, setAppearance } from "./appearance.js";
 import { activeDemo, exitDemoMode, workspaceEyebrow } from "./domain.js";
 import { showFormModal, closeFormModal } from "./modal.js";
 
@@ -93,7 +95,10 @@ function selectIn(options, current) {
 }
 
 // ============================================================ SETTINGS
-const TRADE_PACKS = Object.freeze(["General Office", "Estate Agency & Lettings", "Childcare Nursery", "Building Trades", "Hospitality", "Retail", "Professional Services"]);
+// Item T (audit 45): the Settings picker reads the ONE canonical list
+// in packs.js (25 trades + General). The old 7-label hard-coded list
+// that stood here is DELETED.
+const TRADE_PACKS = Object.freeze(ALL_PACK_CHOICES.map((p) => p.label));
 const COUNTRIES = Object.freeze(["Afghanistan", "Albania", "Algeria", "American Samoa", "Andorra", "Angola", "Anguilla", "Antarctica", "Antigua and Barbuda", "Argentina", "Armenia", "Aruba", "Australia", "Austria", "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bermuda", "Bhutan", "Bolivia, Plurinational State of", "Bonaire, Sint Eustatius and Saba", "Bosnia and Herzegovina", "Botswana", "Bouvet Island", "Brazil", "British Indian Ocean Territory", "Brunei Darussalam", "Bulgaria", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia", "Cameroon", "Canada", "Cayman Islands", "Central African Republic", "Chad", "Chile", "China", "Christmas Island", "Cocos (Keeling) Islands", "Colombia", "Comoros", "Congo", "Congo, The Democratic Republic of the", "Cook Islands", "Costa Rica", "Croatia", "Cuba", "Curaçao", "Cyprus", "Czechia", "Côte d'Ivoire", "Denmark", "Djibouti", "Dominica", "Dominican Republic", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Falkland Islands (Malvinas)", "Faroe Islands", "Fiji", "Finland", "France", "French Guiana", "French Polynesia", "French Southern Territories", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Gibraltar", "Greece", "Greenland", "Grenada", "Guadeloupe", "Guam", "Guatemala", "Guernsey", "Guinea", "Guinea-Bissau", "Guyana", "Haiti", "Heard Island and McDonald Islands", "Holy See (Vatican City State)", "Honduras", "Hong Kong", "Hungary", "Iceland", "India", "Indonesia", "Iran, Islamic Republic of", "Iraq", "Ireland", "Isle of Man", "Israel", "Italy", "Jamaica", "Japan", "Jersey", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Korea, Democratic People's Republic of", "Korea, Republic of", "Kuwait", "Kyrgyzstan", "Lao People's Democratic Republic", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Macao", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Martinique", "Mauritania", "Mauritius", "Mayotte", "Mexico", "Micronesia, Federated States of", "Moldova, Republic of", "Monaco", "Mongolia", "Montenegro", "Montserrat", "Morocco", "Mozambique", "Myanmar", "Namibia", "Nauru", "Nepal", "Netherlands", "New Caledonia", "New Zealand", "Nicaragua", "Niger", "Nigeria", "Niue", "Norfolk Island", "North Macedonia", "Northern Mariana Islands", "Norway", "Oman", "Pakistan", "Palau", "Palestine, State of", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Pitcairn", "Poland", "Portugal", "Puerto Rico", "Qatar", "Romania", "Russian Federation", "Rwanda", "Réunion", "Saint Barthélemy", "Saint Helena, Ascension and Tristan da Cunha", "Saint Kitts and Nevis", "Saint Lucia", "Saint Martin (French part)", "Saint Pierre and Miquelon", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Sint Maarten (Dutch part)", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Georgia and the South Sandwich Islands", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Svalbard and Jan Mayen", "Sweden", "Switzerland", "Syrian Arab Republic", "Taiwan, Province of China", "Tajikistan", "Tanzania, United Republic of", "Thailand", "Timor-Leste", "Togo", "Tokelau", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkmenistan", "Turks and Caicos Islands", "Tuvalu", "Türkiye", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "United States Minor Outlying Islands", "Uruguay", "Uzbekistan", "Vanuatu", "Venezuela, Bolivarian Republic of", "Viet Nam", "Virgin Islands, British", "Virgin Islands, U.S.", "Wallis and Futuna", "Western Sahara", "Yemen", "Zambia", "Zimbabwe", "Åland Islands"]);
 const LANGUAGES = Object.freeze(["English (United Kingdom)", "English (United States)", "Spanish", "French", "German", "Italian", "Portuguese", "Dutch", "Swedish", "Norwegian", "Danish", "Finnish", "Polish", "Turkish", "Arabic", "Hindi", "Urdu", "Bengali", "Japanese", "Korean", "Chinese (Simplified)", "Thai", "Swahili"]);
 const SETTINGS_KEY = "zintria_b3_settings";
@@ -101,8 +106,8 @@ const VISUAL_KEY = "zintria_b3_visual_insights";
 
 function demoPackLabel() {
   const d = activeDemo();
-  if (!d) return "General Office";
-  return { nursery: "Childcare Nursery", restaurant: "Hospitality", construction: "Building Trades" }[d.pack] || "General Office";
+  if (!d) return "General";
+  return { nursery: "Nursery or childcare", restaurant: "Restaurant, café or catering", construction: "Construction" }[d.pack] || "General";
 }
 function savedSettings() {
   try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") || {}; } catch { return {}; }
@@ -134,6 +139,8 @@ export function mountSettings(root) {
   root.appendChild(ctx.status);
   ctx.resetHost = el("div", "b3-reset-host");
   root.appendChild(ctx.resetHost);
+  ctx.extraHost = el("div", "section-spacer");
+  root.appendChild(ctx.extraHost);
 
   const grid = el("div", "grid grid-2");
   grid.appendChild(el("div", "b3-settings-loading", "Loading…"));
@@ -164,17 +171,26 @@ async function loadSettings(ctx) {
     const applied = (biz && biz.applied_config) || {};
     profile = {
       name: inputs.business_name || "",
-      trade: (pack && pack.current && (pack.current.label || pack.current.key)) || (applied.business_type && (applied.business_type.label || applied.business_type.key)) || "General Office",
+      trade: (pack && pack.current && (pack.current.label || pack.current.key)) || (applied.business_type && (applied.business_type.label || applied.business_type.key)) || "General",
       country: inputs.country || "United Kingdom",
       language: "English (United Kingdom)",
       currency: inputs.currency || "GBP",
       dateFormat: "DD/MM/YYYY",
       numberFormat: "1,234.56",
     };
-    if (!TRADE_PACKS.includes(profile.trade)) profile.trade = "General Office";
+    // Item T silent-reset fix: an unrecognised pack value is NEVER
+    // quietly replaced with a default. profile.trade keeps the
+    // server's value; buildProfileCard shows it as-is with a visible
+    // error, and the save payload omits trade unless the user
+    // actually changes the picker.
   }
   ctx.grid.textContent = "";
   ctx.grid.append(buildProfileCard(ctx, profile), buildProductCard(ctx));
+  ctx.extraHost.textContent = "";
+  ctx.extraHost.append(buildAppearanceCard(ctx), buildEnquiryCard(ctx));
+  if (["owner", "ceo"].includes(displayRoleKey())) {
+    ctx.extraHost.append(buildYourDataCard(ctx), buildOwnershipCard(ctx), buildSecurityCard(ctx));
+  }
   // Ruled exception (fix-round F3): the Demo workspace section with the
   // per-demo Delete stays at the foot of Settings, behaviour unchanged.
   buildDemoDeleteException(ctx);
@@ -189,15 +205,28 @@ function buildProfileCard(ctx, profile) {
   const form = el("form", "form-grid");
   form.id = "settings-form";
   const nameIn = textIn(profile.name, "Business name");
+  const tradeKnown = isKnownPackLabel(profile.trade);
   const tradeSel = selectIn(TRADE_PACKS, profile.trade);
+  if (!tradeKnown) {
+    // Item T: show the business's actual recorded value, never a
+    // substituted default, with a visible error beside it.
+    const opt = el("option", null, profile.trade); opt.value = profile.trade; opt.selected = true;
+    tradeSel.appendChild(opt);
+  }
   const countrySel = selectIn(COUNTRIES, COUNTRIES.includes(profile.country) ? profile.country : "United Kingdom");
   const langSel = selectIn(LANGUAGES, profile.language);
   const currSel = selectIn(["GBP", "EUR", "USD", "CAD", "AUD", "NZD", "ZAR", "AED", "INR", "JPY"], profile.currency);
   const dateSel = selectIn(["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"], profile.dateFormat);
   const numSel = selectIn(["1,234.56", "1.234,56", "1 234,56"], profile.numberFormat);
+  const tradeField = mkField("Trade pack", tradeSel);
+  if (!tradeKnown) {
+    const err = el("small", "helper-text settings-pack-error", "This business's recorded trade pack (“" + profile.trade + "”) isn't in the current list, so it is shown exactly as recorded and left unchanged when you save. Choose a pack from the list to change it.");
+    err.setAttribute("role", "alert");
+    tradeField.appendChild(err);
+  }
   form.append(
     mkField("Business name", nameIn),
-    mkField("Trade pack", tradeSel),
+    tradeField,
     mkField("Country", countrySel),
     mkField("Language", langSel),
     mkField("Currency", currSel),
@@ -213,9 +242,13 @@ function buildProfileCard(ctx, profile) {
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const values = {
-      name: nameIn.value.trim(), trade: tradeSel.value, country: countrySel.value,
+      name: nameIn.value.trim(), country: countrySel.value,
       language: langSel.value, currency: currSel.value, dateFormat: dateSel.value, numberFormat: numSel.value,
     };
+    // Item T: trade is only sent when the user actually changed the
+    // picker — saving Settings can never change the pack as a side
+    // effect of an untouched (or unrecognised) value.
+    if (tradeSel.value !== profile.trade) values.trade = tradeSel.value;
     try {
       if (activeDemo()) {
         try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(values)); } catch { /* storage blocked */ }
@@ -295,6 +328,337 @@ function confirmResetDemo(ctx) {
   );
   body.append(acts, status);
   showFormModal("Reset demo workspace", body);
+}
+
+
+// ============================================================ FRONTEND BATCH (24 Dec 2026): items C, N, Q
+function settingsCard(title, sub) {
+  const card = el("section", "card section-spacer");
+  const head = el("div", "card-header");
+  const hc = el("div");
+  hc.appendChild(el("div", "card-title", title));
+  if (sub) hc.appendChild(el("div", "card-subtitle", sub));
+  head.appendChild(hc);
+  card.appendChild(head);
+  const body = el("div", "card-body");
+  card.appendChild(body);
+  return { card, body };
+}
+function batchStore(name, seed) {
+  const d = activeDemo();
+  const key = "zintria-batch-" + (d ? d.code : "live") + "-" + name;
+  try { const raw = localStorage.getItem(key); if (raw != null) return JSON.parse(raw); } catch { /* seed */ }
+  return seed;
+}
+function batchSave(name, v) {
+  const d = activeDemo();
+  const key = "zintria-batch-" + (d ? d.code : "live") + "-" + name;
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* session only */ }
+}
+
+// ---- Item Q: Appearance (per-user light mode, middle section only) ----
+function buildAppearanceCard(ctx) {
+  const { card, body } = settingsCard("Appearance", "Choose how the main part of the screen looks. The side panel stays as it is. This choice is yours alone — it doesn't change anyone else's screen.");
+  const status = statusLine();
+  let current = cachedAppearance();
+  const row = el("div", "settings-row");
+  const copy = el("div");
+  copy.append(el("b", null, "Light mode"), el("small", null, "Off means the standard dark look. On switches the main content area to the light palette."));
+  row.appendChild(copy);
+  const toggle = btn("toggle" + (current === "light" ? " on" : ""), "");
+  toggle.setAttribute("role", "switch");
+  toggle.setAttribute("aria-checked", String(current === "light"));
+  toggle.setAttribute("aria-label", "Light mode");
+  toggle.addEventListener("click", async () => {
+    current = current === "light" ? "dark" : "light";
+    toggle.classList.toggle("on", current === "light");
+    toggle.setAttribute("aria-checked", String(current === "light"));
+    const out = await setAppearance(current);
+    status.textContent = current === "light" ? "Light mode is on." : "Light mode is off — the standard dark look is back."
+      + (activeDemo() ? " (Demo: remembered in this browser for this demo.)" : out.saved === "server" ? " Saved to your account, so it follows you." : " Saved in this browser.");
+  });
+  row.appendChild(toggle);
+  body.append(row, status);
+  return card;
+}
+
+// ---- Item N: Enquiry settings (GET/PUT /enquiry/settings) ----
+function buildEnquiryCard(ctx) {
+  const { card, body } = settingsCard("Enquiry form", "Your public enquiry link. People who open it can send you an enquiry, which lands in your Inbox.");
+  const status = statusLine();
+  body.appendChild(el("p", "helper-text", "Loading…"));
+  const demo = !!activeDemo();
+  const render = (st) => {
+    body.textContent = "";
+    const linkText = st.link || (demo ? "(Sample link — the live link appears in a signed-in workspace.)" : "");
+    const linkRow = el("div", "settings-row");
+    const lc = el("div");
+    lc.append(el("b", null, "Your enquiry link"), el("small", null, linkText || "No link yet — turn the form on or rotate the link to create one."));
+    linkRow.appendChild(lc);
+    body.appendChild(linkRow);
+    const form = el("form", "form-grid");
+    const enabledIn = el("input"); enabledIn.type = "checkbox"; enabledIn.checked = !!st.enabled;
+    const enabledF = mkField("Enquiry form is on", enabledIn);
+    const framingSel = selectIn(["general", "nursery"], st.framing || "general");
+    form.append(enabledF, mkField("Framing", framingSel));
+    const acts = el("div", "heading-actions");
+    const save = btn("btn btn-primary", "Save enquiry settings"); save.type = "submit";
+    const rotate = btn("btn", "Rotate link", async () => {
+      try {
+        if (demo) { const next = { ...st, token: "demo-sample-" + Date.now().toString(36) }; batchSave("enquiry", next); status.textContent = "Link rotated. (Demo: sample only.)"; render(next); return; }
+        const out = await req("/enquiry/settings", { method: "PUT", body: { rotate: true } });
+        status.textContent = "Link rotated. The old link no longer works.";
+        render({ ...st, ...out, link: out.link || st.link });
+      } catch (err) { status.textContent = err.message || "It could not be completed."; }
+    });
+    acts.append(rotate, save);
+    form.append(acts);
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      try {
+        if (demo) { const next = { ...st, enabled: enabledIn.checked, framing: framingSel.value }; batchSave("enquiry", next); status.textContent = "Enquiry settings saved. (Demo: saved in this browser only.)"; return; }
+        const out = await req("/enquiry/settings", { method: "PUT", body: { enabled: enabledIn.checked, framing: framingSel.value } });
+        status.textContent = "Enquiry settings saved.";
+        render({ ...st, ...out, link: (out && out.link) || st.link });
+      } catch (err) { status.textContent = err.message || "It could not be completed."; }
+    });
+    body.append(form, status);
+  };
+  (async () => {
+    try {
+      const st = await req("/enquiry/settings");
+      render(demo ? { ...st, ...batchStore("enquiry", {}) } : st);
+    } catch (err) { body.textContent = ""; body.append(el("p", "helper-text", err.message || "Enquiry settings could not load."), status); }
+  })();
+  return card;
+}
+
+// ---- Item C1: Your data (export + erasure, owner only) ----
+function buildYourDataCard(ctx) {
+  const { card, body } = settingsCard("Your data", "Export everything in this workspace, or erase the business from Zintria. Erasure cannot be undone.");
+  const status = statusLine();
+  const demo = !!activeDemo();
+  const expBtn = btn("btn", "Export everything", async () => {
+    try {
+      if (demo) {
+        const payload = { sample: true, note: "SAMPLE export from the demo workspace — no real business data.", exported_at: new Date().toISOString(), workspace: (activeDemo() || {}).name || "Demo" };
+        downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), "zintria-demo-export.json");
+        status.textContent = "Sample export downloaded (demo data only).";
+        return;
+      }
+      const r = await apiFetch(tenantBase() + "/workspace/export", { headers: authHeaders() });
+      if (!r.ok) { const j = await r.json().catch(() => null); throw new Error(serverMsg(j, "The export could not be prepared.")); }
+      downloadBlob(await r.blob(), "zintria-workspace-export.zip");
+      status.textContent = "Export downloaded.";
+    } catch (err) { status.textContent = err.message || "It could not be completed."; }
+  });
+  const eraseBtn = btn("btn btn-danger", "Erase this business", () => openErasureFlow(ctx, status));
+  const acts = el("div", "inline-actions");
+  acts.append(expBtn, eraseBtn);
+  body.append(acts, status);
+  return card;
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function openErasureFlow(ctx, pageStatus) {
+  const demo = !!activeDemo();
+  const body = el("div");
+  const status = statusLine();
+  body.appendChild(el("p", "helper-text", "This erases the whole business workspace. It cannot be undone. Export everything first if you need a copy."));
+  const startBtn = btn("btn btn-danger", "Start erasure");
+  body.append(startBtn, status);
+  startBtn.addEventListener("click", async () => {
+    try {
+      let out;
+      if (demo) out = { confirm_code: "DEMO-CODE", business_name: (activeDemo() || {}).name || "Demo business", expires_in_minutes: 15 };
+      else out = await req("/workspace/erasure/request", { method: "POST", body: {} });
+      body.textContent = "";
+      body.appendChild(el("p", "helper-text", "To confirm, type the business name exactly as shown — " + (out.business_name || "") + " — and enter this code: " + (out.confirm_code || "")));
+      const block = out.legal_retention_warning || null;
+      let ackIn = null;
+      if (block) {
+        body.appendChild(el("p", "helper-text settings-pack-error", block.warning || "Some records in this workspace are still inside their legal retention period."));
+        ackIn = el("input"); ackIn.type = "checkbox";
+        const ackF = mkField("I have exported the workspace and I understand these records may have to be kept by law", ackIn, true);
+        body.appendChild(ackF);
+      }
+      const form = el("form", "form-grid");
+      const nameIn = textIn("", out.business_name || "");
+      const codeIn = textIn("", "Confirmation code");
+      form.append(mkField("Business name, typed exactly", nameIn, true), mkField("Confirmation code", codeIn, true));
+      const acts = el("div", "heading-actions");
+      const confirm = btn("btn btn-danger", "Erase this business for good"); confirm.type = "submit";
+      acts.append(btn("btn", "Cancel", () => closeFormModal()), confirm);
+      form.append(acts);
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        if (nameIn.value !== (out.business_name || "")) { status.textContent = "Type the business name exactly as shown to confirm."; return; }
+        if (block && ackIn && !ackIn.checked) { status.textContent = "Tick the acknowledgement about the legally retained records first."; return; }
+        try {
+          if (demo) { closeFormModal(); pageStatus.textContent = "This is the demo — nothing has been erased."; return; }
+          const payload = { confirm_code: codeIn.value.trim(), business_name: nameIn.value };
+          if (block) payload.legal_retention_acknowledged = true;
+          await req("/workspace/erasure/confirm", { method: "POST", body: payload });
+          closeFormModal();
+          pageStatus.textContent = "This business has been erased.";
+        } catch (err) { status.textContent = err.message || "It could not be completed."; }
+      });
+      body.append(form, status);
+    } catch (err) { status.textContent = err.message || "It could not be completed."; }
+  });
+  showFormModal("Erase this business", body);
+}
+
+// ---- Item C2: Ownership (owner only) ----
+function buildOwnershipCard(ctx) {
+  const { card, body } = settingsCard("Ownership", "Hand this business to a new owner. Nothing moves until they accept from their own sign-in. Accepting moves billing responsibility too — the new owner confirms their payment route in Plans & billing.");
+  const status = statusLine();
+  const demo = !!activeDemo();
+  const render = async () => {
+    body.textContent = "";
+    let data = { outgoing: [], incoming: [] };
+    try { data = demo ? batchStore("transfers", { outgoing: [], incoming: [] }) : await req("/ownership/transfers"); } catch (err) { body.append(el("p", "helper-text", err.message || "Transfers could not load."), status); return; }
+    const list = (rows, mine) => {
+      for (const t of rows) {
+        const row = el("div", "settings-row");
+        const c = el("div");
+        c.append(el("b", null, (t.to_name || t.to_email || "New owner")), el("small", null, "Waiting for them to accept · you become " + (t.previous_role || "admin") + " afterwards"));
+        row.appendChild(c);
+        if (mine) row.appendChild(btn("btn btn-sm btn-danger", "Cancel", async () => {
+          try {
+            if (demo) { const st = batchStore("transfers", { outgoing: [], incoming: [] }); st.outgoing = st.outgoing.filter((x) => String(x.id) !== String(t.id)); batchSave("transfers", st); }
+            else await req("/ownership/transfers/" + encodeURIComponent(t.id) + "/cancel", { method: "POST", body: {} });
+            status.textContent = "Transfer cancelled."; render();
+          } catch (err) { status.textContent = err.message || "It could not be completed."; }
+        }));
+        body.appendChild(row);
+      }
+    };
+    list(data.outgoing || [], true);
+    for (const t of data.incoming || []) {
+      const row = el("div", "settings-row");
+      const c = el("div");
+      c.append(el("b", null, "You've been offered ownership of this business"), el("small", null, "Accepting makes you the owner and moves billing responsibility to you — you'll confirm your payment route in Plans & billing."));
+      row.appendChild(c);
+      const acts = el("span", "inline-actions");
+      if (demo) acts.appendChild(el("small", "helper-text", "Acceptance happens from the other person's own sign-in — in this demo the offer is shown for illustration."));
+      else {
+        acts.append(
+          btn("btn btn-sm btn-primary", "Accept", async () => { try { await req("/ownership/transfers/" + encodeURIComponent(t.id) + "/accept", { method: "POST", body: {} }); status.textContent = "You are now the owner. Confirm your payment route in Plans & billing."; render(); } catch (err) { status.textContent = err.message || "It could not be completed."; } }),
+          btn("btn btn-sm", "Decline", async () => { try { await req("/ownership/transfers/" + encodeURIComponent(t.id) + "/decline", { method: "POST", body: {} }); status.textContent = "Transfer declined."; render(); } catch (err) { status.textContent = err.message || "It could not be completed."; } }),
+        );
+      }
+      row.appendChild(acts);
+      body.appendChild(row);
+    }
+    if (!(data.outgoing || []).length && !(data.incoming || []).length) body.appendChild(el("p", "helper-text", "No transfers are waiting."));
+    body.appendChild(btn("btn btn-primary", "Start a transfer", () => openTransferForm(ctx, status, render)));
+    body.appendChild(status);
+  };
+  render();
+  return card;
+}
+async function openTransferForm(ctx, status, render) {
+  const demo = !!activeDemo();
+  const body = el("div");
+  const form = el("form", "form-grid");
+  let members = [];
+  try { const j = await req("/people"); members = (j && j.items) || []; } catch { try { const j2 = await req("/members"); members = (j2 && j2.items) || []; } catch { members = []; } }
+  const memberSel = el("select");
+  const none = el("option", null, "Choose a team member…"); none.value = ""; memberSel.appendChild(none);
+  for (const m of members) { const o = el("option", null, (m.name || m.email || "Member")); o.value = m.id || ""; if (o.value) memberSel.appendChild(o); }
+  const emailIn = textIn("", "Or an email address instead");
+  emailIn.type = "email";
+  const roleSel = selectIn(["admin", "manager", "staff", "leave"], "admin");
+  form.append(mkField("Team member", memberSel, true), mkField("…or invite by email", emailIn, true), mkField("What happens to you afterwards", roleSel, true));
+  form.appendChild(el("p", "helper-text", "“Leave” means you leave the business entirely once they accept. Nothing changes until they accept from their own sign-in."));
+  const st = statusLine();
+  const acts = el("div", "heading-actions");
+  const save = btn("btn btn-primary", "Start transfer"); save.type = "submit";
+  acts.append(btn("btn", "Cancel", () => closeFormModal()), save);
+  form.append(acts);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const payload = { previous_role: roleSel.value };
+    if (memberSel.value) payload.member_id = memberSel.value;
+    else if (emailIn.value.trim()) { payload.email = emailIn.value.trim(); payload.name = ""; }
+    else { st.textContent = "Choose a team member or enter an email address."; return; }
+    try {
+      if (demo) {
+        const stt = batchStore("transfers", { outgoing: [], incoming: [] });
+        const target = members.find((m) => String(m.id) === String(memberSel.value));
+        stt.outgoing = [...(stt.outgoing || []), { id: "demo-transfer-" + Date.now(), to_name: target ? target.name : "", to_email: payload.email || (target ? target.email : ""), previous_role: roleSel.value, status: "pending" }];
+        batchSave("transfers", stt);
+      } else await req("/ownership/transfer", { method: "POST", body: payload });
+      closeFormModal();
+      status.textContent = "Transfer started. It waits for the new owner to accept.";
+      render();
+    } catch (err) { st.textContent = err.message || "It could not be completed."; }
+  });
+  body.append(form, st);
+  showFormModal("Transfer ownership", body);
+}
+
+// ---- Item C3: Security & sessions (owner only card; routes are self-service) ----
+function buildSecurityCard(ctx) {
+  const { card, body } = settingsCard("Security & sessions", "Change your password and see the sessions signed in to this workspace.");
+  const status = statusLine();
+  const demo = !!activeDemo();
+  body.appendChild(el("p", "helper-text", "Changing your password signs out your other sessions in this workspace."));
+  const form = el("form", "form-grid");
+  const curIn = textIn("", "Current password"); curIn.type = "password";
+  const newIn = textIn("", "New password"); newIn.type = "password";
+  form.append(mkField("Current password", curIn), mkField("New password", newIn));
+  const acts = el("div", "heading-actions");
+  const save = btn("btn btn-primary", "Change password"); save.type = "submit";
+  acts.append(save);
+  form.append(acts);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (demo) { status.textContent = "This is the demo — the password form changes nothing here."; return; }
+    try {
+      const out = await req("/account/change-password", { method: "POST", body: { current_password: curIn.value, new_password: newIn.value } });
+      status.textContent = "Password changed." + (out && out.other_sessions_signed_out ? " " + out.other_sessions_signed_out + " other session(s) were signed out." : " Your other sessions in this workspace were signed out.");
+      curIn.value = ""; newIn.value = "";
+      loadSessions();
+    } catch (err) { status.textContent = err.message || "It could not be completed."; }
+  });
+  body.append(form);
+  const sessHost = el("div");
+  body.append(sessHost, status);
+  const loadSessions = async () => {
+    sessHost.textContent = "";
+    sessHost.appendChild(el("h3", null, "Sessions"));
+    try {
+      const j = await req("/account/sessions");
+      const rows = (j && j.items) || [];
+      if (!rows.length) sessHost.appendChild(el("p", "helper-text", "No sessions to show."));
+      for (const srow of rows) {
+        const row = el("div", "settings-row");
+        const c = el("div");
+        c.append(el("b", null, (srow.user_agent || "Session") + (srow.current ? " · this one" : "")), el("small", null, "Last seen " + String(srow.last_seen_at || srow.created_at || "").slice(0, 10)));
+        row.appendChild(c);
+        row.appendChild(btn("btn btn-sm btn-danger", "End", async () => {
+          try {
+            if (demo) { status.textContent = "This is the demo — no session was ended."; return; }
+            const out = await req("/account/sessions/" + encodeURIComponent(srow.id), { method: "DELETE" });
+            if (out && out.was_current) { try { const { signOut } = await import("./state.js"); signOut(); } catch { /* fall through */ } window.location.hash = "#signin"; window.location.reload(); return; }
+            status.textContent = "Session ended.";
+            loadSessions();
+          } catch (err) { status.textContent = err.message || "It could not be completed."; }
+        }));
+        sessHost.appendChild(row);
+      }
+      if (demo) sessHost.appendChild(el("p", "helper-text", "Sample sessions — ending one in the demo changes nothing."));
+    } catch (err) { sessHost.appendChild(el("p", "helper-text", err.message || "Sessions could not load.")); }
+  };
+  loadSessions();
+  return card;
 }
 
 // ============================================================ ONBOARDING
@@ -391,7 +755,11 @@ export function mountSetup(root) {
 const OB_COUNTRIES = [{"code":"AF","name":"Afghanistan"},{"code":"AL","name":"Albania"},{"code":"DZ","name":"Algeria"},{"code":"AS","name":"American Samoa"},{"code":"AD","name":"Andorra"},{"code":"AO","name":"Angola"},{"code":"AI","name":"Anguilla"},{"code":"AQ","name":"Antarctica"},{"code":"AG","name":"Antigua and Barbuda"},{"code":"AR","name":"Argentina"},{"code":"AM","name":"Armenia"},{"code":"AW","name":"Aruba"},{"code":"AU","name":"Australia"},{"code":"AT","name":"Austria"},{"code":"AZ","name":"Azerbaijan"},{"code":"BS","name":"Bahamas"},{"code":"BH","name":"Bahrain"},{"code":"BD","name":"Bangladesh"},{"code":"BB","name":"Barbados"},{"code":"BY","name":"Belarus"},{"code":"BE","name":"Belgium"},{"code":"BZ","name":"Belize"},{"code":"BJ","name":"Benin"},{"code":"BM","name":"Bermuda"},{"code":"BT","name":"Bhutan"},{"code":"BO","name":"Bolivia, Plurinational State of"},{"code":"BQ","name":"Bonaire, Sint Eustatius and Saba"},{"code":"BA","name":"Bosnia and Herzegovina"},{"code":"BW","name":"Botswana"},{"code":"BV","name":"Bouvet Island"},{"code":"BR","name":"Brazil"},{"code":"IO","name":"British Indian Ocean Territory"},{"code":"BN","name":"Brunei Darussalam"},{"code":"BG","name":"Bulgaria"},{"code":"BF","name":"Burkina Faso"},{"code":"BI","name":"Burundi"},{"code":"CV","name":"Cabo Verde"},{"code":"KH","name":"Cambodia"},{"code":"CM","name":"Cameroon"},{"code":"CA","name":"Canada"},{"code":"KY","name":"Cayman Islands"},{"code":"CF","name":"Central African Republic"},{"code":"TD","name":"Chad"},{"code":"CL","name":"Chile"},{"code":"CN","name":"China"},{"code":"CX","name":"Christmas Island"},{"code":"CC","name":"Cocos (Keeling) Islands"},{"code":"CO","name":"Colombia"},{"code":"KM","name":"Comoros"},{"code":"CG","name":"Congo"},{"code":"CD","name":"Congo, The Democratic Republic of the"},{"code":"CK","name":"Cook Islands"},{"code":"CR","name":"Costa Rica"},{"code":"HR","name":"Croatia"},{"code":"CU","name":"Cuba"},{"code":"CW","name":"Curaçao"},{"code":"CY","name":"Cyprus"},{"code":"CZ","name":"Czechia"},{"code":"CI","name":"Côte d'Ivoire"},{"code":"DK","name":"Denmark"},{"code":"DJ","name":"Djibouti"},{"code":"DM","name":"Dominica"},{"code":"DO","name":"Dominican Republic"},{"code":"EC","name":"Ecuador"},{"code":"EG","name":"Egypt"},{"code":"SV","name":"El Salvador"},{"code":"GQ","name":"Equatorial Guinea"},{"code":"ER","name":"Eritrea"},{"code":"EE","name":"Estonia"},{"code":"SZ","name":"Eswatini"},{"code":"ET","name":"Ethiopia"},{"code":"FK","name":"Falkland Islands (Malvinas)"},{"code":"FO","name":"Faroe Islands"},{"code":"FJ","name":"Fiji"},{"code":"FI","name":"Finland"},{"code":"FR","name":"France"},{"code":"GF","name":"French Guiana"},{"code":"PF","name":"French Polynesia"},{"code":"TF","name":"French Southern Territories"},{"code":"GA","name":"Gabon"},{"code":"GM","name":"Gambia"},{"code":"GE","name":"Georgia"},{"code":"DE","name":"Germany"},{"code":"GH","name":"Ghana"},{"code":"GI","name":"Gibraltar"},{"code":"GR","name":"Greece"},{"code":"GL","name":"Greenland"},{"code":"GD","name":"Grenada"},{"code":"GP","name":"Guadeloupe"},{"code":"GU","name":"Guam"},{"code":"GT","name":"Guatemala"},{"code":"GG","name":"Guernsey"},{"code":"GN","name":"Guinea"},{"code":"GW","name":"Guinea-Bissau"},{"code":"GY","name":"Guyana"},{"code":"HT","name":"Haiti"},{"code":"HM","name":"Heard Island and McDonald Islands"},{"code":"VA","name":"Holy See (Vatican City State)"},{"code":"HN","name":"Honduras"},{"code":"HK","name":"Hong Kong"},{"code":"HU","name":"Hungary"},{"code":"IS","name":"Iceland"},{"code":"IN","name":"India"},{"code":"ID","name":"Indonesia"},{"code":"IR","name":"Iran, Islamic Republic of"},{"code":"IQ","name":"Iraq"},{"code":"IE","name":"Ireland"},{"code":"IM","name":"Isle of Man"},{"code":"IL","name":"Israel"},{"code":"IT","name":"Italy"},{"code":"JM","name":"Jamaica"},{"code":"JP","name":"Japan"},{"code":"JE","name":"Jersey"},{"code":"JO","name":"Jordan"},{"code":"KZ","name":"Kazakhstan"},{"code":"KE","name":"Kenya"},{"code":"KI","name":"Kiribati"},{"code":"KP","name":"Korea, Democratic People's Republic of"},{"code":"KR","name":"Korea, Republic of"},{"code":"KW","name":"Kuwait"},{"code":"KG","name":"Kyrgyzstan"},{"code":"LA","name":"Lao People's Democratic Republic"},{"code":"LV","name":"Latvia"},{"code":"LB","name":"Lebanon"},{"code":"LS","name":"Lesotho"},{"code":"LR","name":"Liberia"},{"code":"LY","name":"Libya"},{"code":"LI","name":"Liechtenstein"},{"code":"LT","name":"Lithuania"},{"code":"LU","name":"Luxembourg"},{"code":"MO","name":"Macao"},{"code":"MG","name":"Madagascar"},{"code":"MW","name":"Malawi"},{"code":"MY","name":"Malaysia"},{"code":"MV","name":"Maldives"},{"code":"ML","name":"Mali"},{"code":"MT","name":"Malta"},{"code":"MH","name":"Marshall Islands"},{"code":"MQ","name":"Martinique"},{"code":"MR","name":"Mauritania"},{"code":"MU","name":"Mauritius"},{"code":"YT","name":"Mayotte"},{"code":"MX","name":"Mexico"},{"code":"FM","name":"Micronesia, Federated States of"},{"code":"MD","name":"Moldova, Republic of"},{"code":"MC","name":"Monaco"},{"code":"MN","name":"Mongolia"},{"code":"ME","name":"Montenegro"},{"code":"MS","name":"Montserrat"},{"code":"MA","name":"Morocco"},{"code":"MZ","name":"Mozambique"},{"code":"MM","name":"Myanmar"},{"code":"NA","name":"Namibia"},{"code":"NR","name":"Nauru"},{"code":"NP","name":"Nepal"},{"code":"NL","name":"Netherlands"},{"code":"NC","name":"New Caledonia"},{"code":"NZ","name":"New Zealand"},{"code":"NI","name":"Nicaragua"},{"code":"NE","name":"Niger"},{"code":"NG","name":"Nigeria"},{"code":"NU","name":"Niue"},{"code":"NF","name":"Norfolk Island"},{"code":"MK","name":"North Macedonia"},{"code":"MP","name":"Northern Mariana Islands"},{"code":"NO","name":"Norway"},{"code":"OM","name":"Oman"},{"code":"PK","name":"Pakistan"},{"code":"PW","name":"Palau"},{"code":"PS","name":"Palestine, State of"},{"code":"PA","name":"Panama"},{"code":"PG","name":"Papua New Guinea"},{"code":"PY","name":"Paraguay"},{"code":"PE","name":"Peru"},{"code":"PH","name":"Philippines"},{"code":"PN","name":"Pitcairn"},{"code":"PL","name":"Poland"},{"code":"PT","name":"Portugal"},{"code":"PR","name":"Puerto Rico"},{"code":"QA","name":"Qatar"},{"code":"RO","name":"Romania"},{"code":"RU","name":"Russian Federation"},{"code":"RW","name":"Rwanda"},{"code":"RE","name":"Réunion"},{"code":"BL","name":"Saint Barthélemy"},{"code":"SH","name":"Saint Helena, Ascension and Tristan da Cunha"},{"code":"KN","name":"Saint Kitts and Nevis"},{"code":"LC","name":"Saint Lucia"},{"code":"MF","name":"Saint Martin (French part)"},{"code":"PM","name":"Saint Pierre and Miquelon"},{"code":"VC","name":"Saint Vincent and the Grenadines"},{"code":"WS","name":"Samoa"},{"code":"SM","name":"San Marino"},{"code":"ST","name":"Sao Tome and Principe"},{"code":"SA","name":"Saudi Arabia"},{"code":"SN","name":"Senegal"},{"code":"RS","name":"Serbia"},{"code":"SC","name":"Seychelles"},{"code":"SL","name":"Sierra Leone"},{"code":"SG","name":"Singapore"},{"code":"SX","name":"Sint Maarten (Dutch part)"},{"code":"SK","name":"Slovakia"},{"code":"SI","name":"Slovenia"},{"code":"SB","name":"Solomon Islands"},{"code":"SO","name":"Somalia"},{"code":"ZA","name":"South Africa"},{"code":"GS","name":"South Georgia and the South Sandwich Islands"},{"code":"SS","name":"South Sudan"},{"code":"ES","name":"Spain"},{"code":"LK","name":"Sri Lanka"},{"code":"SD","name":"Sudan"},{"code":"SR","name":"Suriname"},{"code":"SJ","name":"Svalbard and Jan Mayen"},{"code":"SE","name":"Sweden"},{"code":"CH","name":"Switzerland"},{"code":"SY","name":"Syrian Arab Republic"},{"code":"TW","name":"Taiwan, Province of China"},{"code":"TJ","name":"Tajikistan"},{"code":"TZ","name":"Tanzania, United Republic of"},{"code":"TH","name":"Thailand"},{"code":"TL","name":"Timor-Leste"},{"code":"TG","name":"Togo"},{"code":"TK","name":"Tokelau"},{"code":"TO","name":"Tonga"},{"code":"TT","name":"Trinidad and Tobago"},{"code":"TN","name":"Tunisia"},{"code":"TM","name":"Turkmenistan"},{"code":"TC","name":"Turks and Caicos Islands"},{"code":"TV","name":"Tuvalu"},{"code":"TR","name":"Türkiye"},{"code":"UG","name":"Uganda"},{"code":"UA","name":"Ukraine"},{"code":"AE","name":"United Arab Emirates"},{"code":"GB","name":"United Kingdom"},{"code":"US","name":"United States"},{"code":"UM","name":"United States Minor Outlying Islands"},{"code":"UY","name":"Uruguay"},{"code":"UZ","name":"Uzbekistan"},{"code":"VU","name":"Vanuatu"},{"code":"VE","name":"Venezuela, Bolivarian Republic of"},{"code":"VN","name":"Viet Nam"},{"code":"VG","name":"Virgin Islands, British"},{"code":"VI","name":"Virgin Islands, U.S."},{"code":"WF","name":"Wallis and Futuna"},{"code":"EH","name":"Western Sahara"},{"code":"YE","name":"Yemen"},{"code":"ZM","name":"Zambia"},{"code":"ZW","name":"Zimbabwe"},{"code":"AX","name":"Åland Islands"}];
 const OB_LANGUAGES_BASE = ["aa","ab","ae","af","ak","am","an","ar","as","av","ay","az","ba","be","bg","bi","bm","bn","bo","br","bs","ca","ce","ch","co","cr","cs","cu","cv","cy","da","de","dv","dz","ee","el","en","eo","es","et","eu","fa","ff","fi","fj","fo","fr","fy","ga","gd","gl","gn","gu","gv","ha","he","hi","ho","hr","ht","hu","hy","hz","ia","id","ie","ig","ii","ik","io","is","it","iu","ja","jv","ka","kg","ki","kj","kk","kl","km","kn","ko","kr","ks","ku","kv","kw","ky","la","lb","lg","li","ln","lo","lt","lu","lv","mg","mh","mi","mk","ml","mn","mr","ms","mt","my","na","nb","nd","ne","ng","nl","nn","no","nr","nv","ny","oc","oj","om","or","os","pa","pi","pl","ps","pt","qu","rm","rn","ro","ru","rw","sa","sc","sd","se","sg","sh","si","sk","sl","sm","sn","so","sq","sr","ss","st","su","sv","sw","ta","te","tg","th","ti","tk","tl","tn","to","tr","ts","tt","tw","ty","ug","uk","ur","uz","ve","vi","vo","wa","wo","xh","yi","yo","za","zh","zu"];
 const OB_LANGUAGE_EXTRA = Object.freeze(["en-GB", "en-US", "en-AU", "en-CA", "fr-FR", "fr-CA", "es-ES", "es-MX", "de-DE", "pt-BR", "pt-PT", "ar-SA", "zh-CN", "zh-TW", "hi-IN", "ja-JP", "ko-KR", "it-IT", "nl-NL", "pl-PL", "tr-TR", "uk-UA", "ur-PK", "sw-KE"]);
-const OB_TRADE_PACKS = Object.freeze(["Executive Assistant / Virtual Secretary", "General Office", "Estate Agency & Lettings", "Childcare Nursery", "Building & Construction", "Hospitality", "Retail", "Professional Services", "Property Management", "Healthcare Practice", "Education & Training", "Transport & Logistics", "Creative Agency", "Manufacturing", "Non-profit", "Other"]);
+// Item T: the onboarding picker reads the same ONE list in packs.js.
+// The old 16-label hard-coded list that stood here is DELETED. The
+// control is a closed-by-default <select> — the list is never rendered
+// down the page (Julie's presentation rule).
+const OB_TRADE_PACKS = Object.freeze(ALL_PACK_CHOICES.map((p) => p.label));
 const OB_PLANS = Object.freeze({
   solo: { name: "Solo", monthly: 3900, seats: 1 },
   team: { name: "Team", monthly: 37900, seats: 5 },
@@ -598,7 +966,7 @@ function openBusinessForm(ctx) {
     obField("Business or trading name", "ob-business", obInput("ob-business", "business_name", { required: true, placeholder: "Business name" })),
     obField("Legal business name (optional)", "ob-legal", obInput("ob-legal", "legal_name", { placeholder: "Registered company name" })),
     obField("Industry / activity", "ob-industry", obInput("ob-industry", "industry", { required: true, placeholder: "What does the business do?" })),
-    obField("Trade pack", "ob-trade", obSelect("ob-trade", "trade_pack", OB_TRADE_PACKS.map((t) => [t, t]), "General Office")),
+    obField("Trade pack", "ob-trade", obSelect("ob-trade", "trade_pack", OB_TRADE_PACKS.map((t) => [t, t]), "General")),
     obField("Business country", "ob-country", countrySel),
     currency.field,
     obField("Business time zone", "ob-biz-timezone", obSelect("ob-biz-timezone", "timezone", obTimezonePairs("Europe/London"), "Europe/London")),

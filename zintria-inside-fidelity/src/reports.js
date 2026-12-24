@@ -109,6 +109,7 @@ async function load(ctx) {
   ctx.approvals = approvals;
   ctx.loaded = true;
   paint(ctx);
+  paintRangeReports(ctx);
 }
 
 function figures(ctx) {
@@ -408,4 +409,130 @@ function paint(ctx) {
   note.appendChild(nBody);
   content.appendChild(note);
   body.appendChild(content);
+}
+
+
+// ------------------------------------------------------------ item J (24 Dec 2026): range reports, forecast, schedule
+// Shapes from reports_ext_api.py: GET /reports/range returns
+// {range, late_payers, best_customers, gone_quiet}; /reports/forecast
+// returns {projection, label, look_ahead, run_rate}; /reports/schedule
+// GET/PUT {enabled, frequency, email, client, quiet_days, last_sent}.
+// Demo twins are computed in demo-data.js in the same shapes.
+async function reqJsonR(path, { method = "GET", body } = {}) {
+  const r = await apiFetch(tenantBase() + path, { method, headers: { ...authHeaders(), ...(body !== undefined ? { "Content-Type": "application/json" } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  let data = null; try { data = await r.json(); } catch { /* non-JSON */ }
+  if (!r.ok) { const e = new Error((data && data.detail && data.detail.message) || (data && data.message) || ("HTTP " + r.status)); throw e; }
+  return data;
+}
+function repCard(parent, title, sub) {
+  const c = el("section", "card section-spacer");
+  const head = el("div", "card-header");
+  const hc = el("div");
+  hc.appendChild(el("div", "card-title", title));
+  if (sub) hc.appendChild(el("div", "card-subtitle", sub));
+  head.appendChild(hc);
+  c.appendChild(head);
+  const body = el("div", "card-body");
+  c.appendChild(body);
+  parent.appendChild(c);
+  return body;
+}
+function repField(label, control) {
+  const f = el("div", "field");
+  f.append(el("label", null, label), control);
+  return f;
+}
+function paintRangeReports(ctx) {
+  const host = el("div");
+  ctx.body.appendChild(host);
+  const body = repCard(host, "Reports by date range", "Pick a range and (optionally) one client — the figures come straight from Finance for that period.");
+  const form = el("form", "form-grid");
+  const fromIn = el("input"); fromIn.type = "date"; fromIn.value = todayStr().slice(0, 8) + "01";
+  const toIn = el("input"); toIn.type = "date"; toIn.value = todayStr();
+  const clientIn = el("input"); clientIn.type = "text"; clientIn.placeholder = "All clients";
+  form.append(repField("From", fromIn), repField("To", toIn), repField("Client (optional)", clientIn));
+  const acts = el("div", "heading-actions");
+  const go = btn("btn btn-primary", "Run report"); go.type = "submit";
+  acts.appendChild(go);
+  form.appendChild(acts);
+  const out = el("div");
+  const status = el("p", "w6-status"); status.setAttribute("role", "status");
+  body.append(form, out, status);
+  const run = async () => {
+    out.textContent = "";
+    status.textContent = "Working it out…";
+    try {
+      const qs = "?from=" + encodeURIComponent(fromIn.value) + "&to=" + encodeURIComponent(toIn.value) + (clientIn.value.trim() ? "&client=" + encodeURIComponent(clientIn.value.trim()) : "");
+      const j = await reqJsonR("/reports/range" + qs);
+      status.textContent = "";
+      const rep = j.range || {};
+      const stats = el("div", "grid grid-3");
+      for (const [label, val] of [["Money in", rep.money_in], ["Money out", rep.money_out], ["Net", rep.net]]) {
+        const sc = el("section", "card stat-card");
+        sc.append(el("div", "stat-label", label), el("div", "report-number", fmtMoney(val)));
+        stats.appendChild(sc);
+      }
+      out.appendChild(stats);
+      if (rep.basis) out.appendChild(el("p", "helper-text", rep.basis));
+      const section = (title, data, renderRow) => {
+        out.appendChild(el("h3", null, title));
+        const rows = (data && data.rows) || [];
+        if (!rows.length) out.appendChild(el("p", "helper-text", "Nothing in this section for the period."));
+        for (const r of rows) out.appendChild(el("p", "helper-text", renderRow(r)));
+        if (data && data.basis) out.appendChild(el("p", "helper-text", data.basis));
+      };
+      section("Late payers", j.late_payers, (r) => r.client + ": " + r.average_days_late + " days late on average over " + r.invoices_paid + " invoice(s) (spread " + r.spread_days + " days)");
+      section("Best customers", j.best_customers, (r) => r.client + ": " + fmtMoney(r.received) + " received (" + r.invoices_paid + " invoice(s) paid)");
+      section("Gone quiet", j.gone_quiet, (r) => r.client + ": last bought " + r.last_bought + ", " + r.days_quiet + " days quiet (usually every " + r.usual_gap_days + " days)");
+    } catch (err) { status.textContent = err.message || "The report could not be run."; }
+  };
+  form.addEventListener("submit", (ev) => { ev.preventDefault(); run(); });
+  run();
+  // Forecast
+  const fBody = repCard(host, "Forecast", "");
+  (async () => {
+    try {
+      const j = await reqJsonR("/reports/forecast");
+      fBody.appendChild(el("p", "helper-text", (j.label || "Projection") + (activeDemo() ? " (Sample figures in this demo.)" : "")));
+      const rr = j.run_rate || {};
+      fBody.appendChild(el("p", "helper-text", "Run-rate: in " + fmtMoney(rr.avg_monthly_in) + " / out " + fmtMoney(rr.avg_monthly_out) + " / net " + fmtMoney(rr.avg_monthly_net) + " a month on average."));
+      if (rr.basis) fBody.appendChild(el("p", "helper-text", rr.basis));
+      const weeks = (j.look_ahead && j.look_ahead.weeks) || [];
+      for (const w of weeks.slice(0, 8)) fBody.appendChild(el("p", "helper-text", "Week of " + (w.week_start || w.start || "") + ": in " + fmtMoney(w.due_in != null ? w.due_in : w["in"]) + ", out " + fmtMoney(w.due_out != null ? w.due_out : w.out) + "."));
+      if (!weeks.length) fBody.appendChild(el("p", "helper-text", "No dated amounts are due in the look-ahead window."));
+    } catch (err) { fBody.appendChild(el("p", "helper-text", err.message || "The forecast could not be loaded.")); }
+  })();
+  // Schedule
+  const sBody = repCard(host, "Scheduled reports", "Have this report emailed on a rhythm you choose.");
+  const sStatus = el("p", "w6-status"); sStatus.setAttribute("role", "status");
+  (async () => {
+    let sched = null;
+    try { sched = await reqJsonR("/reports/schedule"); } catch { sched = null; }
+    if (!sched) { sBody.appendChild(el("p", "helper-text", "The schedule could not be loaded.")); return; }
+    const form = el("form", "form-grid");
+    const enIn = el("input"); enIn.type = "checkbox"; enIn.checked = !!sched.enabled;
+    const freqSel = el("select");
+    for (const v of ["weekly", "monthly"]) { const o = el("option", null, v); o.value = v; if (sched.frequency === v) o.selected = true; freqSel.appendChild(o); }
+    const emailIn = el("input"); emailIn.type = "email"; emailIn.value = sched.email || "";
+    const clientIn2 = el("input"); clientIn2.type = "text"; clientIn2.value = sched.client || "";
+    const quietIn = el("input"); quietIn.type = "number"; quietIn.value = String(sched.quiet_days != null ? sched.quiet_days : 90);
+    form.append(repField("Send scheduled reports", enIn), repField("How often", freqSel), repField("Email to", emailIn), repField("Client (optional)", clientIn2), repField("Gone-quiet window (days)", quietIn));
+    const save = btn("btn btn-primary", "Save schedule"); save.type = "submit";
+    form.appendChild(save);
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      try {
+        if (activeDemo()) {
+          const d = activeDemo();
+          try { localStorage.setItem("zintria-batch-" + d.code + "-reportsched", JSON.stringify({ enabled: enIn.checked, frequency: freqSel.value, email: emailIn.value.trim(), client: clientIn2.value.trim(), quiet_days: Number(quietIn.value) || 90, last_sent: sched.last_sent || null })); } catch { /* session only */ }
+          sStatus.textContent = "Schedule saved. (Demo: saved in this browser only.)";
+          return;
+        }
+        await reqJsonR("/reports/schedule", { method: "PUT", body: { enabled: enIn.checked, frequency: freqSel.value, email: emailIn.value.trim(), client: clientIn2.value.trim(), quiet_days: Number(quietIn.value) || 90 } });
+        sStatus.textContent = "Schedule saved.";
+      } catch (err) { sStatus.textContent = err.message || "The schedule could not be saved."; }
+    });
+    sBody.append(form, sStatus);
+    if (sched.last_sent) sBody.appendChild(el("p", "helper-text", "Last sent: " + String(sched.last_sent).slice(0, 10)));
+  })();
 }

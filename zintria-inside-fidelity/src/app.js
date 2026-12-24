@@ -3,7 +3,7 @@
 // inline boot scripts — zboot veil, signed-in gating — written once, here).
 // Screens register themselves with the shell; the shell never reaches into a screen.
 
-import { SECTIONS, HOME, labelFor, bootRouter, navigate, goBack, goHome, backTarget, currentSection, onNavigate } from "./router.js";
+import { SECTIONS, HOME, labelFor, bootRouter, navigate, goBack, goHome, backTarget, hasBackTarget, currentSection, onNavigate } from "./router.js";
 import { loadSession, firstLoadCompat, loadGrants, loadViewedRole, applyRole, getState, setSession, setRealRole, setViewedRole, setPack, roleOptions, pickerVisible, subscribe, setDemoDismissed, loadDemoDismissed, loadWorkspaceCache, saveWorkspaceCache } from "./state.js";
 import { flushQueue, apiFetch, authHeaders } from "./api.js";
 import { mountMyDay } from "./myday.js";
@@ -27,6 +27,10 @@ import { mountApprovals } from "./approvals.js";
 import { mountContacts, mountClients, mountCalendar, mountDelegation, mountActivity, mountBilling, mountGiaPage } from "./gap-pages.js";
 import { mountMarketing } from "./marketing.js";
 import { mountScout } from "./scout.js";
+import { mountHelp } from "./help.js";
+import { mountNoticed } from "./noticed.js";
+import { mountBillingBanner } from "./billing-banner.js";
+import { initAppearance } from "./appearance.js";
 import { mountUrgent, mountBlocked } from "./subviews.js";
 import { signOut } from "./state.js";
 import { DEMOS, activeDemo, enterDemo, exitDemoMode } from "./domain.js";
@@ -66,9 +70,9 @@ export function registerScreen(canonical, mount) {
 // from Setup / Settings & help, and L1-01 was rewritten in the same
 // round to hard-code this ruled order (Amendment 2 as its source).
 const NAV_GROUPS = Object.freeze([
-  { label: "Workspace", sections: ["myday", "gia", "messages", "contacts", "clients", "calendar", "reminders", "meetings", "docs", "travel", "finance", "zs46", "reports", "connections", "support"] },
+  { label: "Workspace", sections: ["myday", "gia", "messages", "contacts", "clients", "calendar", "reminders", "meetings", "docs", "travel", "finance", "zs46", "reports", "connections", "support", "help"] },
   { label: "Setup", sections: ["onboarding", "delegation", "activity"] },
-  { label: "Growth", sections: ["marketing", "approvals"] },
+  { label: "Growth", sections: ["marketing", "approvals", "scout"] },
   { label: "", sections: ["settings", "team", "billing"] },
 ]);
 // Icons lifted from the repo's workspace.html nav (its own glyph per
@@ -144,6 +148,25 @@ function renderRail() {
 }
 
 
+
+// --- Shell Back pill (Julie's ruling, 24 Dec 2026: "theres no back
+// button on any of the pages"). ONE pill, shell-owned, at the top of
+// #shell-main above every page's heading. It rides the router's own
+// explicit stack — the label is rendered from backTarget() so the
+// words and the destination can never disagree, the click is the
+// router's goBack() (which re-checks the role gate on arrival, so Back
+// can never land on a page the current role cannot open), and the
+// pill paints only while the stack has somewhere to go: on a cold
+// landing it is absent, never a dead control. The reference build has
+// no page Back button — this is a deliberate, ruled exception.
+function paintBackPill() {
+  const pill = document.getElementById("shell-back");
+  if (!pill) return;
+  if (!hasBackTarget()) { pill.hidden = true; pill.style.display = "none"; return; }
+  pill.textContent = "← Back to " + labelFor(backTarget());
+  pill.hidden = false;
+  pill.style.display = "";
+}
 
 function paintCurrent() {
   const cur = currentSection();
@@ -552,6 +575,14 @@ async function openWorkspaceSwitcher() {
       const sw = document.createElement("button"); sw.type = "button"; sw.className = "btn btn-sm"; sw.textContent = "Switch";
       sw.addEventListener("click", onSwitch);
       r.appendChild(sw);
+      // The whole row is the click target, not just the small Switch
+      // button: a row that names a workspace reads as clickable, and
+      // clicking its name did nothing — Julie hit exactly that in the
+      // preview (24 Dec 2026, "why cant i click into the demos"). The
+      // button keeps its own handler; a click that lands on the button
+      // is left to it so the switch fires exactly once.
+      r.classList.add("ws-row-clickable");
+      r.addEventListener("click", (e) => { if (!e.target.closest("button")) onSwitch(); });
     } else {
       const pill = document.createElement("span"); pill.className = "status draft"; pill.textContent = pillText || "Current";
       r.appendChild(pill);
@@ -989,6 +1020,7 @@ export function boot() {
   // Foundations boot order: session -> storage compat (A19: legacy outbox drains
   // into the one queue before any flush) -> grants -> viewed role -> first paint.
   loadSession();
+  initAppearance(); // Item Q: per-user light mode — cached choice paints at boot, server preference reconciles
   // FIDELITY REBUILD (leak-diagnosis 5a): a restored stored token must clear any
   // surviving demo key at boot — deliberate demo entry always happens after boot.
   if (getState().token && sessionStorage.getItem("zintria_try_demo")) exitDemoMode();
@@ -1062,6 +1094,14 @@ export function boot() {
   initGia(); // Wave 5: the ONE Gia surface is shell-level, initialised once at boot (no router section)
   paintCurrent();
   onNavigate(paintCurrent);
+  // Back pill: wired once, repainted on every arrival (the stack it
+  // reads changes exactly when navigation does).
+  const backPill = document.getElementById("shell-back");
+  if (backPill) backPill.addEventListener("click", () => goBack());
+  paintBackPill();
+  onNavigate(paintBackPill);
+  mountBillingBanner(); // Item E: billing access banner — loads on boot/navigation only, never polls
+  mountNoticed(); // WS7: the "We've noticed" nudge — shell-level, loads on boot/navigation, never polls
   // Follow-up fix 2: rail badges (My Day count, Inbox dot, Approvals pill,
   // and the topbar notification dot they share paintRailBadges with) are
   // data-driven, so they must repaint whenever the underlying records
@@ -1142,5 +1182,6 @@ registerScreen("marketing", { mount: (el) => mountMarketing(el) });
 registerScreen("urgent", { mount: (el) => mountUrgent(el) });
 registerScreen("blocked", { mount: (el) => mountBlocked(el) });
 registerScreen("scout", { mount: (el) => mountScout(el) });
+registerScreen("help", { mount: (el) => mountHelp(el) });
 
 boot();

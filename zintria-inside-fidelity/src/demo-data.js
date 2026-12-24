@@ -69,6 +69,40 @@ function finRow(id, reference, party, amount, dueIso, status, clientProfileId = 
     clientProfileId, client_profile_id: clientProfileId,
   };
 }
+function billRow(id, reference, party, amount, dueIso, deskStatus, statusLabel) {
+  // WS12: a bill is a finance document of kind "expense" (the
+  // server's own mapping — "bill" is the product's word for it).
+  return {
+    id, tenant_id: "demo", kind: "expense",
+    status: deskStatus === "draft" ? "draft" : "sent", desk_status: deskStatus,
+    status_label: statusLabel || (deskStatus === "paid" ? "Paid" : deskStatus === "draft" ? "Draft — not sent yet" : "Unpaid"),
+    party_id: null, party_name: party, reference, currency: "GBP",
+    amount_ex_vat: amount, vat_amount: 0, amount_inc_vat: amount,
+    description: reference + " · " + party, due_at: dueIso,
+    sent_to: null, sent_at: null, local_link: null, lines: [],
+    paid_at: deskStatus === "paid" ? dueIso : null, paid_amount: deskStatus === "paid" ? amount : null, paid_by: deskStatus === "paid" ? "Sample payment" : null,
+    invented_by_ai: false, email_sent: false, card_charged: false, sandbox: true, live_connector: false,
+    clientProfileId: null, client_profile_id: null,
+  };
+}
+function quoteRow(id, reference, party, lines, deskStatus, opts = {}) {
+  // WS13: a quote is a finance document of kind "quote"; its total is
+  // CALCULATED from its lines here exactly as the server calculates.
+  const ls = (lines || []).map((l) => ({ ...l, line_total: Math.round(l.quantity * l.unit_amount * 100) / 100 }));
+  const total = Math.round(ls.reduce((n, l) => n + l.line_total, 0) * 100) / 100;
+  return {
+    id, tenant_id: "demo", kind: "quote",
+    status: "draft", desk_status: deskStatus,
+    status_label: { draft: "Draft", sent: "Sent", accepted: "Accepted", declined: "Declined", expired: "Expired", converted: "Converted to invoice" }[deskStatus] || "Draft",
+    party_id: null, party_name: party, reference, currency: "GBP",
+    amount_ex_vat: total, vat_amount: 0, amount_inc_vat: total,
+    description: opts.description || (reference + " · " + party), due_at: opts.valid_until || null,
+    sent_to: null, sent_at: opts.sent_at || null, local_link: opts.local_link || null, lines: ls,
+    paid_at: null, paid_amount: null, paid_by: null,
+    invented_by_ai: false, email_sent: false, card_charged: false, sandbox: true, live_connector: false,
+    clientProfileId: null, client_profile_id: null,
+  };
+}
 function approval(id, summary, reason, requestedById = null) {
   return {
     id, tenant_id: "demo", status: "pending", action_summary: summary, reason,
@@ -195,6 +229,138 @@ function buildDashboard(ds) {
   };
 }
 
+// WS7 (24 Dec 2026) — Gia's proactive findings for the demo, the twin of
+// the server's GET /gia/noticed: the SAME findings the ask flow computes
+// (better_plan's cards + diagnosis's cover card), computed here from
+// this dataset's own records — overdue finance rows, waiting approvals,
+// overdue tasks, and the blocked items that are the dataset's open
+// cover gaps. Sentence shapes mirror better_plan/diagnosis so the demo
+// speaks with the product's voice; every figure is summed or counted
+// from the rows above, never written into this function. A prepared
+// cover approval in the records names the remedy — nobody is invented.
+const NOTICED_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const NOTICED_NUMS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+function demoNoticedCards(ds) {
+  const gbp = (n) => "£" + Number(n || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const spoken = (iso) => { const d = new Date(String(iso || "") + "T12:00:00"); return isNaN(d) ? "" : d.getDate() + " " + NOTICED_MONTHS[d.getMonth()]; };
+  const num = (n, cap) => { const w = NOTICED_NUMS[n] || String(n); return cap ? w.charAt(0).toUpperCase() + w.slice(1) : w; };
+  const joinLabels = (arr) => arr.filter(Boolean).join(", ");
+  const cards = [];
+  const inv = (ds.finance || []).filter((r) => r.desk_status === "unpaid" && (r.due_at || "") < TODAY)
+    .sort((a, b) => String(a.due_at).localeCompare(String(b.due_at)));
+  if (inv.length) {
+    const total = inv.reduce((n, r) => n + Number(r.amount_inc_vat || 0), 0);
+    const oldest = inv[0];
+    const party = String(oldest.party_name || "").split(" · ")[0] || "the customer";
+    cards.push({ key: "invoices", title: "Overdue invoices",
+      cause: inv.length === 1
+        ? `One invoice is overdue: ${party}, due ${spoken(oldest.due_at) || "some time ago"}, totalling ${gbp(total)}.`
+        : `${num(inv.length, true)} invoices are overdue, totalling ${gbp(total)}. The oldest is ${party}, due ${spoken(oldest.due_at) || "some time ago"}.`,
+      records: joinLabels(inv.map((r) => [String(r.party_name || "").split(" · ")[0], r.reference].filter(Boolean).join(" "))),
+      effect: "Money you're owed stays unpaid, which tightens cash for wages and bills.",
+      fix: `Save a chase message to ${party} as a draft for you to check. Nothing is sent.` });
+  }
+  const appr = ds.approvals || [];
+  if (appr.length) {
+    cards.push({ key: "approvals", title: "Decisions waiting",
+      cause: `${num(appr.length, true)} approval${appr.length === 1 ? " is" : "s are"} waiting for a decision.`,
+      records: joinLabels(appr.map((a) => a.action_summary)),
+      effect: "Anything that depends on these decisions can't move, and the people who asked are left waiting.",
+      fix: "Add a My Day task to go through the waiting approvals today." });
+  }
+  const od = (ds.tasks || []).filter((t) => !t.done && t.status !== "completed" && (t.due_at || "") < TODAY)
+    .sort((a, b) => String(a.due_at).localeCompare(String(b.due_at)));
+  if (od.length) {
+    cards.push({ key: "overdue", title: "Overdue work",
+      cause: od.length === 1
+        ? `One task is overdue: ${od[0].title}, due ${spoken(od[0].due_at) || "some time ago"}.`
+        : `${num(od.length, true)} tasks are overdue. The oldest, ${od[0].title}, was due ${spoken(od[0].due_at) || "some time ago"}.`,
+      records: joinLabels(od.map((t) => t.title)),
+      effect: "Late work piles up on My Day and pushes other deadlines back.",
+      fix: "Add a My Day task to finish or re-date the overdue tasks, oldest first." });
+  }
+  const blocked = ds.blocked || [];
+  if (blocked.length) {
+    const coverAppr = appr.find((a) => /cover/i.test(a.action_summary || ""));
+    const first = blocked[0];
+    const cover = { key: "cover", title: "Cover gaps",
+      cause: `${first.title} — ${first.meta}.`,
+      records: joinLabels([...blocked.map((b) => b.title), ...(coverAppr ? [coverAppr.action_summary] : [])]),
+      effect: "That absence has nobody assigned to cover it in Zintria yet.",
+      fix: coverAppr
+        ? `Cover is already prepared and waiting in Approvals: ${coverAppr.action_summary}.`
+        : "Add a My Day task to fill the cover gaps, earliest first." };
+    // diagnosis.suggestions inserts cover after invoices, else first.
+    cards.splice(cards.length && cards[0].key === "invoices" ? 1 : 0, 0, cover);
+  }
+  // WS15: renewals — lapsed first, then due inside the 30-day
+  // window, from the dataset's renewal register + training expiries.
+  const renewalItems = [...(ds.renewals || [])];
+  for (const t of ds.training || []) {
+    if (t.expires_on) renewalItems.push({ name: t.person_name + " — " + t.course, expires_on: t.expires_on });
+  }
+  renewalItems.sort((a, b) => String(a.expires_on).localeCompare(String(b.expires_on)));
+  for (const r of renewalItems) {
+    const days = Math.round((Date.parse(r.expires_on) - Date.parse(TODAY)) / 86400000);
+    if (days > 30) continue;
+    cards.push({ key: "renewal:" + String(r.name).toLowerCase().replace(/\W+/g, "-"), title: days < 0 ? "Something has lapsed" : "Something is due soon",
+      cause: days < 0
+        ? `${r.name} lapsed ${-days} day${days === -1 ? "" : "s"} ago (it was due on ${spoken(r.expires_on)}).`
+        : `${r.name} is due on ${spoken(r.expires_on)} — ${days} day${days === 1 ? "" : "s"} from now.`,
+      records: r.name,
+      effect: "Until it is renewed, the cover or certificate it gives you is not in place.",
+      fix: "Add a My Day task to renew " + r.name + "." });
+  }
+  // WS13: a quote sent and gone quiet past the 7-day follow-up window.
+  for (const q of ds.finance || []) {
+    if (q.kind !== "quote" || q.desk_status !== "sent" || !q.sent_at) continue;
+    const quiet = Math.round((Date.parse(TODAY) - Date.parse(String(q.sent_at).slice(0, 10))) / 86400000);
+    if (quiet < 7) continue;
+    cards.push({ key: "quote-quiet:" + q.id, title: "A quote has gone quiet",
+      cause: `Quote ${q.reference} to ${q.party_name}, totalling ${gbp(q.amount_inc_vat)}, was sent ${quiet} days ago and there is no answer on the records.`,
+      records: [q.party_name, q.reference].filter(Boolean).join(" "),
+      effect: "Work quoted but not answered cannot be planned or booked in.",
+      fix: `Save a follow-up message to ${q.party_name} as a draft for you to check. Nothing is sent.` });
+  }
+  // WS20: a category over its budget this month.
+  {
+    const month = TODAY.slice(0, 7);
+    const spentBy = {};
+    for (const e of ds.expenseRecords || []) {
+      if (String(e.spent_on).slice(0, 7) === month) spentBy[e.hmrc_category] = (spentBy[e.hmrc_category] || 0) + Number(e.amount || 0);
+    }
+    const WORDS = { premises: "Premises", stock: "Stock and materials", training: "Training", travel: "Travel", staff_costs: "Staff costs", marketing: "Advertising and marketing", office_costs: "Office, phone and software", clothing: "Clothing", financial_costs: "Bank and finance charges", legal_professional: "Legal and accountancy", client_entertaining: "Client entertaining", petty_cash: "Petty cash", other: "Other" };
+    for (const b of ds.budgets || []) {
+      if (b.month !== month) continue;
+      const spent = spentBy[b.category] || 0;
+      if (spent <= b.amount) continue;
+      cards.push({ key: `budget:${b.category}:${month}`, title: "Spending over budget",
+        cause: `${WORDS[b.category] || b.category} is over budget this month: ${gbp(spent)} spent against a budget of ${gbp(b.amount)} — ${gbp(spent - b.amount)} over.`,
+        records: (WORDS[b.category] || b.category) + " · " + month,
+        effect: "Spending past the budget eats the month's margin unless it is pulled back.",
+        fix: "Add a My Day task to review " + (WORDS[b.category] || b.category) + " spending." });
+    }
+  }
+  // WS21: timesheets outstanding for this week.
+  if ((ds.rotaShifts || []).length) {
+    const done = new Set((ds.timesheets || []).filter((t) => t.status === "approved").map((t) => t.rota_shift_id));
+    const out = (ds.rotaShifts || []).filter((s) => s.works_on <= TODAY && !done.has(s.id) && !(ds.absences || []).some((a) => a.person_name === s.person_name && a.starts_on <= s.works_on && a.ends_on >= s.works_on));
+    if (out.length) {
+      const names = [...new Set(out.map((s) => s.person_name))];
+      cards.push({ key: "timesheets:week", title: "Timesheets outstanding",
+        cause: `${num(out.length, true)} shift${out.length === 1 ? "" : "s"} this week have no approved timesheet yet (${names.join(", ")}). Pay runs on approved actual hours.`,
+        records: joinLabels(out.map((s) => s.person_name + " " + s.works_on)),
+        effect: "Unapproved hours cannot count for pay, so the pay run waits or runs on planned hours.",
+        fix: "Add a My Day task to collect and approve this week's timesheets." });
+    }
+  }
+  return cards.map((c, i) => ({
+    id: "demo-noticed-" + c.key, key: c.key, suggestion: true,
+    title: `Suggestion ${i + 1}: ${c.title}`,
+    rows: [["Cause", c.cause], ["Records", c.records || "—"], ["Knock-on", c.effect], ["Fix", c.fix]],
+  }));
+}
+
 // ------------------------------------------------------------ lh — Little Horizons (nursery)
 // Ported from zSeedDayNurseryDemo (legacy app.js:192). People: Priya Shah,
 // Tom Pell, Grace Lowe (try-demo nursery set); children Ava Quinn, Isla Brooks,
@@ -250,6 +416,62 @@ const LH = {
     finRow("inv-ly-p-1041", "LY-P-1041", "Helen Ellis · Little Horizons Nursery", 186, OVERDUE, "unpaid", "cl-lh-quinn"),
     finRow("inv-ly-p-1048", "LY-P-1048", "Nia Brooks · Little Horizons Nursery", 410, SOON, "unpaid", "cl-lh-brooks"),
     finRow("inv-ly-p-1039", "LY-P-1039", "Mina Brooks · Little Horizons Nursery", 410, addDays(TODAY, -9), "paid", "cl-lh-brooks"),
+    billRow("bill-lh-fresh", "BILL-2210", "Fresh Start Supplies", 240, SOON, "unpaid"),
+    billRow("bill-lh-receipt", "RCPT-118", "Fresh Start Supplies", 86.5, TODAY, "draft"),
+    quoteRow("q-lh-1", "Q-2026-031", "Brooks Family", [
+      { description: "Settling-in sessions (3)", quantity: 3, unit_amount: 25 },
+      { description: "Registration", quantity: 1, unit_amount: 30 },
+    ], "draft", { description: "Quote for Isla's settling-in" }),
+  ],
+  // WS12 mileage + WS20 budgets/expenses + WS15 renewals + WS16
+  // reviews + WS21 rota/timesheets — sample data for the restored
+  // Finance/Team surfaces, computed from by the demo twins below.
+  mileage: [
+    { id: "mil-lh-1", entry_on: TODAY.slice(0, 8) + "12", journey: "Training centre, Manchester", miles: 24, rate_pence: 45, note: "" },
+    { id: "mil-lh-2", entry_on: TODAY.slice(0, 8) + "18", journey: "Supplier visit, Fresh Start Supplies", miles: 11.5, rate_pence: 45, note: "" },
+  ],
+  expenseRecords: [
+    { id: "exp-lh-1", spent_on: TODAY.slice(0, 8) + "05", supplier: "Landlord", amount: 950, hmrc_category: "premises", project: "", notes: "December rent" },
+    { id: "exp-lh-2", spent_on: TODAY.slice(0, 8) + "09", supplier: "Fresh Start Supplies", amount: 132.4, hmrc_category: "stock", project: "", notes: "Nappies and wipes" },
+    { id: "exp-lh-3", spent_on: TODAY.slice(0, 8) + "15", supplier: "Course provider", amount: 85, hmrc_category: "training", project: "", notes: "Paediatric first aid refresher" },
+  ],
+  budgets: [
+    { category: "premises", month: TODAY.slice(0, 7), amount: 900 },
+    { category: "stock", month: TODAY.slice(0, 7), amount: 200 },
+  ],
+  pettyCash: [
+    { id: 1, entry_on: TODAY.slice(0, 8) + "02", kind: "in", purpose: "Tin topped up", amount: 100, taken_by: "", has_image: false, image: null },
+    { id: 2, entry_on: TODAY.slice(0, 8) + "09", kind: "out", purpose: "Batteries and stamps", amount: 12.5, taken_by: "Priya Shah", has_image: false, image: null },
+    { id: 3, entry_on: TODAY.slice(0, 8) + "15", kind: "out", purpose: "Milk and tea for the rooms", amount: 6.75, taken_by: "Tom Pell", has_image: false, image: null },
+  ],
+  renewals: [
+    { id: "ren-lh-1", name: "Public liability insurance", kind_label: "Insurance", expires_on: addDays(TODAY, 18), owner_name: "Business Owner", note: "Renew with the same insurer", doc_link: "", history: [], source: "register" },
+    { id: "ren-lh-2", name: "Fire alarm service contract", kind_label: "Contract", expires_on: addDays(TODAY, -6), owner_name: "Business Owner", note: "", doc_link: "", history: [], source: "register" },
+  ],
+  reviewSettings: { review_link: "https://example.com/reviews/little-horizons", quiet_days: 90 },
+  reviewAsks: [
+    { id: "ra-lh-1", document_id: "inv-ly-p-1039", customer_name: "Mina Brooks", status: "prepared", prepared_at: at(TODAY, "09:12"), asked_at: null, message: "Hi Mina,\n\nThank you for your business — it means a lot to us at Little Horizons Nursery. If you have a moment, we would really appreciate a review of your experience:\nhttps://example.com/reviews/little-horizons\n\nThank you again." },
+    { id: "ra-lh-2", document_id: null, customer_name: "Quinn Family", status: "asked", prepared_at: at(addDays(TODAY, -20), "10:00"), asked_at: at(addDays(TODAY, -20), "10:05"), message: "" },
+  ],
+  contracts: [
+    { id: "con-lh-priya", person_name: "Priya Shah", contract_type: "employment", job_title: "Room Lead · Babies", starts_on: "2024-09-02", probation_ends_on: "2025-03-02", review_on: addDays(TODAY, 40), status: "signed", notes: "" },
+  ],
+  training: [
+    { id: "tr-lh-priya-fa", person_name: "Priya Shah", course: "Paediatric first aid", course_type: "first_aid", done_on: addDays(TODAY, -344), expires_on: addDays(TODAY, 21), certificate_ref: "PFA-2211", notes: "" },
+    { id: "tr-lh-tom-sg", person_name: "Tom Pell", course: "Safeguarding refresher", course_type: "safeguarding", done_on: addDays(TODAY, -90), expires_on: addDays(TODAY, 275), certificate_ref: "", notes: "" },
+  ],
+  rotaShifts: [
+    { id: "sh-lh-1", person_name: "Priya Shah", works_on: addDays(TODAY, -2), starts_at: "08:00", ends_at: "16:00" },
+    { id: "sh-lh-2", person_name: "Grace Lowe", works_on: addDays(TODAY, -1), starts_at: "09:00", ends_at: "17:00" },
+    { id: "sh-lh-3", person_name: "Tom Pell", works_on: TODAY, starts_at: "08:00", ends_at: "16:00" },
+    { id: "sh-lh-4", person_name: "Priya Shah", works_on: TODAY, starts_at: "08:00", ends_at: "16:00" },
+  ],
+  timesheets: [
+    { id: "ts-lh-1", rota_shift_id: "sh-lh-1", person_name: "Priya Shah", works_on: addDays(TODAY, -2), actual_start: "08:10", actual_end: "16:00", break_minutes: 30, status: "approved", recorded_by_name: "Priya Shah", corrections: [] },
+    { id: "ts-lh-2", rota_shift_id: "sh-lh-2", person_name: "Grace Lowe", works_on: addDays(TODAY, -1), actual_start: "09:00", actual_end: "17:30", break_minutes: 30, status: "recorded", recorded_by_name: "Grace Lowe", corrections: [] },
+  ],
+  absences: [
+    { id: "abs-lh-tom", person_name: "Tom Pell", kind_label: "Sick", starts_on: TODAY, ends_on: TODAY, status_label: "Approved", note: "Rang in at 07:45" },
   ],
   documents: [
     doc("doc-lh-fees", "Parent fees · December.pdf", "Fees", "LY-P-1041 · LY-P-1048 · LY-P-1039", "Sample parent fee statement for Little Horizons Nursery."),
@@ -471,6 +693,18 @@ const CN = {
     clientRec("cl-cn-morgan", "HB-CL-002", "J. Morgan", "active", "Oak Street rear extension · first fix under way."),
     clientRec("cl-cn-parish", "HB-CL-003", "Parish Council", "archived", "Hall roof recover · quote awaiting decision."),
   ],
+  // WS17 sample broadcast data: emails, recorded consent and groups
+  // on the client records themselves (the marking lives on the
+  // record, as in the real build). One client has no consent
+  // recorded; one has opted out (suppression list below).
+  broadcastClients: [
+    { id: "cl-cn-homes", name: "Sample Homes Ltd", email: "office@samplehomes.example", marketing_consent: true, groups: ["site-updates"] },
+    { id: "cl-cn-morgan", name: "J. Morgan", email: "j.morgan@example.com", marketing_consent: true, groups: ["site-updates"] },
+    { id: "cl-cn-parish", name: "Parish Council", email: "clerk@parish.example", marketing_consent: false, groups: [] },
+    { id: "cl-cn-elite", name: "Elite Electrics", email: "team@elite.example", marketing_consent: true, groups: [] },
+  ],
+  broadcastSuppressions: ["team@elite.example"],
+  broadcasts: [],
   drafts: [
     draftRec("dr-cn-1", "Riverside mews — progress note", "Sample Homes Ltd", "Hello,\n\nHere is this week's progress note for Riverside mews phase 2, including the scaffold variation waiting for approval.\n\nRegards,\nHartley Builders"),
     draftRec("dr-cn-2", "Oak Street first-fix walk-through", "J. Morgan", "Hello,\n\nConfirming the first-fix walk-through at Oak Street, so you can see the electrics before plasterboard.\n\nRegards,\nHartley Builders"),
@@ -490,6 +724,17 @@ const CN = {
     finRow("inv-cn-hb-2207", "HB-2207", "Sample Homes Ltd · Riverside mews phase 2", 48500, OVERDUE, "unpaid", "cl-cn-homes"),
     finRow("inv-cn-hb-2208", "HB-2208", "J. Morgan · Oak Street rear extension", 12500, SOON, "unpaid", "cl-cn-morgan"),
     finRow("inv-cn-hb-2209", "HB-2209", "Parish Council · Hall roof deposit", 2000, TODAY, "paid", "cl-cn-parish"),
+    billRow("bill-cn-clearspan", "BILL-087", "ClearSpan Scaffolding", 1800, addDays(TODAY, 9), "unpaid"),
+    quoteRow("q-cn-hall", "Q-2026-014", "Parish Council", [
+      { description: "Hall roof recover — strip and re-cover", quantity: 1, unit_amount: 18500 },
+      { description: "Scaffold hire (weeks)", quantity: 2, unit_amount: 450 },
+    ], "accepted", { description: "Quote for the hall roof recover", valid_until: addDays(TODAY, 30) }),
+    quoteRow("q-cn-quiet", "Q-2026-009", "Sample Homes Ltd", [
+      { description: "Riverside mews phase 3 — groundwork", quantity: 1, unit_amount: 9200 },
+    ], "sent", { description: "Quote for phase 3 groundwork", sent_at: at(addDays(TODAY, -12), "10:30"), valid_until: addDays(TODAY, 18) }),
+  ],
+  schedules: [
+    { id: "sch-cn-1", template_document_id: "inv-cn-hb-2208", template_reference: "HB-2208", template_party: "J. Morgan · Oak Street rear extension", frequency: "monthly", interval_count: 1, start_on: addDays(TODAY, -34), end_mode: "never", end_on: null, end_count: null, mode: "draft", state: "active", next_due_on: addDays(TODAY, -3), raised_count: 1, raises: [{ due_on: addDays(TODAY, -34), document_id: "inv-cn-hb-2208", mode: "draft", raised_at: at(addDays(TODAY, -34), "09:00") }] },
   ],
   documents: [
     doc("doc-cn-rams-riv", "RAMS · Brickwork Riverside.pdf", "Risk assessment", "Scaffold and exclusion zones · Riverside mews", "Sample RAMS for Hartley Builders · Riverside mews brickwork."),
@@ -809,13 +1054,59 @@ export function demoResolve(code, url) {
   if (!m && !bare) return null;
   const path = m ? m[1] : url;
   const clean = path.split("?")[0];
-  if (SHELL_EXEMPT.some((rx) => rx.test(path))) return null;
-  if (CONFIG_EXEMPT.some((rx) => rx.test(clean))) return null;
   const seg = clean.split("/").filter(Boolean);
   const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
   const ok = (obj) => json(200, obj);
   const items = (arr) => ok({ items: arr });
   const byId = (arr, id) => arr.find((x) => x.id === id) || null;
+  // FIX ROUND 2 (checker area 7): the demo task list is a persisted
+  // localStorage store once the Tasks page has saved it (reminders.js
+  // writes zintria-batch-<code>-tasklist on every demo mutation — the
+  // same one-store pattern as studioposts/taskextras). Reads must serve
+  // THAT list, not only the seed: a task created in the demo is not in
+  // ds.tasks, so the detail route 404'd it and its sub-steps/comments
+  // (saved under taskextras) were thrown away on reopen.
+  const storedTaskList = () => { try { const raw = localStorage.getItem("zintria-batch-" + code + "-tasklist"); if (raw != null) { const v = JSON.parse(raw); if (Array.isArray(v)) return v; } } catch { /* seed */ } return null; };
+  const effectiveTasks = () => storedTaskList() || (ds.tasks || []);
+
+
+  // ---- FRONTEND BATCH (24 Dec 2026, items A–P/O): demo twins for the
+  // new routes. All sample, computed from this dataset or from the
+  // batch's localStorage stores (key prefix zintria-batch-<code>-).
+  // Placed BEFORE the shell/config exemptions because /billing/ is a
+  // config exemption and the batch's billing twin must still answer.
+  {
+    const store = (name, seed) => { try { const raw = localStorage.getItem("zintria-batch-" + code + "-" + name); if (raw != null) { const v = JSON.parse(raw); if (v !== null && v !== undefined) return v; } } catch { /* seed */ } return seed; };
+    const qs = new URLSearchParams(path.split("?")[1] || "");
+    const taxMonthOf = (isoDay) => { const d = new Date(String(isoDay).slice(0, 10) + "T12:00:00"); let start; if (d.getDate() >= 6) start = new Date(d.getFullYear(), d.getMonth(), 6); else { const p = new Date(d.getFullYear(), d.getMonth(), 0); start = new Date(p.getFullYear(), p.getMonth(), 6); } const end = new Date(start.getFullYear(), start.getMonth() + 1, 5); const fmtD = (x) => iso(x); return { start: fmtD(start), end: fmtD(end), label: fmtD(start) + " – " + fmtD(end), statement_due: fmtD(new Date(end.getFullYear(), end.getMonth(), end.getDate() + 14)) }; };
+    if (clean === "/billing/subscription") return ok({ subscription: { id: "demo-sub", tenant_id: "demo", plan_code: "team", billing_period: "monthly", status: "active", seats_limit: 5, units_included: 0, overage_cents_per_unit: 0, hard_cap_units: 0, design_partner_agreement_id: null, current_period_start: TODAY, current_period_end: addDays(TODAY, 30) }, entitlements: null, live_charges: false, stripe: { status: "active", seats: 5, currency: "GBP", current_period_end: addDays(TODAY, 30), cancel_at_period_end: false, last_payment_failed_at: null, has_customer: true }, access: { state: "full", message: "" }, sample: true });
+    if (clean === "/preferences/me") return ok({ tenant_id: "demo", user_id: "demo-owner", prefs: store("prefs", {}), updated_at: null });
+    if (clean === "/account/sessions") return ok({ items: [{ id: "demo-session-current", current: true, user_agent: "This browser (demo)", ip: "", created_at: at(TODAY, "08:00"), last_seen_at: at(TODAY, "09:00") }, { id: "demo-session-other", current: false, user_agent: "Sample second session", ip: "", created_at: at(addDays(TODAY, -2), "18:30"), last_seen_at: at(addDays(TODAY, -1), "09:15") }] });
+    if (clean === "/ownership/transfers") { const t = store("transfers", { outgoing: [], incoming: [] }); return ok(t); }
+    if (clean === "/finance/subcontractors") return ok({ items: store("subs", [{ id: 1, name: "Sample Subcontractor One", cis_status: "standard", status_label: "Standard rate — registered (20%)", rate: 20, utr: "" }, { id: 2, name: "Sample Subcontractor Two", cis_status: "gross", status_label: "Gross payment status (no deduction)", rate: 0, utr: "" }]) });
+    if (clean === "/finance/cis/monthly") { const month = qs.get("month") || TODAY; const tm = taxMonthOf(month); const entries = store("cis", []); const subs = store("subs", []); const rows = []; for (const sub of subs) { const mine = entries.filter((e) => String(e.subcontractor_id) === String(sub.id) && e.date >= tm.start && e.date <= tm.end); if (!mine.length) continue; rows.push({ subcontractor_id: sub.id, name: sub.name, cis_status: sub.cis_status, rate: sub.rate, utr: sub.utr || "", bills: mine.length, gross: mine.reduce((n, e) => n + (+e.bill_total || 0), 0), labour: mine.reduce((n, e) => n + (+e.labour || 0), 0), materials: mine.reduce((n, e) => n + (+e.materials || 0), 0), deductions: Math.round(mine.reduce((n, e) => n + (+e.deduction || 0), 0) * 100) / 100 }); } return ok({ tax_month: tm, rows, totals: { gross: rows.reduce((n, r) => n + r.gross, 0), deductions: Math.round(rows.reduce((n, r) => n + r.deductions, 0) * 100) / 100 }, note: "These are the figures for your CIS return for this tax month. Zintria does not file the return — you file it with HMRC, by the 19th after the tax month ends." }); }
+    if (clean === "/finance/cis/statement") { const sub = (store("subs", [])).find((x) => String(x.id) === String(qs.get("subcontractor_id"))); if (!sub) return json(422, { code: "invalid", message: "that subcontractor is not on record" }); const tm = taxMonthOf(qs.get("month") || TODAY); const mine = store("cis", []).filter((e) => String(e.subcontractor_id) === String(sub.id) && e.date >= tm.start && e.date <= tm.end); const ded = Math.round(mine.reduce((n, e) => n + (+e.deduction || 0), 0) * 100) / 100; return ok({ contractor_name: ds.company, tax_month_end: tm.end, tax_month_label: tm.label, statement_due_by: tm.statement_due, subcontractor_name: sub.name, subcontractor_utr: sub.utr || "", cis_status: sub.cis_status, rate: sub.rate, gross_paid: mine.reduce((n, e) => n + (+e.bill_total || 0), 0), materials: mine.reduce((n, e) => n + (+e.materials || 0), 0), deduction: ded, bills: mine.length, statement_owed: ded > 0, note: ded > 0 ? "A statement is owed to every subcontractor a deduction was taken from, within 14 days of the tax month's end." : "No deduction was taken this month, so a statement is good practice rather than a duty." }); }
+    if (seg[0] === "tasks" && seg[1] && !seg[2]) { const id = decodeURIComponent(seg[1]); const extras = store("taskextras", {}); const t = byId(effectiveTasks(), id); if (!t) { const ex0 = extras[id]; if (ex0) return ok({ id, subtasks: ex0.subtasks || [], comments: ex0.comments || [] }); return json(404, { code: "not_found", message: "Not in this demo." }); } const ex = extras[t.id] || { subtasks: [], comments: [] }; return ok({ ...t, subtasks: ex.subtasks, comments: ex.comments }); }
+    if (clean === "/records/client/duplicates") { const byName = {}; for (const c of ds.clients || []) { const k = String(c.displayName || c.name || "").trim().toLowerCase(); if (k) (byName[k] = byName[k] || []).push(c); } const groups = Object.values(byName).filter((g) => g.length > 1).map((g) => ({ key: g[0].displayName || g[0].name, records: g.map((c) => ({ id: c.id, name: c.displayName || c.name })) })); return ok({ kind: "client", groups }); }
+    { const tl = /^\/records\/client\/([^/]+)\/timeline$/.exec(clean); if (tl) { const c = byId(ds.clients || [], decodeURIComponent(tl[1])); if (!c) return json(404, { code: "not_found", message: "customer not found" }); const name = String(c.displayName || c.name || ""); const events = []; for (const d of ds.finance || []) { if (String(d.party_name || "").toLowerCase() !== name.toLowerCase()) continue; const label = { invoice: "Invoice", quote: "Quote", expense: "Bill", payment: "Payment", credit_note: "Credit note" }[d.kind] || d.kind; events.push({ when: String(d.paid_at || d.due_at || d.created_at || "").slice(0, 10), kind: d.kind, label, title: label + " " + (d.reference || "") + " — " + (d.status_label || ""), amount: d.amount_inc_vat }); } events.sort((a, b) => String(b.when).localeCompare(String(a.when))); return ok({ client: { id: c.id, name }, events, basis: "Assembled live from Finance documents and the comms log, matched by the customer's name as recorded on them." }); } }
+    if (clean === "/reports/range") { const fromD = qs.get("from") || TODAY.slice(0, 8) + "01"; const toD = qs.get("to") || TODAY; const client = (qs.get("client") || "").toLowerCase(); let tin = 0, tout = 0; const rin = [], rout = []; const byClient = {}; for (const d of ds.finance || []) { const dd = String(d.due_at || d.paid_at || "").slice(0, 10); if (!dd || dd < fromD || dd > toD) continue; if (client && String(d.party_name || "").toLowerCase() !== client) continue; const amt = +d.amount_inc_vat || 0; const e = { number: d.reference, party: d.party_name, date: dd, status: d.status, amount: amt, kind: d.kind }; const k = d.party_name || "—"; byClient[k] = byClient[k] || { "in": 0, out: 0, count: 0 }; byClient[k].count++; if (d.kind === "invoice") { rin.push(e); tin += amt; byClient[k]["in"] += amt; } else if (d.kind === "expense") { rout.push(e); tout += amt; byClient[k].out += amt; } } const paid = (ds.finance || []).filter((d) => d.kind === "invoice" && d.paid_at); const per = {}; for (const d of paid) { const days = Math.round((Date.parse(d.paid_at) - Date.parse(d.due_at || d.paid_at)) / 86400000); (per[d.party_name || "—"] = per[d.party_name || "—"] || []).push(days); } const lateRows = Object.entries(per).map(([name, arr]) => ({ client: name, invoices_paid: arr.length, average_days_late: Math.round(arr.reduce((a, b) => a + b, 0) / arr.length * 10) / 10, earliest: Math.min(...arr), latest: Math.max(...arr), spread_days: Math.max(...arr) - Math.min(...arr) })); const bestPer = {}; for (const d of paid) bestPer[d.party_name || "—"] = (bestPer[d.party_name || "—"] || 0) + (+d.amount_inc_vat || 0); return ok({ range: { from: fromD, to: toD, client: qs.get("client") || null, basis: "Every figure is taken straight from this business's invoices, bills and receipts in Finance for the period — the same records, the same totals.", money_in: Math.round(tin * 100) / 100, money_out: Math.round(tout * 100) / 100, net: Math.round((tin - tout) * 100) / 100, invoices_and_sales: rin, bills_and_costs: rout, by_client: Object.entries(byClient).map(([k, v]) => ({ client: k, ...v })) }, late_payers: { rows: lateRows, basis: "Worked out from invoices marked paid: the day each was paid against the day it was due." }, best_customers: { rows: Object.entries(bestPer).map(([k, v]) => ({ client: k, received: v, invoices_paid: paid.filter((d) => (d.party_name || "—") === k).length })).sort((a, b) => b.received - a.received), total_received: Object.values(bestPer).reduce((a, b) => a + b, 0), basis: "Money actually received in the period — invoices marked paid." }, gone_quiet: { rows: [], quiet_days: 90, basis: "Customers with at least three paid invoices whose last payment is older than the window you set." } }); }
+    if (clean === "/reports/forecast") return ok({ projection: true, label: "Projection — calculated from your records, not a promise.", look_ahead: { weeks: [] }, run_rate: { avg_monthly_in: 0, avg_monthly_out: 0, avg_monthly_net: 0, basis: "A straight average of the last three complete months, from the same Finance records. It is a projection, not a promise — it assumes the recent pattern carries on." }, sample: true });
+    if (clean === "/reports/schedule") return ok(store("reportsched", { enabled: false, frequency: "weekly", email: "", client: "", quiet_days: 90, last_sent: null }));
+    if (clean === "/studio/posts") return ok({ posts: store("studioposts", []), connected_providers: [] });
+    if (clean === "/handovers") return ok({ items: store("handovers", []) });
+    { const hm = /^\/handovers\/([^/]+)$/.exec(clean); if (hm) { const h = (store("handovers", [])).find((x) => String(x.id) === decodeURIComponent(hm[1])); return h ? ok(h) : json(404, { code: "not_found", message: "That handover was not found." }); } }
+    { const cm = /^\/records\/staff\/([^/]+)\/checklist$/.exec(clean); if (cm) { const p = byId(ds.staff || [], decodeURIComponent(cm[1])); if (!p) return json(404, { code: "not_found", message: "Not in this demo." }); const items = [{ key: "right_to_work", label: "Right-to-work check", done: !!p.rtw_checked_on, detail: p.rtw_checked_on ? "Recorded on the staff record." : "Record the document type seen, the date and who checked it. Zintria records the check — it does not verify documents with the Home Office." }, { key: "contract", label: "Contract issued and signed", done: (ds.contracts || []).some((c) => c.person_name === p.full_name && c.status === "signed"), detail: "Issue through Documents and track the signing there." }, { key: "pay_details", label: "Pay details for payroll", done: !!(p.pay_kind && p.pay_amount != null), detail: "Pay rate recorded for the pay-run pack." }, { key: "emergency_contact", label: "Emergency contact", done: !!p.emergency_contact_name, detail: p.emergency_contact_name || "Name and phone number for the person to contact in an emergency." }, { key: "training", label: "Training and checks (DBS where relevant)", done: (ds.training || []).some((t) => t.person_name === p.full_name), detail: "Added as they apply to the role; expiry dates appear on the renewals watch." }]; return ok({ person_name: p.full_name, items, outstanding: items.filter((i) => !i.done).length, complete: items.every((i) => i.done) }); } }
+    if (clean === "/org-chart") return ok({ nodes: (ds.staff || []).map((p) => ({ id: String(p.id), name: p.full_name || "", job_role: p.job_role || "", reports_to: null, reports_to_missing: false, reports_to_name: null })) });
+    if (clean === "/payroll/pack") return ok({ period: { from: TODAY.slice(0, 8) + "01", to: TODAY }, boundary: "This pack is prepared for whoever runs payroll — the business, its accountant or bureau. Zintria does not calculate tax or National Insurance and does not file with HMRC.", hours_csv: "", timesheets: { approved: 0, recorded_unapproved: 0, note: "Only approved actual hours count toward pay." }, absence: ds.absences || [], starters: [], leavers: [], pay_changes: [], toil_balances: [], cis_deductions: [], sample: true });
+    if (clean === "/absence/patterns") return ok({ settings: { episodes: 3, days: 8, window_days: 180, enabled: true }, flags: [] });
+    if (clean === "/absence/leave-balances") return ok({ balances: [], people: [], toil: [], sample: true });
+    if (clean === "/enquiry/settings") return ok({ enabled: false, token: "demo-sample-token", framing: "general", link: "", sample: true });
+    { const sm = /^\/documents\/([^/]+)\/sign-requests$/.exec(clean); if (sm) { const all = store("signreqs", {}); return ok({ document_id: decodeURIComponent(sm[1]), sign_status: null, version: 1, requests: all[decodeURIComponent(sm[1])] || [] }); } }
+    { const vm = /^\/office-files\/([^/]+)\/versions$/.exec(clean); if (vm) { const d = byId(ds.documents || [], decodeURIComponent(vm[1])); return ok({ items: d ? [{ version: d.version || 1, bytes: 0, filename: d.filename || d.title, created_at: d.created_at }] : [] }); } }
+    { const pm = /^\/gia\/prep\/([^/]+)$/.exec(clean); if (pm) { const kind = decodeURIComponent(pm[1]); if (kind === "rota") { const rows = [["Week starting", addDays(TODAY, 7)]]; for (const sh of (ds.rotaShifts || []).slice(0, 14)) rows.push([sh.person_name, addDays(sh.works_on, 7) + " " + sh.starts_at + "–" + sh.ends_at]); if (rows.length > 1) return ok({ card: { id: "demo-prep-rota", title: "Draft next week's rota from this week's pattern", rows } }); } return json(422, { code: "validation_error", message: "Gia preparations are available in a signed-in workspace. In this demo only the rota draft is computed, from the sample shifts." }); } }
+  }
+  if (SHELL_EXEMPT.some((rx) => rx.test(path))) return null;
+  if (CONFIG_EXEMPT.some((rx) => rx.test(clean))) return null;
 
   if (clean === "/dashboard") {
     // Pending approvals follow the decisions overlay (see above): My Day's
@@ -827,6 +1118,12 @@ export function demoResolve(code, url) {
       counts: { ...ds.dashboard.counts, pending_approvals: pend.length },
     });
   }
+  if (clean === "/gia/noticed") {
+    // WS7 (24 Dec 2026): the demo twin of the server's GET /gia/noticed —
+    // findings computed from this dataset's own records (demoNoticedCards).
+    const cards = demoNoticedCards(ds);
+    return ok({ ok: true, cards, count: cards.length });
+  }
   if (clean === "/search") {
     const q = (new URLSearchParams(path.split("?")[1] || "").get("q") || "").toLowerCase();
     const all = searchEntries(ds);
@@ -834,6 +1131,139 @@ export function demoResolve(code, url) {
     return ok({ q, items: hits });
   }
   if (clean === "/finance/documents") return items(ds.finance);
+  // ---- WS12–WS22 demo twins (24 Dec 2026): the restored Finance
+  // surfaces read the dataset's own sample records, computed the
+  // same way the server computes them. Writes in demo are handled
+  // by the pages' local stores (the demo notes say so).
+  if (clean === "/bank") return ok({ connected: false, available: false, accounts: [] });
+  if (clean === "/finance/mileage") {
+    const rows = (ds.mileage || []).map((e) => ({ ...e, amount: Math.round(e.miles * e.rate_pence) / 100 }));
+    return ok({ items: rows, total_miles: rows.reduce((n, e) => n + e.miles, 0), total_amount: Math.round(rows.reduce((n, e) => n + e.amount, 0) * 100) / 100 });
+  }
+  if (clean === "/finance/schedules") return items(ds.schedules || []);
+  if (clean === "/finance/budgets") {
+    const month = (new URLSearchParams(path.split("?")[1] || "").get("month")) || TODAY.slice(0, 7);
+    const CATS = { office_costs: "Office, phone and software", travel: "Travel", clothing: "Clothing", staff_costs: "Staff costs", stock: "Stock and materials", financial_costs: "Bank and finance charges", premises: "Premises", legal_professional: "Legal and accountancy", marketing: "Advertising and marketing", training: "Training", client_entertaining: "Client entertaining", other: "Other" };
+    const spent = {};
+    for (const e of ds.expenseRecords || []) {
+      if (String(e.spent_on).slice(0, 7) !== month) continue;
+      const c = CATS[e.hmrc_category] ? e.hmrc_category : "other";
+      spent[c] = (spent[c] || 0) + Number(e.amount || 0);
+    }
+    for (const e2 of ds.mileage || []) {
+      if (String(e2.entry_on).slice(0, 7) !== month) continue;
+      spent.travel = (spent.travel || 0) + (e2.miles * e2.rate_pence) / 100;
+    }
+    for (const e3 of ds.pettyCash || []) {
+      if (e3.kind !== "out" || String(e3.entry_on).slice(0, 7) !== month) continue;
+      spent.petty_cash = (spent.petty_cash || 0) + Number(e3.amount || 0);
+    }
+    const budgets = {};
+    for (const b of ds.budgets || []) if (b.month === month) budgets[b.category] = b.amount;
+    const itemsOut = Object.entries(CATS).map(([k, word]) => {
+      const b = budgets[k] != null ? budgets[k] : null;
+      const s = Math.round((spent[k] || 0) * 100) / 100;
+      return { category: k, label: word, budget: b, spent: s, left: b != null ? Math.round((b - s) * 100) / 100 : null, over: b != null && s > b };
+    });
+    return ok({ month, items: itemsOut, total_budget: Object.keys(budgets).length ? Object.values(budgets).reduce((a, b2) => a + b2, 0) : null, total_spent: Math.round(Object.values(spent).reduce((a, b2) => a + b2, 0) * 100) / 100 });
+  }
+  if (clean === "/finance/petty-cash") {
+    // WS12 amendment demo twin: the tin balance is calculated from
+    // the entries, oldest first, exactly like the server.
+    const rows = [...(ds.pettyCash || [])].sort((a, b) => String(a.entry_on).localeCompare(String(b.entry_on)) || a.id - b.id);
+    let bal = 0;
+    for (const e of rows) { bal += e.kind === "in" ? +e.amount : -e.amount; e.balance_after = Math.round(bal * 100) / 100; }
+    const putIn = rows.filter((e) => e.kind === "in").reduce((t, e) => t + (+e.amount || 0), 0);
+    const spentPc = rows.filter((e) => e.kind === "out").reduce((t, e) => t + (+e.amount || 0), 0);
+    return ok({ entries: [...rows].reverse(), put_in: Math.round(putIn * 100) / 100, spent: Math.round(spentPc * 100) / 100, balance: Math.round((putIn - spentPc) * 100) / 100 });
+  }
+  if (clean === "/finance/cashflow") {
+    const weeksWanted = Number(new URLSearchParams(path.split("?")[1] || "").get("weeks") || 8);
+    const monday = (iso) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+    const first = monday(TODAY);
+    const buckets = Array.from({ length: weeksWanted }, (_, i) => {
+      const ws = addDays(first, 7 * i);
+      return { week_start: ws, week_end: addDays(ws, 6), due_in: 0, due_out: 0, in_items: [], out_items: [], net: 0, running: null };
+    });
+    const overdueIn = [], overdueOut = [];
+    const place = (doc, isIn) => {
+      const due = String(doc.due_at || "").slice(0, 10);
+      if (!due) return;
+      const item = { id: doc.id, kind: doc.kind, party_name: doc.party_name || "", reference: doc.reference || "", amount: doc.amount_inc_vat, due_at: due };
+      if (due < TODAY) { (isIn ? overdueIn : overdueOut).push(item); return; }
+      const idx = Math.floor((Date.parse(monday(due)) - Date.parse(first)) / (7 * 86400000));
+      if (idx < 0 || idx >= weeksWanted) return;
+      if (isIn) { buckets[idx].due_in += doc.amount_inc_vat; buckets[idx].in_items.push(item); }
+      else { buckets[idx].due_out += doc.amount_inc_vat; buckets[idx].out_items.push(item); }
+    };
+    for (const d of ds.finance) {
+      if (d.kind === "invoice" && (d.desk_status === "unpaid" || d.desk_status === "sent")) place(d, true);
+      if (d.kind === "expense" && (d.desk_status === "unpaid" || d.desk_status === "sent")) place(d, false);
+    }
+    for (const b of buckets) { b.due_in = Math.round(b.due_in * 100) / 100; b.due_out = Math.round(b.due_out * 100) / 100; b.net = Math.round((b.due_in - b.due_out) * 100) / 100; }
+    return ok({ today: TODAY, weeks: buckets, overdue_in: overdueIn, overdue_out: overdueOut, overdue_in_total: overdueIn.reduce((n, i) => n + i.amount, 0), overdue_out_total: overdueOut.reduce((n, i) => n + i.amount, 0), bank_balance: null, note: "Due dates from your records — what is due, not a promise of what will be paid. Overdue amounts are shown separately, not folded into this week." });
+  }
+  if (clean === "/renewals") return items(ds.renewals || []);
+  if (clean === "/renewals/watch") {
+    const all = [...(ds.renewals || [])];
+    for (const t of ds.training || []) {
+      if (t.expires_on) all.push({ id: "record:training:" + t.id + ":expires_on", name: t.person_name + " — " + t.course, kind_label: "Record", expires_on: t.expires_on, owner_name: null, note: "From the training record — renew it there, or record the new date on that record.", doc_link: null, history: [], source: "record", record_kind: "training", record_id: t.id });
+    }
+    for (const it of all) {
+      const days = Math.round((Date.parse(it.expires_on) - Date.parse(TODAY)) / 86400000);
+      it.days = days;
+      it.state = days < 0 ? "lapsed" : days <= 30 ? "due" : "ok";
+    }
+    all.sort((a, b) => a.days - b.days);
+    return ok({ items: all, warn_days: 30 });
+  }
+  if (clean === "/reviews") return ok({ settings: ds.reviewSettings || { review_link: "", quiet_days: 90 }, asks: ds.reviewAsks || [] });
+  if (clean === "/broadcasts/audience") {
+    const q = new URLSearchParams(path.split("?")[1] || "");
+    const mode = q.get("mode") || "all";
+    const group = q.get("group");
+    const supp = new Set((ds.broadcastSuppressions || []).map((e) => e.toLowerCase()));
+    let rows = ds.broadcastClients || ds.clients || [];
+    if (mode === "group" && group) rows = rows.filter((r) => (r.groups || []).includes(group));
+    const recipients = []; let nc = 0, so = 0, ne = 0;
+    for (const r of rows) {
+      const email = String(r.email || "").trim();
+      if (!email) { ne++; continue; }
+      if (supp.has(email.toLowerCase())) { so++; continue; }
+      if (!r.marketing_consent) { nc++; continue; }
+      recipients.push({ record_id: r.id, name: r.name || r.displayName || "", email });
+    }
+    const groups = [...new Set((ds.broadcastClients || ds.clients || []).flatMap((r) => r.groups || []))].sort();
+    return ok({ recipients, recipient_count: recipients.length, excluded_no_consent: nc, excluded_suppressed: so, excluded_no_email: ne, groups });
+  }
+  if (clean === "/broadcasts") return items(ds.broadcasts || []);
+  if (clean === "/timesheets") {
+    const q = new URLSearchParams(path.split("?")[1] || "");
+    const weekStart = q.get("week") || (() => { const d = new Date(TODAY + "T00:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
+    const weekEnd = addDays(weekStart, 6);
+    const sheets = Object.fromEntries((ds.timesheets || []).map((t) => [t.rota_shift_id, t]));
+    const away = {};
+    for (const a of ds.absences || []) {
+      let d = a.starts_on;
+      while (d <= a.ends_on) { away[a.person_name.toLowerCase() + "|" + d] = a; d = addDays(d, 1); }
+    }
+    const hm = (t) => { const [h, m] = String(t).slice(0, 5).split(":").map(Number); return h * 60 + m; };
+    const hrs = (a, b, br = 0) => { let x = hm(a), y = hm(b); if (y <= x) y += 1440; return Math.round(Math.max(0, (y - x - br)) / 60 * 100) / 100; };
+    let outstanding = 0;
+    const itemsOut = (ds.rotaShifts || []).filter((s) => s.works_on >= weekStart && s.works_on <= weekEnd).map((s) => {
+      const item = { shift_id: s.id, person_name: s.person_name, works_on: s.works_on, planned_start: s.starts_at, planned_end: s.ends_at, planned_hours: hrs(s.starts_at, s.ends_at), timesheet: null, absence: null };
+      const ab = away[s.person_name.toLowerCase() + "|" + s.works_on];
+      const ts = sheets[s.id];
+      if (ab) { item.absence = { kind_label: ab.kind_label, note: ab.note || "", status_label: ab.status_label }; item.state = "absent"; }
+      else if (ts) {
+        item.timesheet = { ...ts, planned_hours: item.planned_hours, actual_hours: hrs(ts.actual_start, ts.actual_end, ts.break_minutes), diff_hours: Math.round((hrs(ts.actual_start, ts.actual_end, ts.break_minutes) - item.planned_hours) * 100) / 100, late_minutes: hm(ts.actual_start) - hm(s.starts_at) };
+        item.state = ts.status;
+        if (ts.status !== "approved") outstanding++;
+      } else { item.state = "missing"; if (s.works_on <= TODAY) outstanding++; }
+      return item;
+    });
+    return ok({ week_start: weekStart, week_end: weekEnd, items: itemsOut, outstanding, can_approve: true, viewer_name: "Business Owner" });
+  }
   if (seg[0] === "finance" && seg[1] === "documents" && seg[2]) { const r = byId(ds.finance, decodeURIComponent(seg[2])); return r ? ok(r) : json(404, { code: "not_found", message: "Not in this demo." }); }
   if (clean === "/finance/spending") return items([]);
   if (clean === "/debt-actions") return items([]);
@@ -859,7 +1289,7 @@ export function demoResolve(code, url) {
   if (clean === "/tasks") {
     const qs = new URLSearchParams(path.split("?")[1] || "");
     const want = (qs.get("status") || "").toLowerCase();
-    let rows = ds.tasks || [];
+    let rows = effectiveTasks();
     if (want === "completed") rows = rows.filter((t) => t.done || t.status === "completed");
     else if (want === "open") rows = rows.filter((t) => !t.done && t.status !== "completed");
     return items(rows);
@@ -872,13 +1302,54 @@ export function demoResolve(code, url) {
   if (clean === "/travel/requests") return items(ds.travelRequests || []);
   if (clean === "/travel/fare-watches") return ok({ items: [], watches: [] });
   if (clean === "/activity" || clean === "/audit-events" || clean === "/activity-history") return items(ds.activity || []);
-  if (clean === "/support-requests") return items(ds.supportCases || []);
+  if (clean === "/support-requests") return items((ds.supportCases || []).map((c) => ({ kind: "support", message: "", ...c })));
   if (clean === "/people") return items(ds.members);
   if (clean === "/connections") return items([]);
   if (clean === "/intake") return items([]);
   if (clean === "/day-lists/mine" || clean === "/day-lists/team") return ok({ items: ds.reminders.map((r) => ({ id: r.id, title: r.title, done: false })) });
   if (clean === "/capture/directory") return ok({ people: ds.members.map((x) => ({ id: x.id, name: x.name, role: x.role })), items: ds.members.map((x) => ({ id: x.id, name: x.name })) });
-  if (clean === "/return-on-time") return ok({ rules: [], items: [], period: "month" });
+  if (clean === "/return-on-time") {
+    // WS8 (24 Dec 2026): the demo twin of GET /return-on-time, in the
+    // endpoint's own shape, computed from this dataset's records: the
+    // handled items the sample data actually contains (drafts written,
+    // activity filed, leave approvals), priced by the server's DEFAULT
+    // rule minutes (packages/roi DEFAULTS, all approved). The demo
+    // staff records carry NO pay on file (pay_kind/pay_amount are null),
+    // so — exactly as the endpoint rules it — money is null and the
+    // card shows time only. Nothing is invented.
+    const period = (() => { const m = /[?&]period=(today|week|month)/.exec(url); return m ? m[1] : "today"; })();
+    const monday = (() => { const d = new Date(TODAY + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
+    const monthStart = TODAY.slice(0, 8) + "01";
+    const inPeriod = (iso) => { const day = String(iso || "").slice(0, 10); if (!day) return false; return period === "today" ? day === TODAY : period === "week" ? day >= monday : day >= monthStart; };
+    const RULES = [
+      ["gia.ask", "Question answered or drafted by Gia", 4],
+      ["record.created", "Record added and filed", 3],
+      ["record.changed", "Record updated", 2],
+      ["hire.%", "Hiring step handled", 10],
+      ["governance.prepared", "Meeting or governance pack prepared", 30],
+      ["leave.%", "Leave request handled", 5],
+      ["absence.%", "Absence logged", 3],
+      ["message_draft.%", "Message drafted", 8],
+      ["gdpr.export", "Data request answered", 20],
+    ];
+    const counts = { "Message drafted": 0, "Record added and filed": 0, "Leave request handled": 0 };
+    for (const d of ds.drafts || []) if (inPeriod(d.created_at)) counts["Message drafted"] += 1;
+    for (const a of ds.activity || []) if (inPeriod(a.when)) counts["Record added and filed"] += 1;
+    for (const a of ds.approvals || []) if (/holiday|leave/i.test(a.action_summary || "") && inPeriod(a.created_at)) counts["Leave request handled"] += 1;
+    const hm = (mins) => { const h = mins / 60; return h >= 1 ? `${Math.round(h * 10) / 10} hour${Math.round(h * 10) / 10 !== 1 ? "s" : ""}` : `${Math.round(mins)} minutes`; };
+    const byLabel = Object.fromEntries(RULES.map((r) => [r[1], r[2]]));
+    const lines = Object.entries(counts).filter(([, c]) => c > 0)
+      .map(([label, c]) => ({ label, count: c, time: hm(c * byLabel[label]), _m: c * byLabel[label] }))
+      .sort((a, b) => b._m - a._m).map(({ _m, ...rest }) => rest);
+    const minutes = lines.reduce((n, l) => n + l.count * byLabel[l.label], 0);
+    return ok({
+      period, estimated: true,
+      me: { minutes, time: hm(minutes), money: null, default_hours: false, lines },
+      rules: RULES.map(([pattern, label, mins], i) => ({ id: "demo-rule-" + (i + 1), action_pattern: pattern, label, minutes: mins, status: "approved" })),
+      can_edit_rules: false,
+      team: { minutes, time: hm(minutes), people: 1, money: null },
+    });
+  }
   if (clean === "/travel/fare-alerts") return items([]);
   if (clean === "/inbox/threads") return ok({ items: ds.messages.map((x) => ({ id: x.id, subject: x.subject || x.title, from: x.sender || "", snippet: x.meta || "", unread: !!x.unread, updated_at: at(TODAY, "09:00") })), live_mail: false });
   if (clean === "/messages/inbox") return items(ds.messages.map((x) => ({
@@ -913,9 +1384,11 @@ export function demoResolve(code, url) {
       case "client": return ok({ kind, items: ds.clients || [], role: "owner" });
       case "task": return ok({ kind, items: ds.tasks || [], role: "owner" });
       case "travel": return ok({ kind, items: ds.travelRequests || [], role: "owner" });
+      case "contract": return ok({ kind, items: ds.contracts || [], role: "owner" });
+      case "training": return ok({ kind, items: ds.training || [], role: "owner" });
       case "marketing": return ok({ kind, items: ds.marketing || [], role: "owner", story: ds.marketingStory || null, concepts: ds.marketingConcepts || null });
       case "marketing-post": return ok({ kind, items: [], role: "owner" });
-      default: return ok({ kind, items: [], role: "owner" });
+      default: { let stored = []; try { stored = JSON.parse(localStorage.getItem("zintria-batch-" + code + "-records-" + kind) || "[]"); } catch { stored = []; } return ok({ kind, items: Array.isArray(stored) ? stored : [], role: "owner" }); }
     }
   }
   if (seg[0] === "children" && seg[1]) { const c = ds.nursery ? byId(ds.nursery.children, decodeURIComponent(seg[1])) : null; return c ? ok(c) : json(404, { code: "not_found", message: "Not in this demo." }); }

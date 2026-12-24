@@ -66,6 +66,7 @@ try {
 </div>
 
 <main id="shell-main">
+  <button id="shell-back" class="btn btn-sm shell-back" type="button" hidden></button>
   <section data-screen="myday" id="ws-myday"></section>
   <section data-screen="reminders" id="ws-reminders" hidden></section>
   <section data-screen="urgent" id="ws-urgent" hidden></section>
@@ -96,10 +97,21 @@ try {
   <section data-screen="travel" id="ws-travel" hidden></section>
   <section data-screen="zs46" id="ws-zs46" hidden></section>
   <section data-screen="children" id="ws-children" hidden></section>
+  <section data-screen="help" id="ws-help" hidden></section>
 </main>
 
 <footer id="shell-footer">
   <div id="cp-rail"></div>
+  <!-- Legal link row (audit 44 drift 2, RULED "Fix it", 24 Dec 2026): restored — the fidelity rebuild had deleted the in-app footer legal row. Links go to the existing published pages under legal/. There is NO published DPA page yet, so there is deliberately NO DPA link here: when legal/dpa.html is published, add one line beside the others: <a href="legal/dpa.html">Data processing agreement</a> (the legal API, routers/legal_api.py, serves only "terms" and "privacy" kinds today — it cannot serve a DPA kind yet). -->
+  <nav id="shell-legal-links" aria-label="Legal">
+    <a href="legal/privacy.html">Privacy</a>
+    <a href="legal/terms.html">Terms</a>
+    <a href="legal/cookies.html">Cookies</a>
+    <a href="legal/accessibility.html">Accessibility</a>
+    <a href="legal/about.html">About</a>
+    <a href="legal/contact.html">Contact</a>
+    <a href="legal/data-we-hold.html">Data we hold</a>
+  </nav>
   <div class="footer-note"><span>© 2026 Zintria</span><span>Prepared with care. Committed only with your approval.</span><span class="footer-live" id="shell-foot-live"><i aria-hidden="true"></i> Local demo data</span></div>
 </footer>
 

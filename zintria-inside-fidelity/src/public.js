@@ -329,9 +329,9 @@ export function planCards(host, checkoutStatus, opts = {}) {
 // FIN-072: glossary term buttons — the legacy Plans page's .term pattern:
 // a button naming the term, toggling its plain-English note.
 const GLOSSARY = [
-  ["automated tasks", "An automated task is one job the AI completes for you — filing a document, chasing an email, processing an invoice. Each plan includes a set number."],
+  ["automated tasks", "An automated task is a job Gia prepares for you, you approve, and the system then carries out — filing a document, sending a chase, processing an invoice, once you have approved it. Each plan includes a set number each month."],
   ["Meeting notes", "Meeting notes is an optional add-on. It stays off until you add it. It does not join the call. You can paste the text onto the day for free instead."],
-  ["Automated tasks", "We warn you when you have used 80% of the included automated tasks, and again when you have used 80% of the maximum."],
+  ["Automated tasks", "We warn you when you have used 80% of the included automated tasks. There is no charge for automated tasks and no maximum — passing the included number changes nothing, and your work carries on as normal."],
 ];
 export function glossary(host) {
   const wrap = el("div", "pub-glossary");
@@ -357,6 +357,20 @@ export function glossary(host) {
 // The sign-up plan picker (§5.3): all four plans + the trial sentence.
 export function signUpPicker(host, checkoutStatus) {
   const wrap = el("div", "pub-picker");
+  // Item S (audit 44 drift 5): there is NO account-creation form in this
+  // build (the #signup flow is owned by the separate onboarding-expansion
+  // build), so this short privacy note sits on the closest signup surface
+  // that exists here — the sign-up plan picker. Wording verified against
+  // main.py auth_signup + sessions.register_account + legal_acceptance:
+  // the details given at sign-up create the account and its workspace,
+  // and who accepted which Terms and Privacy versions, and when, is
+  // recorded. No retention period or sharing promise is stated — the
+  // code supports neither claim.
+  const privNote = el("p", "pub-picker-note priv-note", "When you sign up, the details you give create your account and workspace, and we record who accepted which versions of the Terms and Privacy policy, and when. See the ");
+  const privLink = el("a", null, "Privacy policy"); privLink.href = "/ui/legal/privacy.html";
+  privNote.appendChild(privLink);
+  privNote.appendChild(document.createTextNode(" for how we handle your information."));
+  wrap.appendChild(privNote);
   const chosen = el("p", "pub-picker-chosen");
   chosen.setAttribute("role", "status");
   planCards(wrap, checkoutStatus, { picker: true, onPick: (id) => { chosen.textContent = PLANS[id].name; wrap.dataset.chosen = id; } });

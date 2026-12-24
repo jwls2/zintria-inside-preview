@@ -294,6 +294,25 @@ export function effectiveRole(key) {
   });
 }
 
+// displayRoleKey — the ONE derivation of the role the display layer
+// paints for: a chosen View As wins, then the signed-in real role, then
+// the no-role fallback. The fallback is "staff" (fail-closed) EXCEPT
+// while a demo session is active: the demo viewer is the prospective
+// owner — that is the demo's purpose, and the reference demo's own
+// default (its preferences start at Owner). A demo session has no
+// signed-in role (loadRealRole returns early without a token, and every
+// demo read is answered locally from the seeded sample dataset by
+// api.js), so the staff fallback hid Finance, Meetings, Documents,
+// Reports, Onboarding, Approvals, Settings and Team from the demo rail
+// and Julie hit a demo with no Finance tab (24 Dec 2026). No real-
+// workspace path is weakened: a signed-in session's real role is loaded
+// from /permissions/me before this fallback can matter, a chosen View
+// As still wins inside a demo, and the paint stays fail-closed
+// everywhere else.
+export function displayRoleKey() {
+  return state.viewedRole || state.realRole || (activeDemo() ? "owner" : "staff");
+}
+
 export function setTenantHidden(list) {  set("tenantHidden", (list || []).map(canonicalSection));
   applyRole();
 }
@@ -322,9 +341,19 @@ export function canOpen(section) {
   // stays fail-closed; only the gate verdict waits. When the real role
   // lands, setRealRole → applyRole reconciles again with the truth, and
   // a genuinely denied section bounces then.
+  // DEMO EXCEPTION (24 Dec 2026, Julie's find — Workstream 5): the
+  // leniency below exists for the signed-in boot race, where a real
+  // role IS coming. In a demo session no real role ever arrives, so
+  // "unproven" never resolves — the leniency let a staff-level demo
+  // view click My Day's £596 outstanding-invoices figure straight into
+  // Finance admin while the rail hid Finance. In a demo the display
+  // role (displayRoleKey: the owner view, or a chosen View As) is the
+  // settled truth, so arrivals are judged on it, exactly as the paint
+  // is. The signed-in boot protection is untouched (no demo is active
+  // there).
   if (section !== HOME && section !== "myday" &&
-      state.realRole === null && !state.viewedRoleChosen) return true;
-  const eff = effectiveRole(state.viewedRole || state.realRole || "staff");
+      state.realRole === null && !state.viewedRoleChosen && !activeDemo()) return true;
+  const eff = effectiveRole(displayRoleKey());
   if (section === "reports") return eff.reports;
   // Wave 4 (P0-3): the Nursery section exists only on a kids pack — the
   // pack condition composes WITH the role condition, never instead of it.
@@ -377,7 +406,7 @@ export function loadViewedRole() {
   // resolves to the real role if that is already known, otherwise staff —
   // the unknown string itself never grants anything.
   const norm = normaliseRoleKey(saved);
-  set("viewedRole", roleDef(norm) ? norm : (state.realRole || "staff"));
+  set("viewedRole", roleDef(norm) ? norm : displayRoleKey());
   set("viewedRoleChosen", true);
   return state.viewedRole;
 }
@@ -441,7 +470,7 @@ export function roleOptions() {
 // writer of body[data-atlas-role] in the clean build (I-1).
 export function applyRole() {
   if (typeof document === "undefined") return null;
-  const eff = effectiveRole(state.viewedRole || state.realRole || "staff");
+  const eff = effectiveRole(displayRoleKey());
   const body = document.body;
   body.setAttribute("data-atlas-role", eff.key);
   body.classList.toggle("z-no-money", !eff.sections.includes("finance"));

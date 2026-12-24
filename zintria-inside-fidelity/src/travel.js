@@ -1,20 +1,28 @@
-// travel.js — Travel (GAP-CLOSING B3, 23 Dec 2026).
-// Rebuilt to the comparison build's renderTravel (theirs app.js L749-760):
+// travel.js — Travel (GAP-CLOSING B3, 23 Dec 2026; search restored
+// 24 Dec 2026 on Julie's ruling — see SEARCH RESTORED below).
+// Built to the comparison build's renderTravel (theirs app.js L749-760):
 // page head "Travel" + "＋ New travel request", ONE "Travel requests" card
 // whose rows carry destination · purpose · dates · budget cap · status with
-// Edit / Watch price drop / Delete, and the demo provider note. This is a
-// request-RECORDS page, not a booking search.
-// REPLACED AND DELETED (replace-don't-layer): the flight-search form
-// (Flights/Hotels/Trains tabs, From/To/Depart/Return, travellers,
-// doFlightSearch / doHotelSearch / doTrainSearch / paintFlightResults /
-// paintTrains), Recent trips / Saved places / Fare watches / Bookings
-// (loadSaved / paintSaved / savedCard), the booking overlay (openBooking)
-// and the fare-watch button painter. Data comes through the existing
-// pipeline reads (/travel/requests, falling back to /travel); in a demo
-// session, creates/edits/deletes/price-watch act on the page's local copy,
-// exactly as theirs' local demo acts on its own state. DATA NEED: the demo
-// datasets carry no travel requests yet — the page consumes a `travel`
-// array from the demo resolver when Builder 1 adds one (see B3 report).
+// Edit / Watch price drop / Delete, and the demo provider note. Data comes
+// through the existing pipeline reads (/travel/requests, falling back to
+// /travel); in a demo session, creates/edits/deletes/price-watch act on the
+// page's local copy, exactly as theirs' local demo acts on its own state.
+// SEARCH RESTORED (Julie's ruling, 24 Dec 2026, from the preview: "Put
+// the hotel and train options back on our Travel page"): the pre-rebuild
+// page's Flights/Hotels/Trains search — deleted on 23 Dec to match
+// theirs, which has no search — is back alongside the requests card, a
+// deliberate ruled exception. The implementation is ADAPTED from the
+// pre-rebuild page (zintria-staging/swap-tree/apps/web/src/travel.js)
+// onto this build's component language: flight search POSTs
+// /travel/search (Duffel offers + the response's partner cards and
+// catalogue), Select opens the backend's booking gate (POST
+// /travel/book — booking stays OFF, Gate B untouched, the gate's own
+// message is what paints), hotels build the Trip.com affiliate link
+// from the partners catalogue (the search response's, or the shipped
+// travel-partners.json the live page always read), trains POST
+// /travel/trains/search (National Rail Darwin times; information
+// only — Zintria never sells train tickets). In a demo session nothing
+// live is called: searches paint clearly-labelled SAMPLE results.
 
 import { apiFetch, authHeaders } from "./api.js";
 import { getState, consumeDirty } from "./state.js";
@@ -74,7 +82,7 @@ function datesOf(t) { return t.dates || t.date_range || ((t.starts_on || t.start
 export function mountTravel(root) {
   root.textContent = "";
   root.classList.add("travel");
-  const ctx = { root, items: [], stale: true, onSection: true };
+  const ctx = { root, items: [], stale: true, onSection: true, mode: "flights", partners: [], watches: [], lastSearch: null };
 
   const heading = el("div", "page-heading");
   const headCopy = el("div", "page-head-copy");
@@ -87,6 +95,9 @@ export function mountTravel(root) {
 
   ctx.status = el("p", "w6-status"); ctx.status.setAttribute("role", "status");
   root.appendChild(ctx.status);
+
+  buildSearchCard(ctx);
+  root.appendChild(ctx.searchCard);
 
   const card = el("section", "card");
   const head = el("div", "card-header");
@@ -103,8 +114,8 @@ export function mountTravel(root) {
 
   const note = el("div", "notice section-spacer",
     (activeDemo()
-      ? "Demo mode: price-alert preferences are saved only in this browser. Trip.com/Duffel searches, live checks and notifications are not active."
-      : "Trip.com and Duffel access: not verified in this build. Saved price alerts remain pending; no live checks or notifications run.")
+      ? "Demo mode: searches show sample results only — nothing live is called — and price-alert preferences are saved only in this browser."
+      : "Flight search runs through Duffel and Trip.com, hotel search opens Trip.com, and train times come from National Rail. You book and pay on the partner's site: Zintria never books travel or takes travel payments, and booking is never automatic.")
     + " A saved alert is a preference only; it does not mean a fare is being monitored or that a notification will be sent.");
   root.appendChild(note);
 
@@ -115,6 +126,7 @@ export function mountTravel(root) {
   });
   ctx.onSection = currentSection() === "travel";
   loadTravel(ctx);
+  if (!activeDemo()) { loadPartners(ctx); loadWatches(ctx); }
   return ctx;
 }
 
@@ -237,4 +249,360 @@ function openTravelForm(ctx, t) {
   });
   body.append(form, status);
   showFormModal(t ? "Edit travel request" : "Prepare a travel request", body);
+}
+
+// ------------------------------------------------------------ search
+// Restored 24 Dec 2026 on Julie's ruling (see the header): Flights /
+// Hotels / Trains search alongside the requests card, adapted from the
+// pre-rebuild page onto this build's components. Real mode calls the
+// live backends through req(); demo mode calls nothing and paints
+// clearly-labelled sample results in the same shapes.
+const SEARCH_MODES = ["flights", "hotels", "trains"];
+const SEARCH_MODE_LABELS = { flights: "Flights", hotels: "Hotels", trains: "Trains" };
+
+function searchField(label, control) {
+  const f = el("div", "field");
+  f.append(el("label", null, label), control);
+  return f;
+}
+function textIn(placeholder) { const i = el("input"); i.type = "text"; if (placeholder) i.placeholder = placeholder; return i; }
+function dateIn() { const i = el("input"); i.type = "date"; return i; }
+function guardBtn(cls, label, fn) {
+  const b = btn(cls, label, async () => { if (b.disabled) return; b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+  return b;
+}
+function fmtWhen(v) { return v ? String(v).slice(0, 16).replace("T", " ") : ""; }
+function offerTotal(o) {
+  const raw = (o && (o.total_amount != null ? o.total_amount : (o.price && o.price.total != null ? o.price.total : o.total)));
+  const n = raw == null ? NaN : Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+function offerPriceText(o) {
+  const cur = (o && (o.total_currency || o.currency || (o.price && o.price.currency))) || "";
+  const raw = o && (o.total_amount != null ? o.total_amount : (o.price && o.price.total != null ? o.price.total : o.total));
+  return raw == null ? "" : (cur ? cur + " " : "") + String(raw);
+}
+
+function buildSearchCard(ctx) {
+  const card = el("section", "card travel-search-card");
+  const head = el("div", "card-header");
+  const titles = el("div");
+  titles.append(el("div", "card-title", "Search travel"), el("div", "card-subtitle", activeDemo() ? "Sample search — the demo does not search live" : "Flights, hotels and trains"));
+  head.appendChild(titles);
+  const tabs = el("div", "w6-tabs");
+  ctx.tabBtns = {};
+  for (const m of SEARCH_MODES) {
+    const b = btn("chip", SEARCH_MODE_LABELS[m], () => setSearchMode(ctx, m));
+    b.dataset.mode = m;
+    ctx.tabBtns[m] = b;
+    tabs.appendChild(b);
+  }
+  head.appendChild(tabs);
+  card.appendChild(head);
+  const body = el("div", "card-body");
+  card.appendChild(body);
+  ctx.modeEls = {};
+
+  // Flights
+  const fForm = el("div", "form-grid travel-mode-form");
+  ctx.fFrom = textIn("City or airport"); ctx.fTo = textIn("City or airport");
+  ctx.fDepart = dateIn(); ctx.fReturn = dateIn();
+  ctx.fTrav = el("select");
+  for (let n = 1; n <= 6; n++) { const o = el("option", null, String(n)); o.value = String(n); ctx.fTrav.appendChild(o); }
+  const fActs = el("div", "heading-actions");
+  fActs.appendChild(guardBtn("btn btn-primary", "Find flights", () => doFlightSearch(ctx)));
+  ctx.fStatus = el("p", "w6-status"); ctx.fStatus.setAttribute("role", "status");
+  ctx.fResults = el("div", "travel-results");
+  fForm.append(searchField("From", ctx.fFrom), searchField("To", ctx.fTo), searchField("Depart", ctx.fDepart), searchField("Return", ctx.fReturn), searchField("Travellers", ctx.fTrav), fActs, ctx.fStatus, ctx.fResults);
+  body.appendChild(fForm);
+  ctx.modeEls.flights = fForm;
+
+  // Hotels
+  const hForm = el("div", "form-grid travel-mode-form");
+  ctx.hTo = textIn("City or area"); ctx.hIn = dateIn(); ctx.hOut = dateIn();
+  const hActs = el("div", "heading-actions");
+  hActs.appendChild(guardBtn("btn btn-primary", "Find hotels", () => doHotelSearch(ctx)));
+  ctx.hStatus = el("p", "w6-status"); ctx.hStatus.setAttribute("role", "status");
+  ctx.hResults = el("div", "travel-results");
+  hForm.append(searchField("To", ctx.hTo), searchField("Check-in", ctx.hIn), searchField("Check-out", ctx.hOut), hActs, ctx.hStatus, ctx.hResults);
+  hForm.hidden = true;
+  body.appendChild(hForm);
+  ctx.modeEls.hotels = hForm;
+
+  // Trains
+  const tForm = el("div", "form-grid travel-mode-form");
+  ctx.tFrom = textIn("Station"); ctx.tTo = textIn("Station"); ctx.tDate = dateIn();
+  const tActs = el("div", "heading-actions");
+  tActs.appendChild(guardBtn("btn btn-primary", "Find trains", () => doTrainSearch(ctx)));
+  ctx.tStatus = el("p", "w6-status"); ctx.tStatus.setAttribute("role", "status");
+  ctx.tResults = el("div", "travel-results");
+  tForm.append(searchField("From", ctx.tFrom), searchField("To", ctx.tTo), searchField("Date", ctx.tDate), tActs, ctx.tStatus, ctx.tResults);
+  tForm.hidden = true;
+  body.appendChild(tForm);
+  ctx.modeEls.trains = tForm;
+
+  ctx.searchCard = card;
+  setSearchMode(ctx, "flights");
+}
+
+function setSearchMode(ctx, mode) {
+  ctx.mode = mode;
+  for (const m of SEARCH_MODES) {
+    ctx.modeEls[m].hidden = m !== mode;
+    ctx.tabBtns[m].classList.toggle("active", m === mode);
+    if (m === mode) ctx.tabBtns[m].setAttribute("aria-current", "page");
+    else ctx.tabBtns[m].removeAttribute("aria-current");
+  }
+}
+
+// The partners catalogue: the /travel/search response's own catalogue
+// wins when present; until a search has run, the shipped
+// travel-partners.json (the connect-list the live page always read,
+// public affiliate IDs only) fills in — one normaliser for both shapes.
+async function loadPartners(ctx) {
+  try {
+    const r = await apiFetch("travel-partners.json");
+    if (!r.ok) return;
+    const j = await r.json().catch(() => null);
+    if (!j || !Array.isArray(j.partners)) return;
+    const ids = j.tripcom || {};
+    if (!ctx.partners.length) {
+      ctx.partners = j.partners.map((p) => (p && p.key === "tripcom" && ids.alliance_id && ids.sid) ? { ...p, alliance_id: ids.alliance_id, sid: ids.sid } : p);
+    }
+  } catch { /* the search response's catalogue still applies when it lands */ }
+}
+async function loadWatches(ctx) {
+  try {
+    const w = await req("/travel/fare-watches");
+    ctx.watches = (w && (w.watches || w.items)) || [];
+  } catch { /* watch state unknown; the watch button stays available */ }
+  paintWatchButton(ctx);
+}
+
+// ------------------------------------------------------------ flights
+async function doFlightSearch(ctx) {
+  ctx.fStatus.textContent = "";
+  const body = {
+    from: ctx.fFrom.value.trim(), to: ctx.fTo.value.trim(),
+    date: ctx.fDepart.value || undefined, return: ctx.fReturn.value || undefined,
+    travellers: Number(ctx.fTrav.value || 1),
+  };
+  if (activeDemo()) {
+    if (!body.from || !body.to) { ctx.fStatus.textContent = "Say where from and where to."; return; }
+    ctx.lastSearch = { from: body.from, to: body.to, date: body.date || "", travellers: body.travellers };
+    paintFlightResults(ctx, demoFlightPayload(ctx), true);
+    return;
+  }
+  try {
+    const j = await req("/travel/search", { method: "POST", body });
+    ctx.lastSearch = { from: body.from, to: body.to, date: body.date || "", travellers: body.travellers };
+    if (Array.isArray(j.partners)) ctx.partners = j.partners;
+    paintFlightResults(ctx, j, false);
+    await loadWatches(ctx);
+  } catch (err) { ctx.fStatus.textContent = err.message || FALLBACK_MSG; }
+}
+
+function demoFlightPayload(ctx) {
+  const s = ctx.lastSearch || {};
+  const day = s.date || new Date().toISOString().slice(0, 10);
+  return {
+    flights: {
+      message: "Sample results — this demo does not search live fares. In a connected workspace, live flights from Duffel and Trip.com appear here.",
+      adults: s.travellers || 1,
+      offers: [
+        { id: "sample-flight-1", airline: "Sample Air", from: s.from, to: s.to, departing_at: day + "T08:15", total_amount: "84.00", total_currency: "GBP" },
+        { id: "sample-flight-2", airline: "Sample Air", from: s.from, to: s.to, departing_at: day + "T13:40", total_amount: "112.50", total_currency: "GBP" },
+      ],
+    },
+    cards: [{ name: "Trip.com", message: "Sample — in a connected workspace, live Trip.com flight links appear here.", links: [] }],
+  };
+}
+
+function paintFlightResults(ctx, j, demo) {
+  const box = ctx.fResults;
+  box.textContent = "";
+  const flights = j && j.flights;
+  if (flights && flights.message) box.appendChild(el("p", "helper-text", flights.message));
+  const offers = (flights && flights.offers) || [];
+  if (offers.length) {
+    // The Cheapest badge is COMPUTED from the payload's own totals —
+    // never positional, never invented.
+    let cheapId = null; let cheapVal = Infinity;
+    for (const o of offers) { const t = offerTotal(o); if (t != null && t < cheapVal) { cheapVal = t; cheapId = o.id; } }
+    const tierBadges = {};
+    const tiers = flights.tiers;
+    if (tiers && Array.isArray(tiers.alternatives)) {
+      for (const alt of tiers.alternatives) {
+        if (alt && alt.offer && alt.offer.id && alt.label && alt.label !== "Cheapest") tierBadges[alt.offer.id] = alt.label;
+      }
+    }
+    const list = el("div", "travel-offers");
+    for (const o of offers) {
+      const row = el("div", "approval-row");
+      const copy = el("span", "approval-copy");
+      copy.appendChild(el("b", null, [o.airline, (o.from || "") + " → " + (o.to || ""), fmtWhen(o.departing_at)].filter(Boolean).join(" · ")));
+      copy.appendChild(el("small", null, offerPriceText(o) + (demo ? " · sample fare" : "")));
+      row.appendChild(copy);
+      if (demo) row.appendChild(el("span", "status draft", "Sample"));
+      else if (o.id === cheapId) row.appendChild(el("span", "status pending", "Cheapest"));
+      else if (tierBadges[o.id]) row.appendChild(el("span", "status pending", tierBadges[o.id]));
+      if (!demo) row.appendChild(btn("btn btn-sm", "Select", () => openBooking(ctx, o)));
+      list.appendChild(row);
+    }
+    if (flights.adults != null) list.appendChild(el("p", "helper-text", "Travellers: " + flights.adults));
+    box.appendChild(list);
+  }
+  for (const c of (j && j.cards) || []) {
+    const card = el("div", "travel-partner-card");
+    const cCopy = el("span", "approval-copy");
+    cCopy.appendChild(el("b", null, c.name || c.provider || ""));
+    card.appendChild(cCopy);
+    if (c.message) card.appendChild(el("p", "helper-text", c.message));
+    for (const l of c.links || []) {
+      if (!l || !/^https:\/\//.test(l.url || "")) continue;
+      const a = el("a", "btn btn-sm", l.label || l.url);
+      a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      card.appendChild(a);
+    }
+    box.appendChild(card);
+  }
+  if (!demo) {
+    const wb = btn("btn btn-sm travel-watch-btn", "Watch this fare", async () => {
+      if (wb.disabled) return;
+      wb.disabled = true;
+      try {
+        const s = ctx.lastSearch || {};
+        await req("/travel/fare-watches", { method: "POST", body: { from: s.from, to: s.to, date: s.date, travellers: s.travellers } });
+        await loadWatches(ctx);
+      } catch (err) { ctx.fStatus.textContent = err.message || FALLBACK_MSG; wb.disabled = false; }
+    });
+    box.appendChild(wb);
+    paintWatchButton(ctx);
+  }
+}
+
+function paintWatchButton(ctx) {
+  const wb = ctx.fResults && ctx.fResults.querySelector(".travel-watch-btn");
+  if (!wb || !ctx.lastSearch) return;
+  const s = ctx.lastSearch;
+  const watched = (ctx.watches || []).some((w) =>
+    String(w.origin || "").toLowerCase() === String(s.from || "").toLowerCase() &&
+    String(w.destination || "").toLowerCase() === String(s.to || "").toLowerCase());
+  if (watched) { wb.textContent = "Watching this fare"; wb.disabled = true; }
+  else if (wb.textContent !== "Watch this fare") { wb.textContent = "Watch this fare"; wb.disabled = false; }
+}
+
+// Booking gate: Select re-checks the quote, then asks the backend's
+// booking route — whose own answer (booking stays OFF; Gate B
+// untouched) is what the modal paints. Nothing here books or pays.
+async function openBooking(ctx, offer) {
+  try { await req("/travel/flights/offers/" + encodeURIComponent(offer.id)); } catch { /* the gate still applies */ }
+  let gate = null;
+  try { gate = await req("/travel/book", { method: "POST", body: {} }); } catch { /* fall through */ }
+  const body = el("div");
+  body.appendChild(el("p", null, (gate && gate.message) || "Booking is not available yet. Nothing has been booked."));
+  const acts = el("div", "heading-actions");
+  acts.appendChild(btn("btn", "Close", () => closeFormModal()));
+  body.append(acts);
+  showFormModal("Flight booking", body);
+}
+
+// ------------------------------------------------------------ hotels
+function doHotelSearch(ctx) {
+  const box = ctx.hResults;
+  box.textContent = "";
+  ctx.hStatus.textContent = "";
+  const dest = ctx.hTo.value.trim();
+  if (!dest) { ctx.hStatus.textContent = "Say where you are going."; return; }
+  if (activeDemo()) {
+    const card = el("div", "travel-partner-card");
+    const cCopy = el("span", "approval-copy");
+    cCopy.appendChild(el("b", null, "Trip.com"));
+    card.appendChild(cCopy);
+    card.appendChild(el("span", "status draft", "Sample"));
+    card.appendChild(el("p", "helper-text", "Sample — in a connected workspace, this opens live hotel search on Trip.com for " + dest + ". You book and pay on Trip.com; Zintria does not take hotel payments."));
+    box.appendChild(card);
+    return;
+  }
+  const hotelPartners = (ctx.partners || []).filter((p) =>
+    (p.kinds || []).includes("hotel") && (p.status === "connected" || p.status === "active"));
+  let linked = false;
+  for (const p of hotelPartners) {
+    if (p.key === "tripcom" || /trip\.com/i.test(p.label || "")) {
+      const cin = ctx.hIn.value, cout = ctx.hOut.value;
+      const td = (cin ? "&checkin=" + cin.replace(/-/g, "/") : "") + (cout ? "&checkout=" + cout.replace(/-/g, "/") : "");
+      let url = "https://uk.trip.com/hotels/list?keyword=" + encodeURIComponent(dest) + td + "&adult=1&crn=1";
+      if (p.alliance_id && p.sid) url += "&Allianceid=" + encodeURIComponent(p.alliance_id) + "&SID=" + encodeURIComponent(p.sid);
+      const a = el("a", "btn btn-sm", "Search hotels on " + (p.label || "Trip.com"));
+      a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      box.appendChild(a);
+      linked = true;
+    }
+  }
+  if (!linked) { ctx.hStatus.textContent = "Hotel search is not available yet."; return; }
+  box.appendChild(el("p", "helper-text", "You book and pay on the partner's site. Zintria does not take hotel payments."));
+}
+
+// ------------------------------------------------------------ trains
+async function doTrainSearch(ctx) {
+  ctx.tStatus.textContent = "";
+  const body = { from: ctx.tFrom.value.trim(), to: ctx.tTo.value.trim(), date: ctx.tDate.value || undefined };
+  if (activeDemo()) {
+    if (!body.from || !body.to) { ctx.tStatus.textContent = "Say where from and where to."; return; }
+    paintTrains(ctx, {
+      links: [],
+      services: [
+        { id: "sample-train-1", departure: "09:04", arrival: "11:21", operator: "Sample Rail", platform: "5", arrives_at: "On time" },
+        { id: "sample-train-2", departure: "10:04", arrival: "12:24", operator: "Sample Rail", platform: "7", arrives_at: "On time" },
+      ],
+      note: "Sample times — live train times come from National Rail in a connected workspace. Zintria never sells train tickets; booking links out to National Rail and Trainline.",
+    }, true);
+    return;
+  }
+  try {
+    const j = await req("/travel/trains/search", { method: "POST", body });
+    paintTrains(ctx, j, false);
+  } catch (err) {
+    // The server's sentence paints verbatim, form intact (the pre-rebuild
+    // page's proven behaviour on the trains 502).
+    ctx.tResults.textContent = "";
+    ctx.tStatus.textContent = err.message || FALLBACK_MSG;
+  }
+}
+
+function paintTrains(ctx, j, demo) {
+  const box = ctx.tResults;
+  box.textContent = "";
+  for (const l of (j && j.links) || []) {
+    if (!l || !/^https:\/\//.test(l.url || "")) continue;
+    const a = el("a", "btn btn-sm", l.label || l.url);
+    a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    box.appendChild(a);
+  }
+  for (const s of (j && j.services) || []) {
+    const parts = [s.departure, s.arrival, s.operator, s.platform ? "Platform " + s.platform : "", s.arrives_at].filter(Boolean);
+    if (demo) {
+      const row = el("div", "approval-row");
+      const copy = el("span", "approval-copy");
+      copy.appendChild(el("b", null, parts.join(" · ")));
+      row.appendChild(copy);
+      row.appendChild(el("span", "status draft", "Sample"));
+      box.appendChild(row);
+      continue;
+    }
+    const row = el("div", "approval-row");
+    const b = btn("btn btn-sm travel-train-btn", parts.join(" · "), async () => {
+      try {
+        const d = await req("/travel/trains/service/" + encodeURIComponent(s.id));
+        const det = el("div", "travel-train-detail");
+        for (const cp of (d && d.calling_points) || []) {
+          det.appendChild(el("p", "helper-text", [cp.station, cp.time].filter(Boolean).join(" · ")));
+        }
+        row.appendChild(det);
+      } catch (err) { ctx.tStatus.textContent = err.message || FALLBACK_MSG; }
+    });
+    row.appendChild(b);
+    box.appendChild(row);
+  }
+  if (j && j.note) box.appendChild(el("p", "helper-text", j.note));
 }

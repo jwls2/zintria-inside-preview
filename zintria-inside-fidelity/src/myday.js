@@ -227,6 +227,8 @@ export function mountMyDay(root, { openOverlay } = {}) {
     gia: () => buildGia(ctx),
     "approval-queue": () => buildApprovalQueue(ctx),
     pulse: () => buildPulse(ctx),
+    scout: () => buildScout(ctx),
+    roi: () => buildRoi(ctx),
   };
   // The screen names itself for assistive tech; the hero is the visible
   // heading (D-C14). Round-10 fidelity fix: the reference's only H1 on
@@ -241,6 +243,10 @@ export function mountMyDay(root, { openOverlay } = {}) {
   // two-up in the demo's card language.
   const built = {};
   for (const key of ["hero", "glance", "needs", "meetings", "gia", "approval-queue", "pulse"]) if (builders[key]) built[key] = builders[key](); // fixed render order = theirs renderDay L644 (hero, stats, glance, tackle+diary, gia+approvals+pulse) — no order machinery
+  // Any further registered builder (the below-grid sections — Scout,
+  // restored 24 Dec 2026) is built too; the placement loops below pick
+  // each built section up by key, so registration alone is enough.
+  for (const key of Object.keys(builders)) if (!(key in built)) built[key] = builders[key]();
   const contentGrid = el("div", "content-grid");
   const leftCol = el("div", "content-col");
   const rightCol = el("div", "content-col");
@@ -353,7 +359,6 @@ function loadAll(ctx) {
 function buildHero(ctx) {
   const s = el("section", "day-hero");
   s.dataset.mdSection = "hero";
-  s.setAttribute("aria-labelledby", "day-hero-title");
   const main = el("div", "hero-main");
   const dateLine = new Date().toLocaleDateString(localeTag(), { weekday: "long", day: "numeric", month: "long" });
   const eyebrow = el("div", "hero-kicker");
@@ -367,9 +372,12 @@ function buildHero(ctx) {
   ctx.repaintLocale = () => {
     dateSpan.textContent = "· " + new Date().toLocaleDateString(localeTag(), { weekday: "long", day: "numeric", month: "long" });
   };
-  const h = el("h1", "hero-title");
-  h.id = "day-hero-title";
-  h.append(document.createTextNode("Your business,"), el("em", "hero-title-em", "in one clear picture."));
+  // Julie's ruling (24 Dec 2026, from the preview): the hero title
+  // "Your business, in one clear picture." is REMOVED — "thats just
+  // advertising". A deliberate, ruled exception: the reference build
+  // carries the same line as its My Day hero title. The date/context
+  // eyebrow above and everything below (sub, actions, aside, foot)
+  // stay; the layout closes up in styles.css (.hero-sub margin).
   const sub = el("p", "hero-sub", "People, priorities, money and decisions — brought together so you spend less time chasing and more time leading.");
   const actions = el("div", "hero-actions");
   const talk = btn("btn btn-primary", "", () => navigate("gia"));
@@ -381,7 +389,7 @@ function buildHero(ctx) {
       [document.createTextNode("Open diary "), el("span", "btn-arrow", "→")]);
     if (old) old.replaceWith(diary); else actions.appendChild(diary);
   });
-  main.append(eyebrow, h, sub, actions);
+  main.append(eyebrow, sub, actions);
   const aside = el("div", "hero-aside");
   const emblem = el("div", "hero-emblem");
   emblem.setAttribute("aria-hidden", "true");
@@ -459,7 +467,13 @@ function buildGlance(ctx) {
           : "Could not load",
       },
     ];
+    // Role gating agrees with the rail (Julie's find, 24 Dec 2026):
+    // the Outstanding invoices card IS a money figure — a role without
+    // finance access does not get the card at all (not a static copy of
+    // it), judged by the same canOpen() navEl uses for its click, so
+    // the figure's visibility and its destination can never disagree.
     for (const c of cards) {
+      if (c.dest === "finance" && !canOpen("finance")) continue;
       const icon = el("span", "stat-icon", c.icon);
       icon.setAttribute("aria-hidden", "true");
       const card = navEl("stat-card", c.dest, c.intent, [
@@ -479,7 +493,10 @@ function buildGlance(ctx) {
     hiddenNote.hidden = ctx.chartsVisible;
     if (!ctx.chartsVisible) return;
     visuals.textContent = "";
-    visuals.append(taskRing(ctx), invoiceRing(ctx), attentionBars(ctx));
+    // The invoice ring is a money-figures card (centre total, £ legend):
+    // omitted entirely for a role without finance access, on the same
+    // canOpen() judgement as the stat card above (24 Dec 2026).
+    visuals.append(taskRing(ctx), ...(canOpen("finance") ? [invoiceRing(ctx)] : []), attentionBars(ctx));
   }
   ctx.repaintComp.push(() => { paintStats(); paintVisuals(); });
   paintStats();
@@ -1004,6 +1021,105 @@ async function renderExtra(ctx, mode, panel, status) {
 
 
 // ------------------------------------------------------------ M15 Return on time
+// Restored 24 Dec 2026 on Julie's ruling ("yes show on my day the
+// return on time and money"), in the old card's spirit (zd2-roi.js:
+// visual first — big figure, then "How we work this out"), wired to
+// the EXISTING endpoint GET /tenants/{id}/return-on-time — the counter
+// itself (packages/roi) is untouched, rules and gating included. The
+// card paints exactly what the endpoint returns for the signed-in
+// person: their own time and (when pay is on file) money, the team
+// total only when the endpoint includes it, the team £ total only
+// when the endpoint includes that. Rule editing renders only when the
+// endpoint says can_edit_rules. A failed load hides the card, as the
+// old card did. Loads on mount and on period-tab clicks — no polling.
+function buildRoi(ctx) {
+  const s = sectionShell(ctx, "roi", "Return on time");
+  const body = el("div", "md-roi");
+  s.appendChild(body);
+  let period = "today";
+  const WORD = { today: "today", week: "this week", month: "this month" };
+  async function load() {
+    try {
+      const r = await apiFetch("/tenants/" + (getState().tenantId || "demo") + "/return-on-time?period=" + period, { headers: authHeaders() });
+      if (!r.ok) throw new Error("roi " + r.status);
+      paint(await r.json());
+    } catch { s.hidden = true; }
+  }
+  function paint(d) {
+    s.hidden = false;
+    body.textContent = "";
+    const tabs = el("div", "w6-tabs");
+    for (const [p, label] of [["today", "Today"], ["week", "This week"], ["month", "This month"]]) {
+      const b = btn("chip" + (p === period ? " is-on" : ""), label, () => { if (period !== p) { period = p; load(); } });
+      b.setAttribute("aria-pressed", p === period ? "true" : "false");
+      tabs.appendChild(b);
+    }
+    body.appendChild(tabs);
+    const me = d.me || { minutes: 0, time: "0 minutes", money: null, lines: [] };
+    body.appendChild(el("div", "md-roi-big", me.minutes ? me.time : "0 minutes"));
+    body.appendChild(el("p", "md-roi-line",
+      "saved " + (WORD[d.period] || "today") + " (estimated)"
+      + (me.money != null && me.minutes ? ", worth about £" + Number(me.money).toLocaleString("en-GB") + " at your rate" + (me.default_hours ? ", based on a 37.5-hour week" : "") : "")
+      + "."));
+    if (d.team) {
+      body.appendChild(el("p", "md-roi-team",
+        "Whole team: " + d.team.time + " across " + d.team.people + " " + (d.team.people === 1 ? "person" : "people")
+        + (d.team.money != null ? ", about £" + Number(d.team.money).toLocaleString("en-GB") : "") + "."));
+    }
+    const how = el("details", "md-roi-how");
+    how.appendChild(el("summary", "", "How we work this out"));
+    if ((me.lines || []).length) {
+      const ul = el("ul", "md-roi-lines");
+      for (const l of me.lines) ul.appendChild(el("li", "", l.label + ": " + l.count + " ×, " + l.time));
+      how.appendChild(ul);
+    }
+    how.appendChild(el("p", "md-roi-explainer", "Each thing Zintria does for you has an agreed time estimate. Money uses your own pay rate from your staff record and is only shown to you. With no pay on file we show time only."));
+    const tbl = el("table", "md-roi-rules");
+    const hr = el("tr");
+    for (const h of ["What", "Minutes each", "Status"]) hr.appendChild(el("th", "", h));
+    tbl.appendChild(hr);
+    for (const rule of d.rules || []) {
+      const tr = el("tr");
+      tr.appendChild(el("td", "", rule.label));
+      const td = el("td");
+      if (d.can_edit_rules) {
+        const input = el("input", "md-roi-minutes");
+        input.type = "number"; input.min = "0"; input.max = "480"; input.step = "0.5";
+        input.value = rule.minutes;
+        input.setAttribute("aria-label", "Minutes for " + rule.label);
+        input.addEventListener("change", async () => {
+          try {
+            await apiFetch("/tenants/" + (getState().tenantId || "demo") + "/return-on-time/rules/" + rule.id,
+              { method: "PUT", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ minutes: Number(input.value) }) });
+          } catch { /* the reload shows the saved truth either way */ }
+          load();
+        });
+        td.appendChild(input);
+      } else {
+        td.textContent = rule.minutes;
+      }
+      tr.appendChild(td);
+      tr.appendChild(el("td", "", rule.status === "approved" ? "Counts" : "Draft, not counted"));
+      if (d.can_edit_rules && rule.status !== "approved") {
+        const tdA = el("td");
+        tdA.appendChild(btn("btn btn-quiet btn-sm", "Approve", async () => {
+          try {
+            await apiFetch("/tenants/" + (getState().tenantId || "demo") + "/return-on-time/rules/" + rule.id + "/approve",
+              { method: "POST", headers: authHeaders() });
+          } catch { /* the reload shows the saved truth either way */ }
+          load();
+        }));
+        tr.appendChild(tdA);
+      }
+      tbl.appendChild(tr);
+    }
+    how.appendChild(tbl);
+    if (d.can_edit_rules) how.appendChild(el("p", "md-roi-note", "Changing a time makes it a draft. It counts again once you approve it."));
+    body.appendChild(how);
+  }
+  (ctx.loaders ||= []).push(load);
+  return s;
+}
 
 
 // ------------------------------------------------------------ M16 Office this week (plain list)
@@ -1017,6 +1133,22 @@ function startOfThisWeekMs() {
 
 
 // ------------------------------------------------------------ M13 Gia's monthly scout card
+// Restored 24 Dec 2026 on Julie's ruling ("Put the Scout page back
+// too"), verbatim from the pre-rebuild build: the card stays hidden
+// until a report actually exists — demo data carries gia_scout: null,
+// so the card is correctly ABSENT in the demo, never an invented one.
+function buildScout(ctx) {
+  const s = sectionShell(ctx, "scout", "Gia's monthly scout");
+  s.hidden = true; // absent until a report exists
+  const body = el("div", "md-scout");
+  s.appendChild(body);
+  ctx.paintScout = (report) => {
+    if (!report || typeof report !== "object" || Array.isArray(report)) { s.hidden = true; return; }
+    paintScoutReport(body, report, { full: false });
+    s.hidden = false;
+  };
+  return s;
+}
 
 
 // ------------------------------------------------------------ M19 demo desks

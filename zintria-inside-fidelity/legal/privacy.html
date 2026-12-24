@@ -91,9 +91,12 @@ footer { border-top:1px solid var(--rule); padding:1rem 1.5rem; font-size:.9rem;
 
 <h2 id="retention">7. How long we keep information</h2>
 <ul>
-<li>Account and workspace content: while the account is active, then until deleted after closure or on request.</li>
-<li>Sessions: up to 7 days or until sign-out. Reset codes: 30 minutes.</li>
-<li>Connected-app keys: until you disconnect, then deleted.</li>
+<li>Account and workspace content: while the account is active. Cancelling or closing the account does not delete it. It is deleted only when the owner asks for the business to be erased — the subscription must already be cancelled — and then it is deleted straight away. There is no waiting period after erasure.</li>
+<li>Sessions: a session ends after up to 7 days, or sooner when you sign out. Reset codes: a code stops working after 30 minutes. Ending or expiring ends the session or code, but the record of it is not deleted at that point — records are deleted only when an account or a business is erased.</li>
+<li>Connected-app keys: until you disconnect, then deleted. Disconnecting destroys the keys, but it does not delete data that was already copied into your workspace. Copied-in data is deleted only when the workspace is erased.</li>
+<li>Support assistant conversations: deleted automatically after 90 days by default.</li>
+<li>Erasure record: if a business or an account is erased, we keep a record of the erasure indefinitely. It holds only counts of what was deleted and a scrambled code for the business or person erased — never names, emails or content. Checksums for files are in the export you can take before erasing, not in this record.</li>
+<li>Erased businesses: after a business is erased, a placeholder for it stays in our records, renamed “Erased business” with its business details removed, so the records kept after erasure can still refer to it.</li>
 <li>Finance records: default setting 7 years. Audit: default 10 years. Automatic deletion is not switched on yet.</li>
 <li>Server logs: 14 days. Backups: nightly, kept 30 days.</li>
 </ul>
@@ -112,7 +115,8 @@ footer { border-top:1px solid var(--rule); padding:1rem 1.5rem; font-size:.9rem;
 <ul>
 <li><strong>Download my data</strong> — JSON of what Zintria holds about you.</li>
 <li><strong>Download all business data (ZIP)</strong> — owners/admins get JSON and CSV per record type, plus photos.</li>
-<li><strong>Erase my account</strong> / delete business — removes or anonymises personal details as described in the product.</li>
+<li><strong>Erase my account</strong> — if you are not the owner, your sign-in identity is anonymised: your name and email address are replaced, your password is removed, and your sessions, sign-in codes and personal settings are deleted. Your membership of the business is ended. Records that belong to the business stay with the business, because the business is responsible for them — contact the business about those. Owners cannot erase just their own account: delete the business, or hand it to someone else first.</li>
+<li><strong>Delete a business</strong> — owners only, as described in section 7 above.</li>
 </ul>
 
 <h2 id="cookies">10. Cookies</h2>

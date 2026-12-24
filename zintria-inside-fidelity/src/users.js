@@ -375,6 +375,11 @@ function buildInviteForm(ctx) {
   roleSel.setAttribute("aria-label", "Role");
   ctx.inviteRoleSel = roleSel;
   form.append(field("Name", name), field("Email", email), field("Role", roleSel));
+  // Item L(iii) (24 Dec 2026): a new starter gets a staff record and a
+  // seeded onboarding checklist (people_access_api starter flag).
+  const starterBox = el("input"); starterBox.type = "checkbox";
+  const startOn = el("input"); startOn.type = "date";
+  form.append(field("New starter — create their staff record and onboarding checklist", starterBox), field("Start date (for a starter)", startOn));
   const submit = btn("primary", "Add and get invite link");
   submit.type = "submit";
   const cancel = btn("us-act", "Cancel", () => {
@@ -387,6 +392,7 @@ function buildInviteForm(ctx) {
     e.preventDefault();
     if (saving) return;
     const body = { email: email.value.trim(), name: name.value.trim(), role: roleSel.value };
+    if (starterBox.checked) { body.starter = true; if (startOn.value) body.start_on = startOn.value; }
     saving = true;
     submit.disabled = true;
     try {
