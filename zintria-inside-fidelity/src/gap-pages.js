@@ -23,9 +23,16 @@
 import { apiFetch, authHeaders } from "./api.js";
 import { getState, displayRoleKey } from "./state.js";
 import { navigate } from "./router.js";
-import { activeDemo, PLANS, EXTRA_SEAT_PENCE_PER_MONTH, TRIAL_DAYS, formatMoney, workspaceEyebrow } from "./domain.js";
+import { activeDemo, PLANS, TRIAL_DAYS, formatMoney, workspaceEyebrow } from "./domain.js";
 import { readAloud, voiceCapable, demoGiaReply } from "./gia.js";
 import { demoDataset } from "./demo-data.js";
+// APPOINTMENTS BUILD (24 Dec 2026, SPEC §14 — the ONE unavoidable fidelity
+// hook): the bookings Day/Week views live in the NEW src/bookings.js; this
+// file gains only the import, the Day|Week|Month chip switch + container in
+// mountCalendar, the "Add booking" action, and two pass-through fields in
+// normEvent. Month code path is otherwise untouched.
+import { mountBookings, openBookingForm, loadData as loadApptData, STATUS_META } from "./bookings.js";
+import { openDemoBookingPage } from "./bookings-public.js";
 
 // ------------------------------------------------------------ small helpers
 function el(tag, cls, text) {
@@ -278,7 +285,7 @@ export async function mountContacts(root) {
     root.appendChild(toolbar);
     const cardEl = el("section", "card");
     const wrap = el("div", "table-wrap");
-    const table = el("table", "data-table");
+    const table = el("table", "data-table tbl-contacts");
     const thead = el("thead");
     const htr = el("tr");
     for (const h of ["Contact", "Company", "Client profile", "Relationship", "Last contacted", "Status", ""]) htr.appendChild(el("th", null, h));
@@ -457,7 +464,7 @@ export async function mountClients(root) {
     root.appendChild(toolbar);
     const cardEl = el("section", "card");
     const wrap = el("div", "table-wrap");
-    const table = el("table", "data-table");
+    const table = el("table", "data-table tbl-clients");
     const thead = el("thead");
     const htr = el("tr");
     for (const h of ["Client", "Country / currency", "Time zone", "Linked work", "Status", ""]) htr.appendChild(el("th", null, h));
@@ -820,7 +827,7 @@ async function paintReviewsCard(root, demo) {
 function paintAsks(host, data, demo, storeKey) {
   host.textContent = "";
   const wrap = el("div", "table-wrap");
-  const t = el("table", "data-table");
+  const t = el("table", "data-table tbl-reviews");
   const thead = el("thead"); const htr = el("tr");
   for (const h of ["Customer", "Status", "Prepared", "Asked", ""]) htr.appendChild(el("th", null, h));
   thead.appendChild(htr); t.appendChild(thead);
@@ -977,6 +984,10 @@ function normEvent(e) {
     duration: e.duration || (e.ends_at && starts ? Math.max(0, Math.round((Date.parse(e.ends_at) - Date.parse(starts)) / 60000)) || 30 : 30),
     where: e.where || e.location || "",
     kind: e.kind || "Meeting",
+    // Appointments hook (SPEC §9.1 option A): pass the mirror's source and
+    // booking status through so Month chips can carry the §4 treatment.
+    source: e.source || "",
+    booking_status: e.booking_status || (e.description && /^Booking (\w+)/.exec(e.description) ? /^Booking (\w+)/.exec(e.description)[1] : ""),
     recurrence: e.recurrence || null,
     reminder_minutes: e.reminder_minutes != null ? e.reminder_minutes : null,
     attendees: Array.isArray(e.attendees) ? e.attendees : [],
@@ -1023,8 +1034,63 @@ export async function mountCalendar(root) {
     const j = await getJson("/calendar/events?limit=500");
     const col = collection("events", itemsOf(j).map(normEvent));
     const events = col.rows;
-    pageHead(root, "Calendar", "Your diary and proposed meetings. Changes here update the same workspace records.",
-      btn("btn btn-primary", "＋ Add event", () => openEventForm(null)));
+    // Appointments hook: booking features appear ONLY when the workspace is
+    // appointment-shaped (context is the front end's only source, SPEC §6.1);
+    // a non-shaped workspace's Calendar is byte-for-byte the screen above.
+    let appt = null;
+    try { appt = await loadApptData(); } catch { appt = null; }
+    const bkOn = !!(appt && appt.ctx && appt.ctx.appointment_shaped && appt.ctx.enabled && appt.settings && appt.settings.enabled);
+    const bkShapedOff = !!(appt && appt.ctx && appt.ctx.appointment_shaped && !bkOn);
+    if (bkOn) {
+      const acts = el("div", "heading-actions");
+      acts.append(
+        btn("btn btn-primary", "＋ Add booking", () => openBookingForm(appt, { onSaved: render })),
+        btn("btn", "＋ Add event", () => openEventForm(null)),
+      );
+      pageHead(root, "Calendar", "Your diary and proposed meetings. Changes here update the same workspace records.", acts);
+    } else {
+      pageHead(root, "Calendar", "Your diary and proposed meetings. Changes here update the same workspace records.",
+        btn("btn btn-primary", "＋ Add event", () => openEventForm(null)));
+    }
+    const monthWrap = el("div");
+    let bkHost = null;
+    if (bkShapedOff) {
+      // Onboarding surfacing (SPEC §9.5 / DESIGN §3.6): shaped but not set up.
+      const setupCard = el("section", "card section-spacer");
+      const sBody = el("div", "card-body");
+      const empty = el("div", "empty-state");
+      empty.appendChild(el("b", null, "Bookings need services and working hours first."));
+      empty.appendChild(el("p", null, "This workspace's trade pack includes appointment booking. Set up services and hours, then switch bookings on."));
+      const sActs = el("div", "heading-actions");
+      sActs.appendChild(btn("btn btn-primary", "Set up bookings", () => { window.location.hash = "#ws-settings"; }));
+      if (demo) sActs.appendChild(btn("btn", "Try the booking page", () => openDemoBookingPage()));
+      empty.appendChild(sActs);
+      sBody.appendChild(empty);
+      setupCard.appendChild(sBody);
+      root.appendChild(setupCard);
+    }
+    if (bkOn) {
+      const toolbar = el("div", "toolbar");
+      bkHost = el("div");
+      const views = [["day", "Day"], ["week", "Week"], ["month", "Month"]];
+      let curView = "day"; // Day is the default for booking workspaces (DESIGN §3.1)
+      const paintViews = () => {
+        monthWrap.style.display = curView === "month" ? "" : "none";
+        bkHost.style.display = curView === "month" ? "none" : "";
+        toolbar.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.dataset.view === curView));
+        if (curView !== "month") mountBookings(bkHost, { view: curView });
+      };
+      for (const [v, label] of views) {
+        const chip = btn("chip" + (v === curView ? " active" : ""), label, () => { curView = v; paintViews(); });
+        chip.dataset.view = v;
+        toolbar.appendChild(chip);
+      }
+      root.append(toolbar, bkHost);
+      root.appendChild(monthWrap);
+      var bkPaintViews = paintViews;
+    } else {
+      root.appendChild(monthWrap);
+    }
     const now = new Date();
     const monthCard = el("section", "card");
     const mHead = el("div", "card-header");
@@ -1055,10 +1121,12 @@ export async function mountCalendar(root) {
         const todays = [];
         for (const e of events) for (const dISO of expandEventDates(e, monthStart, monthEnd)) if (dISO === key) todays.push(e);
         for (const ev of todays.slice(0, 2)) {
-          const chip = el("div", "calendar-event" + (ev.kind === "Client" ? " blue" : ""), (ev.time ? ev.time + " " : "") + ev.title);
+          const isBooking = ev.source === "booking";
+          const chip = el("div", "calendar-event" + (!isBooking && ev.kind === "Client" ? " blue" : "") + (isBooking ? " bk-month-chip" : ""), (ev.time ? ev.time + " " : "") + ev.title);
+          if (isBooking && STATUS_META[ev.booking_status]) chip.style.borderLeft = "2px solid " + STATUS_META[ev.booking_status].border;
           chip.setAttribute("role", "button");
           chip.setAttribute("tabindex", "0");
-          chip.setAttribute("aria-label", "Review event: " + ev.title);
+          chip.setAttribute("aria-label", "Review event: " + ev.title + (isBooking && STATUS_META[ev.booking_status] ? ", booking status " + STATUS_META[ev.booking_status].word : ""));
           const open = () => openEventForm(ev);
           chip.addEventListener("click", open);
           chip.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
@@ -1069,8 +1137,8 @@ export async function mountCalendar(root) {
     }
     mBody.appendChild(grid);
     monthCard.appendChild(mBody);
-    root.appendChild(monthCard);
-    const upBody = card(root, "Upcoming events", "");
+    monthWrap.appendChild(monthCard);
+    const upBody = card(monthWrap, "Upcoming events", "");
     upBody.parentElement.classList.add("section-spacer");
     const upStart = isoLocal(new Date());
     const upEnd = isoLocal(new Date(Date.now() + 62 * 86400000));
@@ -1101,6 +1169,7 @@ export async function mountCalendar(root) {
       row.appendChild(acts);
       upBody.appendChild(row);
     }
+    if (typeof bkPaintViews === "function") bkPaintViews();
   };
   function openEventForm(existing) {
     const e = existing || { title: "", date: isoLocal(new Date()), time: "09:00", duration: 30, where: "", kind: "Meeting" };
@@ -1431,10 +1500,12 @@ export function mountActivity(root) {
 }
 
 // ============================================================ PLANS & BILLING (theirs renderBilling L1206, demo branch)
-// Prices come ONLY from domain.js PLANS (ruling A16 — Julie's approved
+// Plan amounts come ONLY from domain.js PLANS (ruling A16 — Julie's approved
 // ladder, defined once): Solo £39, Team £379 (≤5), Business £749 (≤10),
-// Enterprise £1,875 + £499 setup (≤25); yearly = 10× monthly; extra seats
-// £75/person/mo; 7-day free trial for everyone.
+// Enterprise £1,875 + £499 setup (≤25); yearly = 10× monthly; 7-day free
+// trial for everyone. The EXTRA-SEAT line is the exception by design
+// (extra-seats build, 24 Dec 2026): it is painted only from the server
+// catalogue payload, never from a front-end constant.
 export async function mountBilling(root) {
   // Item D rework (24 Dec 2026): the page now reads the TRUE billing
   // state fresh on EVERY mount — GET /billing/subscription returns the
@@ -1476,7 +1547,9 @@ export async function mountBilling(root) {
       const body = card(root, demo ? "Your subscription (SAMPLE)" : "Your subscription", "");
       const rows = [
         ["Plan", String(sub.plan_code || "—") + (sub.billing_period ? " · " + sub.billing_period : "")],
-        ["Seats", String(sub.seats_limit != null ? sub.seats_limit : (stripe && stripe.seats != null ? stripe.seats : "—"))],
+        ["Seats", stripe && stripe.seats_purchased != null
+          ? String(stripe.seats_purchased) + " paid for — " + String(stripe.seats_included) + " included in your plan" + (stripe.seats_extra ? " + " + String(stripe.seats_extra) + " extra" : "")
+          : String(sub.seats_limit != null ? sub.seats_limit : (stripe && stripe.seats != null ? stripe.seats : "—"))],
         ["Status", String(sub.status || (stripe && stripe.status) || "—")],
         ["Current period", (String(sub.current_period_start || "").slice(0, 10) || "—") + " to " + (String(sub.current_period_end || (stripe && stripe.current_period_end) || "").slice(0, 10) || "—")],
         ["Next payment", stripe && stripe.cancel_at_period_end ? "Subscription ends " + String(stripe.current_period_end || "").slice(0, 10) + " — no further payment" : (String((stripe && stripe.current_period_end) || sub.current_period_end || "").slice(0, 10) || "—")],
@@ -1513,9 +1586,40 @@ export async function mountBilling(root) {
       acts.appendChild(btn("btn", "Manage billing", () => { status.textContent = "The live billing portal opens for signed-in owners — it isn't part of the demo."; }));
       root.appendChild(acts);
     }
-    const note = el("div", "notice", "All plans include a " + TRIAL_DAYS + "-day trial. Yearly billing is ten times the monthly base price. Additional seats are " + formatMoney(EXTRA_SEAT_PENCE_PER_MONTH) + " per person per month.");
+    const note = el("div", "notice", "All plans include a " + TRIAL_DAYS + "-day trial. Yearly billing is ten times the monthly base price.");
     note.style.marginBottom = "14px";
     root.appendChild(note);
+    // Extra seats (extra-seats build, 24 Dec 2026; Team added by Julie's
+    // ruling the same day): the £75 line is PAYLOAD-DRIVEN — painted only
+    // when /billing/checkout-status presents a plan's extra seats as
+    // buyable (extra_seat_pence non-null, which the server does only when
+    // that plan's extra-seat price is configured), at the payload's own
+    // amount, one sentence per configured plan (Team and/or Business).
+    // It is never printed unconditionally.
+    const extraLine = el("div", "notice");
+    extraLine.style.marginBottom = "14px";
+    extraLine.hidden = true;
+    root.appendChild(extraLine);
+    if (!demo) {
+      try {
+        const cs = await getJson("/billing/checkout-status");
+        const rows = cs && Array.isArray(cs.plans) ? cs.plans : [];
+        const extraSentences = [];
+        for (const code of ["team", "business"]) {
+          const row = rows.find((r) => r && r.code === code);
+          if (row && row.extra_seat_pence != null) {
+            extraSentences.push("Extra seats on " + row.display_name + " are " + formatMoney(row.extra_seat_pence) + " per person per month"
+              + (row.max_seats_with_extras ? ", up to " + row.max_seats_with_extras + " people in total" : "")
+              + (row.extra_seat_yearly_pence != null ? " (" + formatMoney(row.extra_seat_yearly_pence) + " per seat per year on yearly billing)" : "")
+              + ".");
+          }
+        }
+        if (extraSentences.length) {
+          extraLine.textContent = extraSentences.join(" ") + " Add them at checkout, or later through Manage billing above.";
+          extraLine.hidden = false;
+        }
+      } catch { /* the line simply stays hidden — no unbuyable claim is painted */ }
+    }
     const grid = el("div", "grid grid-4");
     for (const plan of Object.values(PLANS)) {
       const cardEl = el("section", "card record-card");

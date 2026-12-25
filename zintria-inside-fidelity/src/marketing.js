@@ -312,7 +312,7 @@ function paint(ctx) {
   }
 
   // 8 — Channel readiness: this workspace's own channels
-  const chBody = cardInto(root, "Channel readiness", "Connect each account before publishing", true);
+  const chBody = cardInto(root, "Channel readiness", "Prepare and approve content here. Publishing happens in the channel itself unless a connected publishing route is shown for that channel.", true);
   for (const [name, sub] of [["Instagram", "Reels and stories"], ["Facebook", "Page posts and video"], ["TikTok", "Short-form video"], ["YouTube", "Shorts and video"], ["LinkedIn", "Company updates"]]) {
     const row = el("div", "settings-row");
     const l = el("div");

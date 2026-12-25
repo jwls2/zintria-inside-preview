@@ -72,9 +72,23 @@ function cardSection(host, title, sub) {
   host.appendChild(card);
   return body;
 }
+const TABLE_CLASSES = {
+  "Bill|Supplier|Due|Amount|Status|": "tbl-bills",
+  "Date|Supplier|Category|Total|State": "tbl-expenses",
+  "Subcontractor|CIS status|Rate|UTR|": "tbl-cis-subs",
+  "Subcontractor|Bills|Gross|Labour|Materials|Deductions": "tbl-cis-month",
+  "Quote|Customer|Total (from lines)|Status|": "tbl-quotes",
+  "Account|Details|Balance|Currency": "tbl-bank",
+  "Date|Journey|Miles|Rate|Amount": "tbl-mileage",
+  "Date|In / out|What it was for|Who took it|Amount|Left after|Receipt": "tbl-petty",
+  "Template|Repeats|State|Next due|Mode|Raised|": "tbl-repeats",
+  "Category|Budget (£ / month)|Spent|Position": "tbl-budgets",
+  "Week of|Due in|Due out|Net|Running position|": "tbl-lookahead-bal",
+  "Week of|Due in|Due out|Net|": "tbl-lookahead",
+};
 function table(host, heads, rows) {
   const wrap = el("div", "table-wrap");
-  const t = el("table", "data-table");
+  const t = el("table", "data-table " + (TABLE_CLASSES[heads.join("|")] || "tbl-generic"));
   const thead = el("thead"); const htr = el("tr");
   for (const h of heads) htr.appendChild(el("th", null, h));
   thead.appendChild(htr); t.appendChild(thead);
@@ -99,6 +113,177 @@ function table(host, heads, rows) {
 function actions(...buttons) { const d = el("div", "inline-actions"); for (const b of buttons) if (b) d.appendChild(b); return d; }
 function statusPill(text, tone) { return el("span", "status" + (tone ? " " + tone : ""), text || ""); }
 
+// ------------------------------------------------------------ VAT (VAT system build)
+// The VAT tick + number live in the Settings business-identity section
+// (the invoice-delivery build's invoice-settings home); Finance only
+// reads them, once per load, through that endpoint. OFF means: no rate
+// selectors, no VAT rows, no VAT summary section -- anywhere.
+export async function loadVatSettings(api) {
+  if (api && api.cache && api.cache.vatSettings) return api.cache.vatSettings;
+  let s = { vat_enabled: false, vat_number: null };
+  try {
+    const j = await getJson("/invoice-settings");
+    const id = (j && (j.identity || j)) || {};
+    // S-1 (merge Phase 1): the landed identity home is the invoice
+    // settings key -- VAT on exactly when vat_status is "registered".
+    s = { vat_enabled: id.vat_status === "registered", vat_number: id.vat_status === "registered" ? (id.vat_number || null) : null };
+  } catch { /* no identity section yet: VAT is off */ }
+  if (api && api.cache) api.cache.vatSettings = s;
+  return s;
+}
+
+export const VAT_TREATMENT_OPTIONS = [
+  ["standard", "VAT 20%"], ["reduced", "VAT 5%"], ["zero", "VAT 0%"],
+  ["exempt", "Exempt"], ["reverse_charge_20", "Reverse charge 20%"], ["reverse_charge_5", "Reverse charge 5%"],
+];
+function treatmentOf(selVal) {
+  if (selVal === "reverse_charge_20") return { vat_treatment: "reverse_charge", vat_rate_pct: 20 };
+  if (selVal === "reverse_charge_5") return { vat_treatment: "reverse_charge", vat_rate_pct: 5 };
+  return { standard: { vat_treatment: "standard", vat_rate_pct: 20 }, reduced: { vat_treatment: "reduced", vat_rate_pct: 5 },
+           zero: { vat_treatment: "zero", vat_rate_pct: 0 }, exempt: { vat_treatment: "exempt", vat_rate_pct: null } }[selVal]
+         || { vat_treatment: "standard", vat_rate_pct: 20 };
+}
+
+// Client-side mirror of the server computation (SPEC sections 4/7),
+// in pennies: line discounts, then the document discount apportioned
+// pro-rata (largest remainder, ties to the earliest line), then VAT
+// per line on the discounted net. Display only -- the server
+// recomputes and its figures win.
+export function computeDocTotals(rawLines, vatOn, docDiscount) {
+  const rp = (x) => Math.round(x); // pennies, half-up for positives
+  const lines = rawLines.map((l) => {
+    const lineTotal = rp((Number(l.quantity) || 0) * (Number(l.unit_amount) || 0) * 100);
+    let lineDisc = 0;
+    if (l.discount_type === "percent") lineDisc = rp(lineTotal * (Number(l.discount_value) || 0) / 100);
+    else if (l.discount_type === "amount") lineDisc = Math.min(rp((Number(l.discount_value) || 0) * 100), lineTotal);
+    return { ...l, _total: lineTotal, _lineDisc: lineDisc, _after: lineTotal - lineDisc };
+  });
+  const S = lines.reduce((a, l) => a + l._after, 0);
+  let D = 0;
+  if (docDiscount && docDiscount.type === "percent") D = rp(S * (Number(docDiscount.value) || 0) / 100);
+  else if (docDiscount && docDiscount.type === "amount") D = Math.min(rp((Number(docDiscount.value) || 0) * 100), S);
+  const shares = lines.map(() => 0);
+  if (D > 0 && S > 0) {
+    const raws = lines.map((l) => (l._after > 0 ? (D * l._after) / S : 0));
+    const bases = raws.map((r) => Math.floor(r));
+    let left = D - bases.reduce((a, b) => a + b, 0);
+    const order = lines.map((l, i) => i).filter((i) => lines[i]._after > 0)
+      .sort((a, b) => ((raws[b] - bases[b]) - (raws[a] - bases[a])) || (a - b));
+    for (let k = 0; k < order.length && left > 0; k++, left--) shares[order[k]] = 1;
+    lines.forEach((l, i) => { shares[i] += bases[i]; });
+  }
+  let net = 0, vat = 0, rc = 0;
+  const groups = new Map();
+  lines.forEach((l, i) => {
+    l._docDisc = shares[i];
+    l._net = l._after - shares[i];
+    l._vat = 0; l._rc = 0;
+    if (vatOn) {
+      const rate = l.vat_rate_pct;
+      if (l.vat_treatment === "standard" || l.vat_treatment === "reduced") l._vat = rp(l._net * rate / 100);
+      else if (l.vat_treatment === "reverse_charge") l._rc = rp(l._net * rate / 100);
+      const key = l.vat_treatment + "|" + rate;
+      const g = groups.get(key) || { treatment: l.vat_treatment, rate, net: 0, vat: 0, rc: 0 };
+      g.net += l._net; g.vat += l._vat; g.rc += l._rc; groups.set(key, g);
+    }
+    net += l._net; vat += l._vat; rc += l._rc;
+  });
+  const subtotal = lines.reduce((a, l) => a + l._total, 0);
+  const lineDiscTotal = lines.reduce((a, l) => a + l._lineDisc, 0);
+  const stored = lines.map((l) => ({
+    description: l.description, quantity: Number(l.quantity) || 0, unit_amount: Number(l.unit_amount) || 0,
+    line_total: l._total / 100, discount_type: l.discount_type || null,
+    discount_value: l.discount_type ? (Number(l.discount_value) || 0) : null,
+    line_discount_amount: l._lineDisc / 100, doc_discount_amount: l._docDisc / 100, net_amount: l._net / 100,
+    vat_treatment: vatOn ? l.vat_treatment : "zero", vat_rate_pct: vatOn ? l.vat_rate_pct : null,
+    vat_amount: l._vat / 100, rc_vat_amount: l._rc / 100,
+  }));
+  return { lines: stored, subtotal: subtotal / 100, lineDiscountTotal: lineDiscTotal / 100,
+           docDiscountTotal: D / 100, net: net / 100, vat: vat / 100, rc: rc / 100,
+           total: (net + vat) / 100, breakdown: [...groups.values()].map((g) => ({ ...g, net: g.net / 100, vat: g.vat / 100, rc: g.rc / 100 })) };
+}
+
+// ONE lines editor, shared by the quote form here and the invoice form
+// in finance.js (SPEC 3.1/3.2: do not duplicate it).
+export function buildDocLinesEditor({ vatOn }) {
+  const host = el("div");
+  const linesHost = el("div"); host.appendChild(linesHost);
+  const rows = [];
+  const totalsHost = el("div"); totalsHost.setAttribute("aria-live", "polite");
+  const docType = sel([["none", "No document discount"], ["percent", "Document discount %"], ["amount", "Document discount £"]], "none");
+  const docVal = inp("number", "", "Value"); docVal.min = "0"; docVal.step = "0.01"; docVal.style.maxWidth = "110px";
+  function rawLines() {
+    return rows.map((r) => {
+      const t = vatOn ? treatmentOf(r.treat.value) : {};
+      return { description: r.desc.value.trim(), quantity: Number(r.qty.value) || 0, unit_amount: Number(r.unit.value) || 0,
+               discount_type: r.discType.value === "none" ? null : r.discType.value,
+               discount_value: r.discType.value === "none" ? null : (Number(r.discVal.value) || 0), ...t };
+    });
+  }
+  function getDiscount() {
+    if (docType.value === "none") return null;
+    return { type: docType.value, value: Number(docVal.value) || 0 };
+  }
+  function compute() { return computeDocTotals(rawLines(), vatOn, getDiscount()); }
+  function recalc() {
+    const c = compute();
+    totalsHost.textContent = "";
+    const row = (txt) => totalsHost.appendChild(el("p", "helper-text", txt));
+    row("Subtotal: " + fmt(c.subtotal));
+    if (c.lineDiscountTotal > 0) row("Line discounts: −" + fmt(c.lineDiscountTotal));
+    if (c.docDiscountTotal > 0) {
+      const d = getDiscount();
+      row((d && d.type === "percent" ? "Discount (" + d.value + "%)" : "Discount") + ": −" + fmt(c.docDiscountTotal));
+    }
+    row("Net: " + fmt(c.net));
+    if (vatOn) {
+      for (const g of c.breakdown) {
+        if (g.treatment === "reverse_charge") row("Reverse charge " + g.rate + "% on " + fmt(g.net) + " — VAT due " + fmt(g.rc) + " (not added to the total)");
+        else if (g.treatment === "exempt") row("Exempt on " + fmt(g.net) + " — " + fmt(0));
+        else row("VAT at " + g.rate + "% on " + fmt(g.net) + " — " + fmt(g.vat));
+      }
+      row("VAT: " + fmt(c.vat));
+    }
+    row("Total: " + fmt(c.total) + " (calculated from the lines; the saved figures are worked out again when you save)");
+  }
+  function addLine(initial) {
+    const row = el("div", "toolbar");
+    const desc = inp("text", initial ? initial.description : "", "Line description"); desc.style.minWidth = "200px";
+    const qty = inp("number", initial ? initial.quantity : 1, "Qty"); qty.min = "0"; qty.step = "0.01"; qty.style.maxWidth = "80px";
+    const unit = inp("number", initial ? initial.unit_amount : "", "Unit £"); unit.min = "0"; unit.step = "0.01"; unit.style.maxWidth = "110px";
+    const treat = vatOn ? sel(VAT_TREATMENT_OPTIONS, "standard") : null;
+    const discType = sel([["none", "No discount"], ["percent", "Discount %"], ["amount", "Discount £"]], "none");
+    const discVal = inp("number", "", "Value"); discVal.min = "0"; discVal.step = "0.01"; discVal.style.maxWidth = "90px";
+    const rec = { desc, qty, unit, treat, discType, discVal, row };
+    const remove = btn("btn btn-sm", "Remove line", () => {
+      const i = rows.indexOf(rec); if (i >= 0) rows.splice(i, 1);
+      row.remove(); recalc();
+    });
+    for (const i of [desc, qty, unit, discVal]) i.addEventListener("input", recalc);
+    for (const s of [discType, ...(treat ? [treat] : [])]) s.addEventListener("change", recalc);
+    row.append(desc, qty, unit);
+    if (treat) row.append(treat);
+    row.append(discType, discVal, remove);
+    linesHost.appendChild(row);
+    rows.push(rec);
+    recalc();
+    return rec;
+  }
+  addLine();
+  const addBtn = btn("btn btn-sm", "＋ Add line", () => addLine());
+  const docRow = el("div", "toolbar");
+  docRow.append(docType, docVal);
+  docType.addEventListener("change", recalc); docVal.addEventListener("input", recalc);
+  host.append(addBtn, docRow, totalsHost);
+  function collect() { return rawLines().filter((l) => l.description && l.quantity > 0); }
+  function clear() {
+    rows.length = 0; linesHost.textContent = "";
+    docType.value = "none"; docVal.value = "";
+    addLine();
+  }
+  return { host, collect, getDiscount, compute, clear, recalc };
+}
+
 // ---- demo local stores: one mechanism for every section ----
 function demoKey(name) { const d = activeDemo(); return "zintria-fin-" + (d ? d.code : "live") + "-" + name; }
 function demoLoad(name, seed) {
@@ -117,6 +302,7 @@ const SECTIONS = [
   ["repeats", "Repeats"],
   ["budgets", "Budgets"],
   ["lookahead", "Look-ahead"],
+  ["vat", "VAT summary"],
   ["export", "Accountant export"],
 ];
 
@@ -132,6 +318,8 @@ export function createFinanceSections({ host, invWrap, navHost, setStatus }) {
   }
   nav.appendChild(row);
   navHost.appendChild(nav);
+  // VAT OFF: the VAT summary section is not rendered at all (SPEC 3).
+  loadVatSettings(api).then((s) => { if (!s.vat_enabled && api.navButtons.vat) api.navButtons.vat.style.display = "none"; });
   return api;
 }
 
@@ -147,7 +335,7 @@ function selectSection(api, key) {
   api.invWrap.style.display = "none";
   api.host.style.display = "";
   api.host.textContent = "";
-  const render = { bills: renderBills, quotes: renderQuotes, bank: renderBank, mileage: renderMileage, pettycash: renderPetty, repeats: renderRepeats, budgets: renderBudgets, lookahead: renderLookahead, export: renderExport }[key];
+  const render = { bills: renderBills, quotes: renderQuotes, bank: renderBank, mileage: renderMileage, pettycash: renderPetty, repeats: renderRepeats, budgets: renderBudgets, lookahead: renderLookahead, vat: renderVatSummary, export: renderExport }[key];
   if (render) render(api).catch((err) => { api.host.textContent = ""; api.host.appendChild(el("p", "fin-empty", err.message || "This section could not load.")); });
 }
 
@@ -157,6 +345,41 @@ async function loadDocs(api) {
   const j = await getJson("/finance/documents");
   api.cache.docs = itemsOf(j);
   return api.cache.docs;
+}
+// Phase 16 fix round, F3 (25 Dec 2026): the bill Reject action in this
+// fidelity lineage still collected its reason with a native
+// window.prompt — the Phase 15 Defect 2 defect, which the fix round
+// repaired in the clean lineage only (SKEPTIC-MERGED Check 10b). This
+// is the SAME repair as the clean lineage's openBillRejectForm: this
+// file's own form-modal pattern — the same showFormModal / form-grid /
+// field / heading-actions shape as openBillForm and openCisForm
+// above/below: Cancel closes the modal and sends nothing (the old
+// prompt's Cancel/null path); submitting sends the typed reason to
+// the same /reject endpoint with the same body. No new CSS, no new
+// visual language — the modal helpers and classes are this file's own.
+function openBillRejectForm(api, d) {
+  const body = el("div");
+  const form = el("form", "form-grid");
+  const reasonIn = inp("text", "", "Reason for rejecting this bill?");
+  form.append(field("Reason for rejecting this bill?", reasonIn, true));
+  const status = el("p", "helper-text"); status.setAttribute("role", "status");
+  const save = btn("btn btn-danger", "Reject bill"); save.type = "submit";
+  const acts = el("div", "heading-actions");
+  acts.append(btn("btn", "Cancel", () => closeFormModal()), save);
+  form.append(acts);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const reason = reasonIn.value;
+    try {
+      await reqJson("/finance/spending/" + encodeURIComponent(d.id) + "/reject", { method: "POST", body: { reason } });
+      api.setStatus("Bill rejected.");
+      api.cache.docs = null;
+      closeFormModal();
+      selectSection(api, "bills");
+    } catch (e) { status.textContent = e.message; }
+  });
+  body.append(form, status);
+  showFormModal("Reject " + (d.reference || "this bill"), body);
 }
 async function renderBills(api) {
   const demo = !!activeDemo();
@@ -184,7 +407,7 @@ async function renderBills(api) {
       if (state && state !== "paid") {
         acts.push(btn("btn btn-sm", "Approve & pay", async () => { try { await reqJson("/finance/spending/" + encodeURIComponent(d.id) + "/approve-and-pay", { method: "POST", body: {} }); api.setStatus("Bill approved for payment."); api.cache.docs = null; selectSection(api, "bills"); } catch (e) { api.setStatus(e.message); } }));
         acts.push(btn("btn btn-sm", "Sole-owner confirm", async () => { try { await reqJson("/finance/spending/" + encodeURIComponent(d.id) + "/sole-owner-confirm", { method: "POST", body: { confirm: "I confirm" } }); api.setStatus("Bill confirmed by the sole owner."); api.cache.docs = null; selectSection(api, "bills"); } catch (e) { api.setStatus(e.message); } }));
-        acts.push(btn("btn btn-sm btn-danger", "Reject", async () => { const reason = window.prompt("Reason for rejecting this bill?"); if (reason == null) return; try { await reqJson("/finance/spending/" + encodeURIComponent(d.id) + "/reject", { method: "POST", body: { reason } }); api.setStatus("Bill rejected."); api.cache.docs = null; selectSection(api, "bills"); } catch (e) { api.setStatus(e.message); } }));
+        acts.push(btn("btn btn-sm btn-danger", "Reject", () => openBillRejectForm(api, d)));
       }
       if (d.desk_status !== "paid") acts.push(btn("btn btn-sm", "Record payment", async () => { try { await reqJson("/documents/" + encodeURIComponent(d.id) + "/payments", { method: "POST", body: { amount: d.amount_inc_vat, method: "bank" } }); api.setStatus("Payment recorded."); api.cache.docs = null; selectSection(api, "bills"); } catch (e) { api.setStatus(e.message); } }));
     }
@@ -209,7 +432,6 @@ async function renderBills(api) {
   body.appendChild(el("p", "helper-text", "Receipt capture: photograph or upload a receipt — the figures read from it are shown for your confirmation before anything is filed, and the picture stays attached to the entry. If the read is poor, the picture still files with the fields left for you to type."));
   await renderCis(api, body);
 }
-
 // ------------------------------------------------------------ CIS (item F, 24 Dec 2026)
 // Subcontractors, the per-bill CIS split (deduction = rate x LABOUR
 // only), monthly totals for the tax month (6th-5th) and the per-
@@ -370,27 +592,47 @@ function openCisForm(api, bill) {
   bodyEl.append(form, status);
   showFormModal("CIS on " + (bill.reference || "this bill"), bodyEl);
 }
-function openBillForm(api, existing) {
+async function openBillForm(api, existing) {
+  // SPEC 3.4: VAT on -- Net + VAT amount fields (the VAT the supplier
+  // charged, typed from their bill; it becomes input VAT). VAT off --
+  // the single Amount field, exactly as before.
+  const settings = await loadVatSettings(api);
+  const vatOn = settings.vat_enabled && !existing;
   const body = el("div");
   const form = el("form", "form-grid");
   const party = inp("text", existing ? existing.party_name : "", "Supplier");
   const ref = inp("text", existing ? existing.reference : "", "BILL-0000");
-  const amt = inp("number", existing ? existing.amount_inc_vat : "", "Amount (£)"); amt.min = "0"; amt.step = "0.01";
   const due = inp("date", existing ? String(existing.due_at || "").slice(0, 10) : todayStr());
-  form.append(field("Supplier", party), field("Reference", ref), field("Amount (£)", amt), field("Due date", due));
+  let amt = null, net = null, vat = null, totalEl = null;
+  if (vatOn) {
+    net = inp("number", "", "Net (£)"); net.min = "0"; net.step = "0.01";
+    vat = inp("number", "", "VAT amount (£)"); vat.min = "0"; vat.step = "0.01";
+    totalEl = el("p", "helper-text", "Total: " + fmt(0));
+    const upd = () => { totalEl.textContent = "Total: " + fmt((Number(net.value) || 0) + (Number(vat.value) || 0)); };
+    net.addEventListener("input", upd); vat.addEventListener("input", upd);
+    form.append(field("Supplier", party), field("Reference", ref), field("Net (£)", net), field("VAT amount (£)", vat), field("Due date", due));
+  } else {
+    amt = inp("number", existing ? existing.amount_inc_vat : "", "Amount (£)"); amt.min = "0"; amt.step = "0.01";
+    form.append(field("Supplier", party), field("Reference", ref), field("Amount (£)", amt), field("Due date", due));
+  }
   const status = el("p", "w6-status"); status.setAttribute("role", "status");
   const save = btn("btn btn-primary", "Add bill"); save.type = "submit";
-  form.append(el("div", "heading-actions"), );
   const acts = el("div", "heading-actions");
-  acts.append(btn("btn", "Cancel", () => closeFormModal()), save);
+  acts.append(btn("btn", "Cancel", () => closeFormModal()),
+    btn("btn", "Clear", () => { form.reset(); if (totalEl) totalEl.textContent = "Total: " + fmt(0); status.textContent = ""; }),
+    save);
   form.append(acts);
+  if (totalEl) form.append(totalEl);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const amount = Number(amt.value);
-    if (!party.value.trim() || !Number.isFinite(amount)) { status.textContent = "Give the bill a supplier and an amount first."; return; }
-    const rec = { id: "bill-local-" + Date.now(), kind: "expense", party_name: party.value.trim(), reference: ref.value.trim() || "BILL", amount_inc_vat: amount, amount_ex_vat: amount, vat_amount: 0, due_at: due.value || todayStr(), desk_status: "unpaid", status_label: "Unpaid" };
+    const netV = vatOn ? Number(net.value) : Number(amt.value);
+    const vatV = vatOn ? (Number(vat.value) || 0) : 0;
+    if (!party.value.trim() || !Number.isFinite(netV)) { status.textContent = "Give the bill a supplier and an amount first."; return; }
+    const rec = { id: "bill-local-" + Date.now(), kind: "expense", party_name: party.value.trim(), reference: ref.value.trim() || "BILL", amount_inc_vat: netV + vatV, amount_ex_vat: netV, vat_amount: vatV, due_at: due.value || todayStr(), desk_status: "unpaid", status_label: "Unpaid" };
     try {
-      if (!activeDemo()) await reqJson("/finance/documents", { method: "POST", body: { kind: "bill", party_name: rec.party_name, reference: rec.reference, amount_ex_vat: amount, due_at: rec.due_at } });
+      if (!activeDemo()) await reqJson("/finance/documents", { method: "POST", body: vatOn
+        ? { kind: "bill", party_name: rec.party_name, reference: rec.reference, amount_ex_vat: netV, vat_amount: vatV, due_at: rec.due_at }
+        : { kind: "bill", party_name: rec.party_name, reference: rec.reference, amount_ex_vat: netV, due_at: rec.due_at } });
       else { api.cache.bills = [rec, ...(api.cache.bills || [])]; demoSave("bills", api.cache.bills); }
       api.cache.docs = null;
       api.setStatus("Bill added." + (activeDemo() ? " (Demo: saved in this browser only.)" : ""));
@@ -560,54 +802,36 @@ function openSendQuote(api, q) {
   body.append(form, status);
   showFormModal("Send quote to " + (q.party_name || "customer"), body);
 }
-function openQuoteForm(api) {
+async function openQuoteForm(api) {
+  // SPEC 3.2: the old flat document-level VAT select is REPLACED by
+  // the shared per-line editor (treatments + discounts per line,
+  // document discount, live totals). VAT off: the same editor with
+  // no treatment selectors and no VAT rows.
+  const settings = await loadVatSettings(api);
+  const vatOn = settings.vat_enabled;
   const body = el("div");
   const form = el("form", "form-grid");
   const party = inp("text", "", "Customer");
   const desc = inp("text", "", "What the quote is for");
   const valid = inp("date", "");
-  const vatSel = sel([["0", "No VAT"], ["0.2", "VAT 20%"]], "0");
-  const linesHost = el("div");
-  const lineRows = [];
-  const totalEl = el("p", "helper-text", "Total: £0.00");
-  const recalc = () => {
-    let ex = 0;
-    for (const r of lineRows) ex += (Number(r.qty.value) || 0) * (Number(r.unit.value) || 0);
-    const vatAmt = ex * Number(vatSel.value || 0);
-    totalEl.textContent = "Total: " + fmt(ex + vatAmt) + " (calculated from the lines" + (vatAmt ? ", VAT " + fmt(vatAmt) : "") + ")";
-    return ex;
-  };
-  const addLine = (d, q, u) => {
-    const row = el("div", "toolbar");
-    const di = inp("text", d || "", "Line description"); di.style.minWidth = "200px";
-    const qi = inp("number", q != null ? q : 1, "Qty"); qi.min = "0"; qi.step = "0.01"; qi.style.maxWidth = "80px";
-    const ui = inp("number", u != null ? u : "", "Unit £"); ui.min = "0"; ui.step = "0.01"; ui.style.maxWidth = "110px";
-    for (const i of [di, qi, ui]) i.addEventListener("input", recalc);
-    row.append(di, qi, ui);
-    linesHost.appendChild(row);
-    lineRows.push({ desc: di, qty: qi, unit: ui });
-  };
-  addLine("", 1, "");
-  vatSel.addEventListener("change", recalc);
-  form.append(field("Customer", party), field("Description", desc), field("Valid until", valid), field("VAT", vatSel));
-  const linesField = field("Lines", linesHost, true);
-  form.append(linesField);
-  const addBtn = btn("btn btn-sm", "＋ Add line", () => addLine("", 1, ""));
-  form.append(addBtn, totalEl);
+  const editor = buildDocLinesEditor({ vatOn });
+  form.append(field("Customer", party), field("Description", desc), field("Valid until", valid), field("Lines", editor.host, true));
   const status = el("p", "w6-status"); status.setAttribute("role", "status");
   const save = btn("btn btn-primary", "Create quote"); save.type = "submit";
   const acts = el("div", "heading-actions");
-  acts.append(btn("btn", "Cancel", () => closeFormModal()), save);
+  acts.append(btn("btn", "Cancel", () => closeFormModal()),
+    btn("btn", "Clear", () => { party.value = ""; desc.value = ""; valid.value = ""; editor.clear(); status.textContent = ""; }),
+    save);
   form.append(acts);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const lines = lineRows.map((r) => ({ description: r.desc.value.trim(), quantity: Number(r.qty.value) || 0, unit_amount: Number(r.unit.value) || 0 })).filter((l) => l.description && l.quantity > 0);
+    const lines = editor.collect();
     if (!party.value.trim() || !lines.length) { status.textContent = "Give the quote a customer and at least one priced line."; return; }
-    const ex = lines.reduce((n, l) => n + l.quantity * l.unit_amount, 0);
-    const vatAmt = ex * Number(vatSel.value || 0);
-    const rec = { id: "quote-local-" + Date.now(), kind: "quote", party_name: party.value.trim(), reference: "Q-" + Date.now().toString().slice(-5), description: desc.value.trim(), due_at: valid.value || null, lines: lines.map((l) => ({ ...l, line_total: Math.round(l.quantity * l.unit_amount * 100) / 100 })), amount_ex_vat: Math.round(ex * 100) / 100, vat_amount: Math.round(vatAmt * 100) / 100, amount_inc_vat: Math.round((ex + vatAmt) * 100) / 100, desk_status: "draft", status_label: "Draft", sent_at: null };
+    const discount = editor.getDiscount();
+    const c = editor.compute();
+    const rec = { id: "quote-local-" + Date.now(), kind: "quote", party_name: party.value.trim(), reference: "Q-" + Date.now().toString().slice(-5), description: desc.value.trim(), due_at: valid.value || null, lines: c.lines, discount_spec: discount ? { ...discount, amount_total: c.docDiscountTotal } : { type: null, value: null, amount_total: 0 }, amount_ex_vat: c.net, vat_amount: c.vat, amount_inc_vat: c.total, desk_status: "draft", status_label: "Draft", sent_at: null };
     try {
-      if (!activeDemo()) await reqJson("/finance/documents", { method: "POST", body: { kind: "quote", party_name: rec.party_name, description: rec.description, due_at: rec.due_at, lines, vat_rate: Number(vatSel.value || 0) } });
+      if (!activeDemo()) await reqJson("/finance/documents", { method: "POST", body: { kind: "quote", party_name: rec.party_name, description: rec.description, due_at: rec.due_at, lines, discount } });
       else { api.cache.quotes = [rec, ...(api.cache.quotes || [])]; demoSave("quotes", api.cache.quotes); }
       api.cache.docs = null;
       api.setStatus("Quote created — total calculated from its lines." + (activeDemo() ? " (Demo: saved in this browser only.)" : ""));
@@ -619,25 +843,185 @@ function openQuoteForm(api) {
   showFormModal("New quote", body);
 }
 
-// ------------------------------------------------------------ bank (WS12)
+// ------------------------------------------------ bank reconciliation
+// Replaces the WS12 read-only bank view (deleted, not layered): the Bank
+// section is now reconciliation over the server snapshot (migration 233, built as 190).
+// Gia prepares matches; nothing is matched, recorded or paid until the
+// owner presses Yes on a proposal. Fetching is on demand only — this
+// page never polls the bank.
+function fmtCur(v, currency) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "";
+  try { return new Intl.NumberFormat("en-GB", { style: "currency", currency: currency || "GBP" }).format(n); }
+  catch { return fmt(n); }
+}
 async function renderBank(api) {
-  const j = await getJson("/bank");
-  const body = cardSection(api.host, "Bank", "The live bank view (TrueLayer). Zintria never moves money from here.");
-  if (!j || !j.connected) {
-    body.appendChild(el("p", null, "Bank not connected. No balances or transactions are shown — nothing is invented in their place."));
-    body.appendChild(btn("btn btn-primary", "Connect bank", async () => {
-      if (activeDemo()) { api.setStatus("Demo: no live bank connection is made from the demo."); return; }
-      try { const r = await reqJson("/bank/connect", { method: "POST", body: {} }); if (r && r.authorize_url) window.location.assign(r.authorize_url); else api.setStatus("The bank did not return an authorisation link."); }
-      catch (e) { api.setStatus(e.message); }
-    }));
+  const demo = !!activeDemo();
+  let recon;
+  try { recon = await getJson("/bank/reconciliation"); }
+  catch (e) {
+    const body = cardSection(api.host, "Bank reconciliation", "Match bank lines to invoices and bills.");
+    body.appendChild(el("p", "fin-empty", e.message || "Bank reconciliation could not load."));
     return;
   }
-  const rows = (j.accounts || []).map((a) => [a.name || a.display_name || "Account", a.account_number || a.sort_code || "", fmt(a.balance != null ? a.balance : a.available), a.currency || "GBP"]);
-  table(body, ["Account", "Details", "Balance", "Currency"], rows);
-  body.appendChild(btn("btn btn-danger", "Disconnect bank", async () => {
-    try { await reqJson("/bank/disconnect", { method: "POST", body: {} }); api.setStatus("Bank disconnected."); selectSection(api, "bank"); }
+  const body = cardSection(api.host, "Bank reconciliation", "Gia prepares matches between your bank lines and your invoices and bills. Nothing is matched or recorded until you say Yes — Zintria never moves money from here.");
+  if (!recon.connected) {
+    body.appendChild(el("p", null, recon.available
+      ? "No bank is connected, so there are no bank lines to reconcile. Nothing is invented in their place."
+      : "The bank connection is not available right now, so no bank lines can be fetched or reconciled."));
+    const row = el("div", "toolbar");
+    row.append(
+      btn("btn btn-primary", "Connect bank", async () => {
+        if (demo) { api.setStatus("Demo: no live bank connection is made from the demo."); return; }
+        try { const r = await reqJson("/bank/connect", { method: "POST", body: {} }); if (r && r.authorize_url) window.location.assign(r.authorize_url); else api.setStatus("The bank did not return an authorisation link."); }
+        catch (e) { api.setStatus(e.message); }
+      }),
+      btn("btn", "Open Connections", () => { window.location.hash = "#ws-connections"; }),
+    );
+    body.appendChild(row);
+    return;
+  }
+
+  // Fetch state, in plain words.
+  const fetchRow = el("div", "toolbar");
+  fetchRow.appendChild(btn("btn btn-primary", "Fetch latest from bank", async () => {
+    if (demo) { api.setStatus("Demo: the bank is not fetched from the demo."); return; }
+    try { await reqJson("/bank/reconciliation/fetch", { method: "POST", body: {} }); api.setStatus("Bank lines fetched. Proposals below are ready for your Yes or No."); api.cache.docs = null; selectSection(api, "bank"); }
     catch (e) { api.setStatus(e.message); }
   }));
+  body.appendChild(fetchRow);
+  const lf = recon.last_fetch;
+  if (lf) {
+    const when = String(lf.fetched_at || "").slice(0, 16).replace("T", " ");
+    const backTo = lf.oldest_line_date || lf.window_from || "";
+    body.appendChild(el("p", "helper-text", "Last fetched " + when + ". The bank feed returns the latest 40 lines per account" + (backTo ? ", covering back to " + backTo : "") + ". Lines already fetched stay saved here, so older lines are not lost when the window moves on."));
+    if (lf.status === "failed") body.appendChild(el("p", "fin-empty", "The last fetch failed" + (lf.message ? ": " + lf.message : "") + " No lines were updated — this is a failed fetch, not an empty bank account."));
+    else if (lf.status === "partial") body.appendChild(el("p", "fin-empty", "The last fetch only partly worked" + (lf.message ? ": " + lf.message : "") + " Failed accounts are marked below."));
+    else if (lf.status === "not_connected") body.appendChild(el("p", "fin-empty", "The last fetch found no bank connection."));
+  } else {
+    body.appendChild(el("p", "helper-text", "Nothing has been fetched yet. Press \u201CFetch latest from bank\u201D to bring in the latest lines."));
+  }
+  for (const a of recon.accounts || []) {
+    if (a.last_fetch_status === "failed") {
+      body.appendChild(el("p", "fin-empty", (a.name || "Account") + ": transactions could not be loaded on the last fetch" + (a.last_fetch_error ? " — " + a.last_fetch_error : "") + " This account is shown as failed, not as having no transactions."));
+    }
+  }
+  if ((recon.accounts || []).length && !lf) {
+    // Connected but nothing ever fetched: the snapshot is empty, say so.
+    body.appendChild(el("p", null, "Your bank is connected but no lines have been fetched into Zintria yet."));
+  }
+
+  // (c) Proposals awaiting the owner's Yes/No.
+  const propBody = cardSection(api.host, "Proposed matches — your Yes or No", "Prepared by Gia from the bank lines. Confirming records the payment in the ledger against the invoice or bill. Nothing here has been recorded yet.");
+  const proposals = recon.proposals || [];
+  if (!proposals.length) propBody.appendChild(el("p", null, "No proposals are waiting. Fetch the latest lines, or check the unmatched lists below."));
+  for (const p of proposals) {
+    const wrap = el("div", "section-spacer");
+    const title = (p.document_kind === "invoice" ? "Invoice " : "Bill ") + (p.document_reference || "") + (p.party_name ? " · " + p.party_name : "");
+    wrap.appendChild(el("p", null, title + " — " + fmtCur(p.amount_applied, p.currency) + " of " + fmtCur(p.outstanding, p.currency) + " outstanding"));
+    wrap.appendChild(el("p", "helper-text", "Bank line: " + (p.line_date || "") + " · " + (p.line_merchant || p.line_description || "") + " · " + fmtCur(p.line_amount, p.currency) + " · " + (p.account_name || "")));
+    if ((p.reasons || []).length) wrap.appendChild(el("p", "helper-text", "Why Gia suggests it: " + p.reasons.join("; ") + "."));
+    const acts = el("div", "inline-actions");
+    acts.append(
+      btn("btn btn-sm btn-primary", "Yes — record it", async () => {
+        try { await reqJson("/bank/reconciliation/matches/" + encodeURIComponent(p.id) + "/confirm", { method: "POST", body: {} }); api.setStatus("Match confirmed and recorded in the ledger."); api.cache.docs = null; selectSection(api, "bank"); }
+        catch (e) { api.setStatus(e.message); }
+      }),
+      btn("btn btn-sm", "No", async () => {
+        try { await reqJson("/bank/reconciliation/matches/" + encodeURIComponent(p.id) + "/reject", { method: "POST", body: {} }); api.setStatus("Proposal rejected. It will not be suggested again for that document."); selectSection(api, "bank"); }
+        catch (e) { api.setStatus(e.message); }
+      }),
+    );
+    wrap.appendChild(acts);
+    propBody.appendChild(wrap);
+  }
+
+  // (a) Bank lines not yet matched or explained.
+  const linesBody = cardSection(api.host, "Bank lines not yet matched", "Every line fetched from the bank that is not matched to a document and not explained. Lines are never deleted. Card lines are card spend — they can be explained, but they are never proposed as bank settlement.");
+  const lineRows = (recon.unmatched_lines || []).map((l) => {
+    const acts = [btn("btn btn-sm", "Explain", () => openExplainForm(api, recon, l))];
+    return [
+      String(l.line_date || "").slice(0, 10),
+      (l.merchant || l.description || "") + (l.account_kind === "card" ? " (card)" : ""),
+      l.account_name || "",
+      fmtCur(l.amount, l.currency),
+      actions(...acts),
+    ];
+  });
+  table(linesBody, ["Date", "Line", "Account", "Amount", ""], lineRows);
+
+  // (b) Documents recorded but with no bank line.
+  const docsBody = cardSection(api.host, "Invoices and bills with no bank line yet", "Recorded in Zintria with money still outstanding, and no confirmed bank line behind them.");
+  const docRows = (recon.unmatched_documents || []).map((d) => [
+    (d.kind === "invoice" ? "Invoice " : "Bill ") + (d.reference || ""),
+    d.party_name || "",
+    String(d.due_at || "").slice(0, 10),
+    fmtCur(d.outstanding, d.currency) + " outstanding",
+  ]);
+  table(docsBody, ["Document", "Who", "Due", "Outstanding"], docRows);
+
+  // Confirmed matches, with unmatch.
+  if ((recon.matched || []).length) {
+    const matchedBody = cardSection(api.host, "Matched", "Confirmed matches. Unmatching reverses the ledger entry — the original entry and the reversal both stay on the ledger — and returns the line and the document to the unmatched lists.");
+    const matchedRows = recon.matched.map((m) => [
+      String(m.line_date || "").slice(0, 10),
+      m.line_description || "",
+      (m.document_kind === "invoice" ? "Invoice " : "Bill ") + (m.document_reference || ""),
+      fmtCur(m.amount_applied, m.currency),
+      actions(btn("btn btn-sm", "Unmatch", async () => {
+        try { await reqJson("/bank/reconciliation/matches/" + encodeURIComponent(m.id) + "/unmatch", { method: "POST", body: {} }); api.setStatus("Match undone. The payment was reversed on the ledger."); api.cache.docs = null; selectSection(api, "bank"); }
+        catch (e) { api.setStatus(e.message); }
+      })),
+    ]);
+    table(matchedBody, ["Date", "Bank line", "Document", "Amount", ""], matchedRows);
+  }
+
+  // Explained lines stay visible.
+  if ((recon.explained || []).length) {
+    const exBody = cardSection(api.host, "Explained lines", "Lines you explained instead of matching. They stay here on record.");
+    const exRows = recon.explained.map((x) => [
+      String(x.line_date || "").slice(0, 10),
+      x.merchant || x.description || "",
+      x.category_label || x.category || "",
+      x.note || "",
+      fmtCur(x.amount, x.currency),
+    ]);
+    table(exBody, ["Date", "Line", "Explanation", "Note", "Amount"], exRows);
+  }
+
+  const disc = btn("btn btn-danger", "Disconnect bank", async () => {
+    if (disc.dataset.sure !== "1") { disc.dataset.sure = "1"; disc.textContent = "Press again to disconnect"; return; }
+    try { await reqJson("/bank/disconnect", { method: "POST", body: {} }); api.setStatus("Bank disconnected."); selectSection(api, "bank"); }
+    catch (e) { api.setStatus(e.message); }
+  });
+  body.appendChild(disc);
+}
+
+function openExplainForm(api, recon, line) {
+  const body = el("div");
+  const form = el("form", "form-grid");
+  const cats = (recon.explain_categories && recon.explain_categories.length)
+    ? recon.explain_categories
+    : [{ value: "bank_charges", label: "Bank charges" }, { value: "interest", label: "Interest" }, { value: "drawings", label: "Drawings" }, { value: "own_account_transfer", label: "Transfer between own accounts" }, { value: "other", label: "Other" }];
+  const catSel = sel(cats.map((c) => [c.value, c.label]), "other");
+  const noteIn = inp("text", "", "What is this line? (optional)");
+  form.append(field("Explanation", catSel, true), field("Note", noteIn, true));
+  const status = el("p", "w6-status"); status.setAttribute("role", "status");
+  const acts = el("div", "heading-actions");
+  const save = btn("btn btn-primary", "Save explanation"); save.type = "submit";
+  acts.append(btn("btn", "Cancel", () => closeFormModal()), save);
+  form.append(acts);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    try {
+      await reqJson("/bank/reconciliation/lines/" + encodeURIComponent(line.id) + "/explain", { method: "POST", body: { category: catSel.value, note: noteIn.value.trim() || null } });
+      api.setStatus("Line explained. It stays on record in the explained list.");
+      closeFormModal();
+      selectSection(api, "bank");
+    } catch (e) { status.textContent = e.message || "It could not be completed."; }
+  });
+  body.append(el("p", null, (line.line_date || "") + " · " + (line.merchant || line.description || "") + " · " + fmtCur(line.amount, line.currency)), form, status);
+  showFormModal("Explain this bank line", body);
 }
 
 // ------------------------------------------------------------ mileage (WS12)
@@ -686,50 +1070,6 @@ function advanceDate(iso, freq, interval) {
   else { const day = d.getDate(); d.setMonth(d.getMonth() + n); if (d.getDate() !== day) d.setDate(0); }
   return d.toISOString().slice(0, 10);
 }
-// ------------------------------------------------------------ petty cash (WS12 amendment)
-async function renderPetty(api) {
-  const demo = !!activeDemo();
-  const j = await getJson("/finance/petty-cash");
-  let entries = (j.entries || []).map((e) => ({ ...e }));
-  if (demo) entries = demoLoad("pettycash", entries);
-  const asc = [...entries].sort((a, b) => String(a.entry_on).localeCompare(String(b.entry_on)) || String(a.id).localeCompare(String(b.id)));
-  let bal = 0;
-  for (const e of asc) { bal += e.kind === "in" ? Number(e.amount || 0) : -Number(e.amount || 0); e.balance_after = Math.round(bal * 100) / 100; }
-  const putIn = asc.filter((e) => e.kind === "in").reduce((t, e) => t + Number(e.amount || 0), 0);
-  const spent = asc.filter((e) => e.kind === "out").reduce((t, e) => t + Number(e.amount || 0), 0);
-  api.cache.pettycash = asc;
-  const body = cardSection(api.host, "Petty cash", "The tin: cash put in, cash taken out, and what's left — worked out from the log itself, never typed in. Left in the tin: " + fmt(putIn - spent) + " (put in " + fmt(putIn) + ", spent " + fmt(spent) + ").");
-  const form = el("form", "form-grid");
-  const kindSel = sel([["out", "Cash out"], ["in", "Cash in (top up)"]], "out");
-  const dateIn = inp("date", todayStr());
-  const purpose = inp("text", "", "What was it for?");
-  const who = inp("text", "", "Who took it?");
-  const amount = inp("number", "", "Amount £"); amount.min = "0"; amount.step = "0.01";
-  const file = inp("file"); file.accept = "image/*";
-  form.append(field("In or out", kindSel), field("Date", dateIn), field("What for", purpose), field("Who took it", who), field("Amount", amount), field("Receipt picture (optional)", file));
-  const save = btn("btn btn-primary", "Add to the log"); save.type = "submit";
-  const acts = el("div", "heading-actions"); acts.append(save);
-  form.append(acts);
-  form.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const amt = Number(amount.value);
-    if (!Number.isFinite(amt) || amt <= 0) { api.setStatus("Enter the amount."); return; }
-    if (kindSel.value === "out" && !purpose.value.trim()) { api.setStatus("Say what the cash was for."); return; }
-    let image = null;
-    if (file.files && file.files[0]) image = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(null); r.readAsDataURL(file.files[0]); });
-    const rec = { id: "pc-local-" + Date.now(), entry_on: dateIn.value || todayStr(), kind: kindSel.value, purpose: purpose.value.trim(), amount: amt, taken_by: who.value.trim(), image, has_image: !!image };
-    try {
-      if (!demo) await reqJson("/finance/petty-cash", { method: "POST", body: { entry_on: rec.entry_on, kind: rec.kind, purpose: rec.purpose, amount: rec.amount, taken_by: rec.taken_by, image: rec.image } });
-      else { api.cache.pettycash = [...api.cache.pettycash, rec]; demoSave("pettycash", api.cache.pettycash); }
-      api.setStatus("Added to the petty-cash log.");
-      selectSection(api, "pettycash");
-    } catch (e) { api.setStatus(e.message); }
-  });
-  body.appendChild(form);
-  const rows = [...asc].reverse().map((e) => [String(e.entry_on || "").slice(0, 10), e.kind === "in" ? "In" : "Out", e.purpose || "—", e.taken_by || "—", fmt(e.amount), fmt(e.balance_after), e.has_image || e.image ? "Attached" : "—"]);
-  table(body, ["Date", "In / out", "What it was for", "Who took it", "Amount", "Left after", "Receipt"], rows);
-}
-
 async function renderRepeats(api) {
   const demo = !!activeDemo();
   const j = await getJson("/finance/schedules");
@@ -803,6 +1143,50 @@ async function renderRepeats(api) {
       catch (e) { api.setStatus(e.message); }
     }));
   }
+}
+
+// ------------------------------------------------------------ petty cash (WS12 amendment)
+async function renderPetty(api) {
+  const demo = !!activeDemo();
+  const j = await getJson("/finance/petty-cash");
+  let entries = (j.entries || []).map((e) => ({ ...e }));
+  if (demo) entries = demoLoad("pettycash", entries);
+  const asc = [...entries].sort((a, b) => String(a.entry_on).localeCompare(String(b.entry_on)) || String(a.id).localeCompare(String(b.id)));
+  let bal = 0;
+  for (const e of asc) { bal += e.kind === "in" ? Number(e.amount || 0) : -Number(e.amount || 0); e.balance_after = Math.round(bal * 100) / 100; }
+  const putIn = asc.filter((e) => e.kind === "in").reduce((t, e) => t + Number(e.amount || 0), 0);
+  const spent = asc.filter((e) => e.kind === "out").reduce((t, e) => t + Number(e.amount || 0), 0);
+  api.cache.pettycash = asc;
+  const body = cardSection(api.host, "Petty cash", "The tin: cash put in, cash taken out, and what's left — worked out from the log itself, never typed in. Left in the tin: " + fmt(putIn - spent) + " (put in " + fmt(putIn) + ", spent " + fmt(spent) + ").");
+  const form = el("form", "form-grid");
+  const kindSel = sel([["out", "Cash out"], ["in", "Cash in (top up)"]], "out");
+  const dateIn = inp("date", todayStr());
+  const purpose = inp("text", "", "What was it for?");
+  const who = inp("text", "", "Who took it?");
+  const amount = inp("number", "", "Amount £"); amount.min = "0"; amount.step = "0.01";
+  const file = inp("file"); file.accept = "image/*";
+  form.append(field("In or out", kindSel), field("Date", dateIn), field("What for", purpose), field("Who took it", who), field("Amount", amount), field("Receipt picture (optional)", file));
+  const save = btn("btn btn-primary", "Add to the log"); save.type = "submit";
+  const acts = el("div", "heading-actions"); acts.append(save);
+  form.append(acts);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const amt = Number(amount.value);
+    if (!Number.isFinite(amt) || amt <= 0) { api.setStatus("Enter the amount."); return; }
+    if (kindSel.value === "out" && !purpose.value.trim()) { api.setStatus("Say what the cash was for."); return; }
+    let image = null;
+    if (file.files && file.files[0]) image = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(null); r.readAsDataURL(file.files[0]); });
+    const rec = { id: "pc-local-" + Date.now(), entry_on: dateIn.value || todayStr(), kind: kindSel.value, purpose: purpose.value.trim(), amount: amt, taken_by: who.value.trim(), image, has_image: !!image };
+    try {
+      if (!demo) await reqJson("/finance/petty-cash", { method: "POST", body: { entry_on: rec.entry_on, kind: rec.kind, purpose: rec.purpose, amount: rec.amount, taken_by: rec.taken_by, image: rec.image } });
+      else { api.cache.pettycash = [...api.cache.pettycash, rec]; demoSave("pettycash", api.cache.pettycash); }
+      api.setStatus("Added to the petty-cash log.");
+      selectSection(api, "pettycash");
+    } catch (e) { api.setStatus(e.message); }
+  });
+  body.appendChild(form);
+  const rows = [...asc].reverse().map((e) => [String(e.entry_on || "").slice(0, 10), e.kind === "in" ? "In" : "Out", e.purpose || "—", e.taken_by || "—", fmt(e.amount), fmt(e.balance_after), e.has_image || e.image ? "Attached" : "—"]);
+  table(body, ["Date", "In / out", "What it was for", "Who took it", "Amount", "Left after", "Receipt"], rows);
 }
 
 // ------------------------------------------------------------ budgets (WS20)
@@ -888,6 +1272,99 @@ async function renderLookahead(api) {
   body.appendChild(detail);
 }
 
+// ------------------------------------------------------------ VAT summary (SPEC 5)
+async function renderVatSummary(api) {
+  const settings = await loadVatSettings(api);
+  const body = cardSection(api.host, "VAT summary", "VAT on your sales and purchases for the period you choose, from your invoices and bills in Zintria — for your records and your accountant. Zintria does not file anything with HMRC.");
+  if (!settings.vat_enabled) {
+    body.appendChild(el("p", null, "VAT is switched off for this business."));
+    return;
+  }
+  const now = new Date();
+  const qStart = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
+  const qEnd = new Date(qStart.getFullYear(), qStart.getMonth() + 3, 0);
+  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const form = el("form", "form-grid");
+  const start = inp("date", iso(qStart));
+  const end = inp("date", iso(qEnd));
+  form.append(field("From", start), field("To", end));
+  const results = el("div");
+  const show = btn("btn btn-primary", "Show"); show.type = "submit";
+  const acts = el("div", "heading-actions");
+  acts.append(btn("btn", "Cancel", () => selectSection(api, "invoices")),
+    btn("btn", "Clear", () => { start.value = iso(qStart); end.value = iso(qEnd); results.textContent = ""; }),
+    show);
+  form.append(acts);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    results.textContent = "";
+    try {
+      let s;
+      if (activeDemo()) {
+        const docs = (await loadDocs(api)).filter((d) => {
+          // Fix round 2 (skeptic S-4): same tax-point basis as the
+          // server summary (SPEC 5.1 / D-2) -- tax_point, falling
+          // back to the creation date for undated rows, exactly the
+          // server's COALESCE(tax_point, created_at::date). The old
+          // due_at fallback was the rejected export diary rule and
+          // could make demo figures disagree with the live summary.
+          const day = String(d.tax_point || d.created_at || "").slice(0, 10);
+          return day >= start.value && day <= end.value;
+        });
+        let out = 0, credit = 0, inp2 = 0, rcNet = 0, rcVat = 0;
+        const groups = new Map();
+        for (const d of docs) {
+          if (d.kind === "invoice") {
+            out += Number(d.vat_amount || 0);
+            for (const l of d.lines || []) {
+              const key = (l.vat_treatment || "zero") + "|" + l.vat_rate_pct;
+              const g = groups.get(key) || { treatment: l.vat_treatment || "zero", vat_rate_pct: l.vat_rate_pct, net: 0, vat: 0 };
+              g.net += Number(l.net_amount || 0); g.vat += Number(l.vat_amount || 0); groups.set(key, g);
+              if (l.vat_treatment === "reverse_charge") { rcNet += Number(l.net_amount || 0); rcVat += Number(l.rc_vat_amount || 0); }
+            }
+          } else if (d.kind === "credit_note") credit += Number(d.vat_amount || 0);
+          else if (d.kind === "expense") inp2 += Number(d.vat_amount || 0);
+        }
+        s = { vat_number: settings.vat_number, output_vat: out.toFixed(2), credit_notes_vat: credit.toFixed(2), input_vat: inp2.toFixed(2),
+              net_vat: (out - credit - inp2).toFixed(2), rc_net: rcNet.toFixed(2), rc_vat: rcVat.toFixed(2), breakdown: [...groups.values()] };
+      } else {
+        s = await getJson("/money/vat-summary?start=" + encodeURIComponent(start.value) + "&end=" + encodeURIComponent(end.value));
+      }
+      if (s.vat_number) results.appendChild(el("p", null, "VAT number: " + s.vat_number));
+      const rows = [
+        ["VAT on sales", fmt(s.output_vat)],
+        ["Less VAT on credit notes", fmt(s.credit_notes_vat)],
+        ["VAT on purchases", fmt(s.input_vat)],
+        ["Net VAT (sales minus purchases)", fmt(s.net_vat)],
+      ];
+      table(results, ["", ""], rows);
+      if ((s.breakdown || []).length) {
+        const brows = s.breakdown.map((g) => [
+          g.treatment === "exempt" ? "Exempt" : g.treatment === "reverse_charge" ? "Reverse charge at " + g.vat_rate_pct + "%" : "VAT at " + g.vat_rate_pct + "%",
+          "Net " + fmt(g.net), "VAT " + fmt(g.vat),
+        ]);
+        table(results, ["Rate", "", ""], brows);
+      }
+      if (Number(s.rc_vat) > 0 || Number(s.rc_net) > 0) {
+        results.appendChild(el("p", "helper-text", "Reverse-charge sales: net " + fmt(s.rc_net) + ", VAT " + fmt(s.rc_vat) + " — accounted for by your customers, not included above."));
+      }
+      if (Number(s.undated_vat_count) > 0) {
+        // S-5: undated_vat_amount includes reverse-charge VAT; label
+        // that part as accounted for by customers, not charged VAT.
+        const rcPart = Number(s.undated_rc_vat_amount) > 0
+          ? ", including " + fmt(s.undated_rc_vat_amount) + " reverse-charge VAT accounted for by your customers, not charged VAT"
+          : "";
+        results.appendChild(el("p", "helper-text", s.undated_vat_count + " document(s) with VAT had no tax point recorded, so they are counted in the period of the date they were created (VAT " + fmt(s.undated_vat_amount) + rcPart + ")."));
+      }
+      results.appendChild(el("p", "helper-text", "Invoices count in the period of their tax point, whether or not they have been paid."));
+      results.appendChild(el("p", "helper-text", "Expenses logged without a VAT amount are not included."));
+      results.appendChild(el("p", "helper-text", "Credit notes recorded as adjustments on a bill are not yet included."));
+    } catch (e) { results.appendChild(el("p", "fin-empty", e.message || "The summary could not load.")); }
+  });
+  body.appendChild(form);
+  body.appendChild(results);
+}
+
 // ------------------------------------------------------------ accountant export (WS19)
 async function renderExport(api) {
   const body = cardSection(api.host, "Accountant export", "One file for your accountant, for the period you choose: invoices, bills, receipts and payments, from the workspace's real figures. Its totals are Finance's own figures for the same period.");
@@ -913,12 +1390,6 @@ async function renderExport(api) {
         let tot = 0;
         for (const d of docs) { lines.push(["Finance documents", String(d.due_at || "").slice(0, 10), d.kind, JSON.stringify(d.party_name || ""), d.reference || "", d.amount_ex_vat || 0, d.vat_amount || 0, d.amount_inc_vat || 0, d.status_label || d.desk_status || ""].join(",")); tot += Number(d.amount_inc_vat || 0); }
         lines.push("Totals,,,,,," + "," + Math.round(tot * 100) / 100 + ",");
-        const pc = await getJson("/finance/petty-cash");
-        const pcRows = (pc.entries || []).filter((e) => String(e.entry_on) >= start.value && String(e.entry_on) <= end.value);
-        if (pcRows.length) {
-          lines.push("Petty cash,,,,,,,,");
-          for (const e of [...pcRows].reverse()) lines.push(["Petty cash", e.entry_on, e.kind === "in" ? "In" : "Out", JSON.stringify(e.purpose || ""), JSON.stringify(e.taken_by || ""), "", "", e.amount, "Petty cash"].join(","));
-        }
         const blob = new Blob([lines.join("\n")], { type: "text/csv" });
         const a = el("a"); a.href = URL.createObjectURL(blob); a.download = "accountant-export-demo.csv"; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);

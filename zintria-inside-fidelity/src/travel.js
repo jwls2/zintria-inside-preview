@@ -63,6 +63,20 @@ async function req(path, { method = "GET", body } = {}) {
   return data;
 }
 function itemsOf(j) { return Array.isArray(j) ? j : ((j && j.items) || []); }
+// Demo travel requests persist locally (Phase 17 port of production
+// 899a0d3, finance-extra.js demoLoad/demoSave pattern): without a store
+// a request created in the demo vanished on the next loadTravel — and a
+// delete could not be told apart from that loss. Build-lineage
+// adaptation: this lineage's demo resolver DOES serve seeded sample
+// requests, so the first demo load seeds the store from the resolver's
+// items (see loadTravel) instead of starting empty; after that the
+// store is the demo truth. Real workspaces never touch this store.
+function demoTravelKey() { const d = activeDemo(); return "zintria-travel-" + (d ? d.code : "live") + "-requests"; }
+function demoTravelLoad() {
+  try { const v = JSON.parse(localStorage.getItem(demoTravelKey()) || "null"); return Array.isArray(v) ? v : null; } catch { return null; }
+}
+function demoTravelSave(items) { try { localStorage.setItem(demoTravelKey(), JSON.stringify(items)); } catch { /* session only */ } }
+
 function fmtMoney(pounds) {
   const n = Number(pounds);
   return Number.isFinite(n) ? new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n) : "";
@@ -131,6 +145,21 @@ export function mountTravel(root) {
 }
 
 async function loadTravel(ctx) {
+  if (activeDemo()) {
+    const stored = demoTravelLoad();
+    if (stored) { ctx.items = stored; ctx.status.textContent = ""; paintList(ctx); return; }
+    try {
+      const j = await req("/travel/requests");
+      ctx.items = itemsOf(j);
+      demoTravelSave(ctx.items);
+      ctx.status.textContent = "";
+    } catch (err) {
+      ctx.items = [];
+      ctx.status.textContent = err.message || FALLBACK_MSG;
+    }
+    paintList(ctx);
+    return;
+  }
   try {
     let j = await req("/travel/requests");
     let items = itemsOf(j);
@@ -170,6 +199,7 @@ function paintList(ctx) {
         try {
           if (!activeDemo()) await req("/travel/requests/" + encodeURIComponent(t.id), { method: "PATCH", body: { price_watch: !watching(t) } });
           ctx.items = ctx.items.map((x) => (x.id === t.id ? next : x));
+          if (activeDemo()) demoTravelSave(ctx.items);
           ctx.status.textContent = watching(t) ? "Price alert removed." : "Price-alert preference saved. No price checks are running yet.";
           paintList(ctx);
         } catch (err) { ctx.status.textContent = err.message || FALLBACK_MSG; }
@@ -188,6 +218,7 @@ function twoStepDelete(ctx, t) {
     try {
       if (!activeDemo()) await req("/travel/requests/" + encodeURIComponent(t.id), { method: "DELETE" });
       ctx.items = ctx.items.filter((x) => x.id !== t.id);
+      if (activeDemo()) demoTravelSave(ctx.items);
       ctx.status.textContent = "Travel request deleted" + (activeDemo() ? " from the local demo workspace." : ".");
       paintList(ctx);
     } catch (err) {
@@ -242,6 +273,7 @@ function openTravelForm(ctx, t) {
       }
       if (t) ctx.items = ctx.items.map((x) => (x.id === t.id ? rec : x));
       else ctx.items = [rec, ...ctx.items];
+      if (activeDemo()) demoTravelSave(ctx.items);
       ctx.status.textContent = (t ? "Travel request saved." : "Travel request created.") + (activeDemo() ? " (Demo: saved in this browser only.)" : "");
       closeFormModal();
       paintList(ctx);

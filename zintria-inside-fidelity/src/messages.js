@@ -30,7 +30,7 @@
 
 import { apiFetch, authHeaders } from "./api.js";
 import { getState, consumeDirty, subscribe } from "./state.js";
-import { onNavigate, currentSection } from "./router.js";
+import { onNavigate, currentSection, navigate } from "./router.js";
 import { activeDemo, workspaceEyebrow } from "./domain.js";
 import { showFormModal, closeFormModal } from "./modal.js";
 
@@ -113,7 +113,10 @@ export function mountMessages(root) {
   const headCopy = el("div", "page-head-copy");
   headCopy.appendChild(el("div", "page-eyebrow", workspaceEyebrow()));
   headCopy.appendChild(el("h1", "w6-h", "Inbox"));
-  headCopy.appendChild(el("p", "w6-sub", "Keep live messages separate from private drafts. Nothing is sent from this screen."));
+  // WhatsApp Connection Part A (SPEC §4.3 / DESIGN §4.1): the old
+  // "Nothing is sent from this screen" subtitle is REPLACED — replies
+  // can now be prepared here (WhatsApp, after approval).
+  headCopy.appendChild(el("p", "w6-sub", "Keep live messages separate from private drafts. Replies are prepared here and sent only after approval."));
   heading.appendChild(headCopy);
   const headActs = el("div", "heading-actions");
   // The ONE New draft control (D-G4), in the head per the demo's
@@ -169,6 +172,25 @@ async function loadInbox(ctx) {
   paintInbox(ctx);
 }
 
+// ------------------------------------------------------------ WhatsApp
+// channel (WhatsApp Connection Part A, SPEC §4.3 / DESIGN §4.2–§4.4).
+// A thread is WhatsApp when the server item says so (channel /
+// source_kind), OR — data accommodation for threads filed before S6,
+// whose stored source_kind is 'other' — its external_ref starts
+// 'whatsapp:'. New data always carries the whatsapp kind; the legacy
+// check exists only so already-filed threads still read as WhatsApp.
+const WA_NON_TEXT = "This message wasn't text, and Zintria can't show it here.";
+function isWhatsApp(item) {
+  if (!item) return false;
+  if (item.channel === "whatsapp" || item.source_kind === "whatsapp") return true;
+  return item.source_kind === "other" && String(item.external_ref || "").startsWith("whatsapp:");
+}
+function waSnippetText(snippet) {
+  const flat = String(snippet || "").replace(/\s+/g, " ").trim();
+  if (!flat) return WA_NON_TEXT;
+  return flat.length > 180 ? flat.slice(0, 180) + "…" : flat;
+}
+
 function paintInbox(ctx) {
   // GAP-CLOSING B3 (23 Dec 2026): rows rebuilt to theirs' renderInbox
   // (app.js L693): avatar, from + time, subject, snippet, priority tag,
@@ -176,10 +198,8 @@ function paintInbox(ctx) {
   // actions — populated for the demo message shape ({sender, subject,
   // meta, when, unread}) as well as the live shape ({from_name, body,
   // read, created_at}). In a demo session Mark read/unread acts on the
-  // page's local copy; Review reply draft opens the saved reply
-  // draft for that sender/subject from the drafts store (see
-  // replyDraftFor), or a new pre-addressed reply draft when none
-  // has been saved.
+  // page's local copy; Review reply draft opens the draft editor
+  // pre-addressed to the sender with the reply subject.
   const list = ctx.inboxList;
   list.textContent = "";
   if (ctx.inboxCount) {
@@ -213,16 +233,44 @@ function paintInbox(ctx) {
       const flat = String(snippet).replace(/\s+/g, " ").trim();
       main.appendChild(el("div", "email-snippet", flat.length > 180 ? flat.slice(0, 180) + "…" : flat));
     }
+    if (isWhatsApp(m)) {
+      // WhatsApp row (DESIGN §4.2): same geometry, channel tag in the
+      // neutral draft tone, and ONE action — Open thread. No email
+      // draft action, no Mark read/unread (no server behaviour was
+      // specced for WhatsApp threads in Part A).
+      const wrow = el("div", "w6-row w6-msg-row email-item");
+      wrow.appendChild(el("div", "email-avatar", initials(from)));
+      const wmain = el("div", "email-main");
+      const wtop = el("div", "email-top");
+      const wfrom = el("b", null, from);
+      if (unread) wfrom.appendChild(el("span", "gold", " ·"));
+      wtop.append(wfrom, el("span", "status draft", "WhatsApp"), el("small", null, when));
+      wmain.appendChild(wtop);
+      if (subject) wmain.appendChild(el("div", "email-subject", subject));
+      wmain.appendChild(el("div", "email-snippet", waSnippetText(snippet)));
+      const wacts = el("div", "mail-actions");
+      const openBtn = btn("w6-btn btn btn-sm", "Open thread");
+      openBtn.setAttribute("aria-label", "Open WhatsApp thread with " + from);
+      openBtn.addEventListener("click", async () => {
+        if (openBtn.disabled) return;
+        openBtn.disabled = true;
+        try { await openWhatsAppThread(ctx, m, openBtn); } finally { openBtn.disabled = false; }
+      });
+      wacts.appendChild(openBtn);
+      wmain.appendChild(wacts);
+      wrow.appendChild(wmain);
+      wrow.appendChild(el("span", "status" + (priority === "Important" ? " pending" : ""), priority));
+      list.appendChild(wrow);
+      continue;
+    }
     const acts = el("div", "mail-actions");
     acts.appendChild(wbtn("w6-btn btn btn-sm", "Review reply draft", async () => {
-      // FIX (24 Dec 2026): this used to open the editor on a made-up
-      // object with `body: m.draft || ""` — no inbox payload has a
-      // `draft` field (the live /messages/inbox shape is {id, body,
-      // from_name, created_at, read}; the demo resolver spreads the
-      // message, which likewise carries no `draft`), so the editor
-      // ALWAYS opened blank and Save stayed disabled. The reply
-      // draft is a real Saved draft (the same /drafts store painted
-      // below): resolve it and open THAT — real id, real body.
+      // FIX (24 Dec 2026, fidelity — preserved by Phase 11 over the
+      // WhatsApp snapshot, which predates it): this used to open the
+      // editor on a made-up object with `body: m.draft || ""` — no
+      // inbox payload has a `draft` field, so the editor ALWAYS opened
+      // blank. The reply draft is a real Saved draft (the same /drafts
+      // store painted below): resolve it and open THAT.
       const found = await replyDraftFor(ctx, from, subject);
       if (found) { await openEditor(ctx, found); return; }
       // No saved reply draft exists for this message: fall back to
@@ -260,7 +308,7 @@ function paintInbox(ctx) {
 // this message's subject (with or without a "Re: " prefix). Drafts
 // are loaded by loadAll alongside the inbox, but a click can land
 // before that read finishes, so load them first if the list is
-// still empty.
+// still empty. (Fidelity fix, preserved by Phase 11.)
 async function replyDraftFor(ctx, from, subject) {
   if (!ctx.drafts || !ctx.drafts.length) { try { await loadDrafts(ctx); } catch { /* keep empty */ } }
   const unsent = (ctx.drafts || []).filter((d) => d && !d.sent_at && (d.body || d.subject || d.recipient_name));
@@ -278,6 +326,250 @@ async function replyDraftFor(ctx, from, subject) {
     if (bySubject) return bySubject;
   }
   return null;
+}
+
+// ------------------------------------------------------------ WhatsApp
+// thread panel (DESIGN §4.3–§4.4). Messages come from the existing
+// GET /inbox/threads/{id}; composer state from GET
+// /connections/{id}/whatsapp-contacts. No polling: the panel loads on
+// open and on its Refresh button only. NOTE (server build report,
+// named gap 3): an executed whatsapp.send's outbound copy is NOT filed
+// back into the thread server-side (thread_id is dropped in
+// _clean_payload), so this panel never paints a sent reply into the
+// thread itself — after approval the copy's absence is the honest
+// state, and the approval-waiting wording covers it.
+async function openWhatsAppThread(ctx, item, opener) {
+  const name = item.from_name || item.sender || item.from || item.title || "";
+  const panel = el("div");
+  const listHost = el("div", "wa-thread-list");
+  const composerHost = el("div", "wa-composer");
+  const status = el("p", "w6-status"); status.setAttribute("role", "status");
+  panel.append(listHost, composerHost, status);
+  const ui = { panel, listHost, composerHost, status, bannerDone: false };
+  listHost.appendChild(el("p", "helper-text", "Loading messages…"));
+  showFormModal(name ? name + " · WhatsApp" : "WhatsApp", panel, {
+    onClose: () => { if (opener) opener.focus(); },
+  });
+  await loadWaThread(ctx, item, ui, name);
+}
+
+// F2b fix (24 Dec 2026): the connections list is cached on the
+// thread PANEL (ui), never on the page ctx. Screens mount once per
+// page load (app.js mounts only when dataset.mounted is unset), so a
+// ctx-level cache lives for the whole session: a list fetched while
+// a connection was revoked (or before a reconnect existed) was
+// reused after disconnect+reconnect, and the composer resolved
+// against that stale state — the false W4. A panel is created fresh
+// by openWhatsAppThread on every thread open, so the first lookup in
+// a panel always fetches the CURRENT list (a fetch on the user's own
+// action — opening a thread — not polling); re-paints within the
+// same open panel (Refresh, post-error re-render) reuse that fetch.
+async function waConnections(ui) {
+  if (!ui.waConnections) {
+    try { const j = await req("/connections"); ui.waConnections = itemsOf(j); }
+    catch { ui.waConnections = []; }
+  }
+  return ui.waConnections;
+}
+
+// F2 fix (24 Dec 2026): the composer resolves against the tenant's
+// CURRENT live WhatsApp connection, not the connection id keyed into
+// the thread's external_ref. Threads keep their original connection id;
+// after disconnect+reconnect that record is revoked and a new live
+// record exists — the thread must still be replyable through the live
+// record. waId still comes from the thread key.
+async function liveWaConnection(ui) {
+  const all = await waConnections(ui);
+  return all.find((c) => c && (c.provider === "whatsapp" || c.key === "whatsapp" || c.kind === "whatsapp") && c.status !== "revoked") || null;
+}
+
+async function loadWaThread(ctx, item, ui, name) {
+  const { listHost, composerHost, status } = ui;
+  listHost.textContent = "";
+  listHost.appendChild(el("p", "helper-text", "Loading messages…"));
+  let thread = null, messages = [];
+  try {
+    const j = await req("/inbox/threads/" + encodeURIComponent(item.thread_id || item.id));
+    thread = (j && j.thread) || null;
+    messages = (j && Array.isArray(j.messages)) ? j.messages : [];
+  } catch (err) {
+    listHost.textContent = "";
+    status.textContent = errorLine(err);
+    listHost.appendChild(btn("btn btn-sm btn-quiet", "Refresh", () => loadWaThread(ctx, item, ui, name)));
+    return;
+  }
+  status.textContent = "";
+  const ext = String((thread && thread.external_ref) || item.external_ref || "");
+  const parts = ext.split(":");
+  const connId = parts.length >= 3 && parts[0] === "whatsapp" ? parts[1] : null;
+  const waId = parts.length >= 3 && parts[0] === "whatsapp" ? parts.slice(2).join(":") : null;
+  const threadId = (thread && thread.id) || item.thread_id || item.id;
+
+  // Test banner (DESIGN §6 + F2 fix, 24 Dec 2026): once, at the top of
+  // the panel. Shown when the resolved live connection is a test
+  // connection; also when there is no live connection but the thread's
+  // keyed (original) connection was a test connection, because the
+  // history shown is still test data. Either record being test is
+  // enough — the banner describes the data on screen.
+  if (!ui.bannerDone) {
+    const keyedRec = connId ? (await waConnections(ui)).find((c) => c && String(c.id) === String(connId)) : null;
+    const liveRec = await liveWaConnection(ui);
+    if ((liveRec && liveRec.mode === "test") || (keyedRec && keyedRec.mode === "test")) {
+      ui.panel.insertBefore(el("div", "notice", "Test version — demonstration only. These are made-up messages; nothing here is real WhatsApp."), listHost);
+    }
+    ui.bannerDone = true;
+  }
+
+  listHost.textContent = "";
+  const refreshRow = el("div", "heading-actions");
+  refreshRow.appendChild(btn("btn btn-sm btn-quiet", "Refresh", () => loadWaThread(ctx, item, ui, name)));
+  listHost.appendChild(refreshRow);
+  if (!messages.length) {
+    listHost.appendChild(el("p", "helper-text", "No messages in this thread yet."));
+  }
+  for (const msg of messages) {
+    const block = el("div");
+    const sender = el("div");
+    sender.append(el("b", null, msg.direction === "out" ? "You" : (name || msg.from_addr || "")), el("small", null, fmtWhen(msg.received_at || msg.created_at)));
+    block.appendChild(sender);
+    const bodyText = String(msg.body_text || "").trim();
+    block.appendChild(el("p", null, bodyText ? msg.body_text : WA_NON_TEXT));
+    listHost.appendChild(block);
+  }
+  await paintWaComposer(ctx, ui, { connId, waId, threadId });
+}
+
+function waCloseBtn() { return btn("btn btn-sm btn-quiet", "Close", () => closeFormModal()); }
+
+function waApprovalWaiting(host) {
+  host.textContent = "";
+  const line = el("p", "helper-text", "Ready and waiting for approval. It will be sent when it's approved in Approvals.");
+  line.setAttribute("role", "status");
+  host.appendChild(line);
+  const acts = el("div", "heading-actions");
+  acts.append(
+    btn("btn btn-sm", "Open Approvals", () => { closeFormModal(); navigate("approvals"); }),
+    waCloseBtn(),
+  );
+  host.appendChild(acts);
+}
+
+function waPendingLine(n) {
+  return n === 1
+    ? "1 template still being checked by WhatsApp can't be used yet."
+    : n + " templates still being checked by WhatsApp can't be used yet.";
+}
+
+async function paintWaComposer(ctx, ui, t) {
+  const host = ui.composerHost;
+  host.textContent = "";
+  ui.status.textContent = "";
+  const paintW4 = () => {
+    host.textContent = "";
+    host.appendChild(el("p", null, "WhatsApp isn't connected. Open Connections to link it."));
+    const acts = el("div", "heading-actions");
+    acts.append(
+      btn("btn btn-sm", "Open Connections", () => { closeFormModal(); navigate("connections"); }),
+      waCloseBtn(),
+    );
+    host.appendChild(acts);
+  };
+  if (!t.waId) { paintW4(); return; }
+  // F2 fix (24 Dec 2026): resolve against the tenant's current live
+  // WhatsApp connection and use THAT record's id for the contacts call
+  // and the actions POSTs below. t.connId is the thread's original
+  // (possibly revoked) connection id and is no longer used here.
+  // F2b: liveWaConnection resolves from the panel-open fetch (see
+  // waConnections), so this is the state as of opening this thread.
+  const rec = await liveWaConnection(ui);
+  if (!rec) { paintW4(); return; }
+  const liveId = rec.id;
+  let data = null;
+  try {
+    data = await req("/connections/" + encodeURIComponent(liveId) + "/whatsapp-contacts");
+  } catch (err) {
+    ui.status.textContent = errorLine(err);
+    const acts = el("div", "heading-actions");
+    acts.append(
+      btn("btn btn-sm btn-quiet", "Refresh", () => paintWaComposer(ctx, ui, t)),
+      waCloseBtn(),
+    );
+    host.appendChild(acts);
+    return;
+  }
+  const contact = ((data && data.contacts) || []).find((c) => String(c.wa_id) === String(t.waId)) || null;
+  const templates = (data && Array.isArray(data.templates)) ? data.templates : [];
+  const approved = templates.filter((x) => x && x.approved);
+  const pendingCount = templates.filter((x) => x && !x.approved).length;
+
+  if (contact && contact.window_open) {
+    // W1 — window open: free text, prepared for approval, never "Sent".
+    host.appendChild(el("p", "helper-text", "This customer wrote within the last 24 hours, so you can reply with a typed message."));
+    const ta = el("textarea", "w6-input");
+    ta.rows = 4;
+    ta.setAttribute("aria-label", "Reply on WhatsApp");
+    ta.placeholder = "Type your reply…";
+    host.appendChild(ta);
+    const acts = el("div", "heading-actions");
+    const send = wbtn("btn btn-primary", "Send reply", async () => {
+      try {
+        await req("/connections/" + encodeURIComponent(liveId) + "/actions", {
+          method: "POST",
+          body: { action: "whatsapp.send", payload: { to: t.waId, text: ta.value, thread_id: t.threadId } },
+        });
+        waApprovalWaiting(host);
+      } catch (err) {
+        const saved = ta.value;
+        ui.status.textContent = errorLine(err);
+        await paintWaComposer(ctx, ui, t);
+        const nta = host.querySelector("textarea");
+        if (nta) { nta.value = saved; nta.dispatchEvent(new Event("input")); }
+        ui.status.textContent = errorLine(err);
+      }
+    });
+    send.disabled = true;
+    ta.addEventListener("input", () => { send.disabled = !ta.value.trim(); });
+    acts.append(send, waCloseBtn());
+    host.appendChild(acts);
+    return;
+  }
+
+  if (approved.length) {
+    // W2 — window closed, approved templates exist: the textarea is
+    // replaced by the template picker, never merely disabled.
+    host.appendChild(el("p", null, "It's been more than 24 hours since this customer last wrote, so a typed reply can't be sent. You can send a template WhatsApp has approved."));
+    const sel = el("select", "w6-input");
+    sel.setAttribute("aria-label", "Approved template");
+    for (const tpl of approved) { const o = el("option", null, tpl.name); o.value = tpl.name; sel.appendChild(o); }
+    host.appendChild(sel);
+    if (pendingCount) host.appendChild(el("p", "helper-text", waPendingLine(pendingCount)));
+    host.appendChild(el("p", "helper-text", "Templates are sent exactly as written in your WhatsApp Manager. If a template has blanks to fill in, Zintria can't fill them yet."));
+    const acts = el("div", "heading-actions");
+    const send = wbtn("btn btn-primary", "Send template", async () => {
+      try {
+        await req("/connections/" + encodeURIComponent(liveId) + "/actions", {
+          method: "POST",
+          body: { action: "whatsapp.send", payload: { to: t.waId, template: sel.value, thread_id: t.threadId } },
+        });
+        waApprovalWaiting(host);
+      } catch (err) {
+        ui.status.textContent = errorLine(err);
+        await paintWaComposer(ctx, ui, t);
+        ui.status.textContent = errorLine(err);
+      }
+    });
+    acts.append(send, waCloseBtn());
+    host.appendChild(acts);
+    return;
+  }
+
+  // W3 — window closed, no approved templates: no send control at all.
+  host.appendChild(el("p", null, "It's been more than 24 hours since this customer last wrote, so a typed reply can't be sent — and there are no approved templates to send instead."));
+  host.appendChild(el("p", null, "Templates are created and approved in your WhatsApp Manager. Once one is approved, it will appear here."));
+  if (pendingCount) host.appendChild(el("p", "helper-text", waPendingLine(pendingCount)));
+  const acts = el("div", "heading-actions");
+  acts.append(waCloseBtn());
+  host.appendChild(acts);
 }
 
 // ------------------------------------------------------------ drafts list (§7.3)

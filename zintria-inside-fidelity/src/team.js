@@ -664,7 +664,7 @@ function paintTimesheets(ctx) {
   card.appendChild(head);
   const body = el("div", "card-body");
   const wrap = el("div", "table-wrap");
-  const t = el("table", "data-table");
+  const t = el("table", "data-table tbl-timesheets");
   const thead = el("thead"); const htr = el("tr");
   for (const h of ["Person", "Day", "Planned", "Actual", "Difference", "State", ""]) htr.appendChild(el("th", null, h));
   thead.appendChild(htr); t.appendChild(thead);

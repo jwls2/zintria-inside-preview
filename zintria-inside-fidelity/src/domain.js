@@ -10,7 +10,6 @@ export const PLANS = Object.freeze({
   business:   Object.freeze({ id: "business",   name: "Business",   monthlyPence: 74900,  maxSeats: 10, setupPence: 0 }),
   enterprise: Object.freeze({ id: "enterprise", name: "Enterprise", monthlyPence: 187500, maxSeats: 25, setupPence: 49900, minTermMonths: 12 }),
 });
-export const EXTRA_SEAT_PENCE_PER_MONTH = 7500;
 export const YEARLY_MONTHS_CHARGED = 10; // yearly = 10 × monthly (A16)
 export const TRIAL_DAYS = 7;             // A17 — for everyone, no promo variants
 

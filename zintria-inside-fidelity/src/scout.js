@@ -7,6 +7,7 @@
 import { apiFetch, authHeaders } from "./api.js";
 import { getState, consumeDirty } from "./state.js";
 import { onNavigate, currentSection } from "./router.js";
+import { workspaceEyebrow } from "./domain.js";
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -52,7 +53,18 @@ export function mountScout(root) {
   root.className = "scout c5-screen";
   root.textContent = "";
   const ctx = { root, stale: true, onSection: false };
-  const title = el("h1", "c5-title", "Gia's monthly scout");
+  // Page heading at the Messages/fidelity page-heading standard (Julie's
+  // direct ruling, 24 Dec 2026): page-heading + page-eyebrow + big white
+  // Manrope H1 (clamp(25px,3vw,34px), 700, #fff, from the ONE shared
+  // .page-heading h1 rule) + w6-sub line. DIVERGENCE FROM FIDELITY,
+  // ON JULIE'S RULING: the fidelity build carries Scout's old lone
+  // 18px .c5-title here; Julie ruled that title WRONG, so Scout follows
+  // her ruling, not the fidelity copy. The sub-line reuses this screen's
+  // own existing wording (the report card's subtitle).
+  const heading = el("div", "page-heading");
+  const headCopy = el("div", "page-head-copy");
+  headCopy.append(el("div", "page-eyebrow", workspaceEyebrow()), el("h1", null, "Gia's monthly scout"), el("p", "w6-sub", "What Gia found, in full."));
+  heading.appendChild(headCopy);
   const card = el("section", "card c5-card");
   const head = el("div", "card-header");
   const titles = el("div", "card-titles");
@@ -62,7 +74,7 @@ export function mountScout(root) {
   ctx.status = el("p", "c5-status");
   ctx.status.setAttribute("role", "status");
   card.append(head, ctx.body, ctx.status);
-  root.append(title, card);
+  root.append(heading, card);
   ctx.load = async () => {
     ctx.stale = false;
     try {

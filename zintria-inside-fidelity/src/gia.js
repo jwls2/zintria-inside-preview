@@ -20,7 +20,7 @@ import { activeDemo } from "./domain.js";
 // ------------------------------------------------------------ copy (§9.2 — the complete inventory)
 export const GIA_STRINGS = Object.freeze({
   fab: "Ask Gia",
-  fabMode: "Wake word off",
+  fabMode: "Tap to talk",
   heading: "Gia",
   askLabel: "Ask Gia",
   checking: "Gia is checking…",
@@ -28,11 +28,12 @@ export const GIA_STRINGS = Object.freeze({
   clear: "Clear",
   cleared: "Conversation cleared.",
   confirmFailed: "That didn't go through — please try again.",
-  listen: "Listen",
-  stop: "Stop",
-  pause: "Pause",
-  resume: "Continue", // Julie's name for the third control (24 Dec 2026)
-  stopListening: "Stop listening",
+  listen: "Tap to listen",
+  talk: "Tap to talk",
+  stop: "Tap to stop",
+  pause: "Tap to pause",
+  resume: "Tap to continue", // Julie's name for the third control (24 Dec 2026), in tap wording (SOLUTIONS item 1, 24 Dec 2026)
+  stopListening: "Tap to stop listening",
   endConversation: "End",
   voicePaused: "Paused.",
   conversationEnded: "Conversation ended.",
@@ -541,7 +542,7 @@ function endCapture({ cancel = false } = {}) {
   cap.cancelled = cancel;
   try { if (cap.stop) cap.stop(); } catch { /* ignore */ }
   if (ctx && ctx.micBtn) { ctx.micBtn.classList.remove("is-on"); }
-  if (ctx && ctx.handsBtn) ctx.handsBtn.textContent = GIA_STRINGS.listen; // however capture ended, the toggle tells the truth
+  if (ctx && ctx.handsBtn) ctx.handsBtn.textContent = GIA_STRINGS.talk; // however capture ended, the toggle tells the truth
   syncVoiceControls();
 }
 function startRecognitionCapture({ onText, onLine, continuous = false, commands = true, onEnded = null }) {
@@ -598,7 +599,7 @@ function startRecognitionCapture({ onText, onLine, continuous = false, commands 
     if (capture === session) {
       capture = null;
       if (ctx && ctx.micBtn) ctx.micBtn.classList.remove("is-on");
-      if (ctx && ctx.handsBtn) ctx.handsBtn.textContent = GIA_STRINGS.listen;
+      if (ctx && ctx.handsBtn) ctx.handsBtn.textContent = GIA_STRINGS.talk;
       syncVoiceControls();
       // The session ended on its own (no endCapture ran): the landing
       // is told, so no screen is left showing a dead capture (checker D4).
@@ -780,7 +781,7 @@ export function initGia() {
   const fab = btn("gia-fab", "", () => { giaPanelOpen() ? closeGiaPanel() : openGiaPanel(); });
   // Round 8 (cold inspector, shell): the FAB carries the reference
   // launcher's full structure — pearl ✧ mark, the two-line copy block
-  // ("Ask Gia" / "Wake word off") and the status dot — replacing the
+  // ("Ask Gia" / "Tap to talk") and the status dot — replacing the
   // earlier single-line "Talk to Gia" label and its named deviation.
   const fabMark = el("span", "gia-fab-mark", "✧");
   fabMark.setAttribute("aria-hidden", "true");
@@ -880,7 +881,7 @@ export function initGia() {
   askRow.append(input, sendBtn);
   let micBtn = null, noteBtn = null, handsBtn = null;
   if (voiceCapable()) {
-    micBtn = btn("gia-mic", "Mic", () => {
+    micBtn = btn("gia-mic", GIA_STRINGS.talk, () => {
       startCapture({
         onText: (text) => {
           // Recognition results arrive pre-classified and never reach
@@ -967,12 +968,12 @@ export function initGia() {
       if (typeof p.listen === "boolean") prefs.listen = p.listen;
       if (!prefs.button) fab.remove(); // button:false -> no FAB is rendered (§6.6)
       if (prefs.listen && micBtn && !handsBtn) {
-        handsBtn = btn("gia-handsfree", GIA_STRINGS.listen, () => {
-          if (capture && capture.kind === "rec") { endCapture(); handsBtn.textContent = GIA_STRINGS.listen; return; }
+        handsBtn = btn("gia-handsfree", GIA_STRINGS.talk, () => {
+          if (capture && capture.kind === "rec") { endCapture(); handsBtn.textContent = GIA_STRINGS.talk; return; }
           const started = startRecognitionCapture({
             continuous: true,
             onText: (text) => ask(text),
-            onLine: (line) => { setStatus(line); handsBtn.textContent = GIA_STRINGS.listen; },
+            onLine: (line) => { setStatus(line); handsBtn.textContent = GIA_STRINGS.talk; },
           });
           if (started) {
             handsBtn.textContent = GIA_STRINGS.stop;

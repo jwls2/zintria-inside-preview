@@ -25,7 +25,7 @@
 
 import { apiFetch, authHeaders } from "./api.js";
 import { getState, loadSession } from "./state.js";
-import { PLANS, EXTRA_SEAT_PENCE_PER_MONTH, TRIAL_DAYS, YEARLY_MONTHS_CHARGED, formatMoney, yearlyPence } from "./domain.js";
+import { PLANS, TRIAL_DAYS, YEARLY_MONTHS_CHARGED, formatMoney, yearlyPence } from "./domain.js";
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -97,6 +97,67 @@ function clampSeatCount(value) {
   if (n > 500) return 500;
   return n;
 }
+// Extra seats (extra-seats build, 24 Dec 2026; Team added by Julie's
+// ruling the same day): the catalogue payload is the authority — extra
+// seats exist on a surface only when the payload's extra_seat_pence is
+// non-null (the server presents it only when that plan's extra-seat
+// price is actually configured), and the seat total may rise only to
+// the payload's max_seats_with_extras. ONE implementation serves both
+// plans that sell extras: Team (included 5, cap 15) and Business
+// (included 10, cap 20).
+function extraSeatPence(checkoutStatus, plan, period) {
+  const row = catalogPlan(checkoutStatus, plan);
+  if (!row) return null;
+  // Period-aware (fix round 2, S8): the yearly unit price is ONLY the
+  // payload's extra_seat_yearly_pence — never the monthly price x 10.
+  // When the payload presents no yearly extra-seat price, yearly extras
+  // do not exist on this surface and cannot be quoted or sold.
+  return period === "yearly"
+    ? (row.extra_seat_yearly_pence != null ? row.extra_seat_yearly_pence : null)
+    : (row.extra_seat_pence != null ? row.extra_seat_pence : null);
+}
+function seatCapWithExtras(checkoutStatus, plan, period) {
+  const row = catalogPlan(checkoutStatus, plan);
+  const included = (row && row.max_seats) || plan.maxSeats;
+  if (extraSeatPence(checkoutStatus, plan, period) == null) return included;
+  return (row && row.max_seats_with_extras) || included;
+}
+// The onboarding record (extra-seats build, 24 Dec 2026): the business
+// onboarding form records its plan + additional seats + billing interval
+// in the zintria_pr1_plan sessionStorage record (setup.js paintQuote).
+// This is the ONE reader of that record for checkout purposes.
+function onboardingPlanRecord(planId) {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem("zintria_pr1_plan") || "null");
+    return stored && stored.plan === planId ? stored : null;
+  } catch { /* storage blocked: no record */ return null; }
+}
+// The billing period the buyer chose in onboarding ("monthly"/"yearly"),
+// or null when there is no onboarding record for this plan — checkout
+// then omits billing_period and the server's monthly default applies.
+function onboardingBillingPeriod(planId) {
+  const stored = onboardingPlanRecord(planId);
+  return stored && (stored.billing_interval === "monthly" || stored.billing_interval === "yearly")
+    ? stored.billing_interval : null;
+}
+function seatTotalWithExtras(checkoutStatus, plan, requested, period, planId) {
+  const row = catalogPlan(checkoutStatus, plan);
+  const included = (row && row.max_seats) || plan.maxSeats;
+  const cap = seatCapWithExtras(checkoutStatus, plan, period);
+  if (requested == null) {
+    // Onboarding join: when checkout is reached from onboarding with no
+    // explicit seat count, the recorded extras are honoured as
+    // included + additional — the number is consumed, never dropped.
+    // (The buy box also passes null for its INITIAL paint, so the
+    // stepper starts at this total; the buyer can still change it.)
+    const stored = onboardingPlanRecord(planId);
+    if (stored && Number.isFinite(Number(stored.additional_seats))) {
+      requested = included + Math.max(0, Number(stored.additional_seats));
+    }
+  }
+  const n = clampSeatCount(requested == null ? included : requested);
+  return Math.min(Math.max(n, 1), cap);
+}
 function notesAddonPence(checkoutStatus) {
   const a = checkoutStatus && checkoutStatus.notes_addon;
   return a && a.price_pence != null ? a.price_pence : 995;
@@ -134,9 +195,16 @@ export async function startCheckout(planId, opts, say) {
   const checkoutPlan = planId === "solo" ? "per_seat" : planId;
   const body = {
     plan: checkoutPlan,
-    seats: planId === "solo" ? clampSeatCount(opts.seats) : (catalogPlan(opts.checkoutStatus, plan) || plan).max_seats || plan.maxSeats,
+    // Team and Business (extra-seats build, 24 Dec 2026): the seat
+    // stepper's chosen TOTAL (included + extras, clamped to the
+    // catalogue's max_seats_with_extras) is sent, so the server's £75
+    // extra-seat line item is reachable. Other plans send their cap.
+    seats: planId === "solo" ? clampSeatCount(opts.seats)
+      : (planId === "team" || planId === "business") ? seatTotalWithExtras(opts.checkoutStatus, plan, opts.seats, opts.billingPeriod, planId)
+      : (catalogPlan(opts.checkoutStatus, plan) || plan).max_seats || plan.maxSeats,
     currency: "GBP",
     addons: planId === "solo" && opts.notes ? [notesAddonCode(opts.checkoutStatus)] : [],
+    ...(opts.billingPeriod ? { billing_period: opts.billingPeriod } : {}),
   };
   say("Opening checkout…");
   checkoutInFlight = true;
@@ -222,6 +290,122 @@ function soloBuyBox(plan, checkoutStatus, say) {
   return wrap;
 }
 
+// The extra-seats buy box (extra-seats build, 24 Dec 2026; Team added
+// by Julie's ruling the same day): ONE box for both plans that sell
+// extras. When the catalogue payload presents extra seats
+// (extra_seat_pence non-null), a seat stepper from the included seats
+// (Team 5, Business 10) up to max_seats_with_extras (Team 15, Business
+// 20), pricing the preview as base + £75 x (seats - included) with the
+// extra-seat line shown as its OWN line before payment; the Start
+// button sends the chosen total to checkout. When the payload presents
+// no extra seats, there is no stepper and Start sends the included
+// count — no dead control is ever painted. Element ids keep the
+// plan prefix ("biz" for Business, "team" for Team).
+function extraSeatsBuyBox(plan, checkoutStatus, say, planId) {
+  const wrap = el("div", "pub-buy");
+  const prefix = planId === "business" ? "biz" : "team";
+  const row = catalogPlan(checkoutStatus, plan);
+  const included = (row && row.max_seats) || plan.maxSeats;
+  const monthlyExtraPence = extraSeatPence(checkoutStatus, plan, "monthly");
+  const yearlyExtraPence = extraSeatPence(checkoutStatus, plan, "yearly");
+  const anyExtras = monthlyExtraPence != null || yearlyExtraPence != null;
+  // Onboarding join (fix round, 24 Dec 2026): a buyer arriving from
+  // onboarding starts from THEIR recorded choice — the stepper's initial
+  // value is the record's included + additional seats, and the billing
+  // period starts from the record's billing_interval.
+  // Period override (fix round 2, S5): the period is a starting point,
+  // not a lock — when a record exists, a Monthly/Yearly toggle is painted
+  // on the box and Start sends the period the buyer has chosen
+  // on the box, which may differ from the record. With no record there
+  // is no toggle and no billing_period is sent (server default), exactly
+  // as before.
+  let period = onboardingBillingPeriod(planId);
+  const currentPeriod = () => period || "monthly";
+  const extraUnitFor = (p) => (p === "yearly" ? yearlyExtraPence : monthlyExtraPence);
+  const capFor = (p) => seatCapWithExtras(checkoutStatus, plan, p);
+  const initialSeats = seatTotalWithExtras(checkoutStatus, plan, null, currentPeriod(), planId);
+  let stepper = null, input = null, minus = null, plus = null, extraLine = null, total = null;
+  let monthlyBtn = null, yearlyBtn = null;
+  const seats = () => (input
+    ? seatTotalWithExtras(checkoutStatus, plan, input.value, currentPeriod(), planId)
+    : Math.min(initialSeats, capFor(currentPeriod())));
+  const render = () => {
+    if (monthlyBtn && yearlyBtn) {
+      monthlyBtn.setAttribute("aria-pressed", currentPeriod() === "monthly" ? "true" : "false");
+      yearlyBtn.setAttribute("aria-pressed", currentPeriod() === "yearly" ? "true" : "false");
+    }
+    if (!input) return;
+    const p = currentPeriod();
+    const cap = capFor(p);
+    const extraUnitPence = extraUnitFor(p);
+    const basePence = p === "yearly" ? yearlyPenceFor(checkoutStatus, plan) : monthlyPenceFor(checkoutStatus, plan);
+    const periodLabel = p === "yearly" ? "a year" : "a month";
+    const n = seats();
+    input.max = String(cap);
+    input.value = String(n);
+    minus.disabled = n <= included; plus.disabled = n >= cap;
+    const extras = n - included;
+    if (extras > 0) {
+      extraLine.textContent = "Extra seats: " + extras + " x " + formatMoney(extraUnitPence) + " = " + formatMoney(extras * extraUnitPence) + " " + periodLabel + ".";
+    } else if (extraUnitPence == null && anyExtras) {
+      // Payload-honest preview (fix round 2, S8): this period sells no
+      // extra seats in this environment (the payload presents no
+      // extra-seat price for it), so the box quotes none — it says
+      // which billing the extras are on instead of pricing extras at a
+      // derived figure checkout would refuse.
+      extraLine.textContent = "Extra seats are on " + (p === "yearly" ? "monthly" : "yearly") + " billing.";
+    } else {
+      extraLine.textContent = "No extra seats — " + included + " people included.";
+    }
+    total.textContent = "Total: " + formatMoney(basePence + extras * (extraUnitPence || 0)) + " " + periodLabel + " for " + n + " seats.";
+  };
+  if (period) {
+    const toggle = el("div", "pub-period-toggle");
+    toggle.setAttribute("role", "group");
+    toggle.setAttribute("aria-label", "Billing period");
+    monthlyBtn = btn("pub-period-btn", "Monthly", () => { period = "monthly"; render(); });
+    monthlyBtn.id = prefix + "-period-monthly";
+    yearlyBtn = btn("pub-period-btn", "Yearly", () => { period = "yearly"; render(); });
+    yearlyBtn.id = prefix + "-period-yearly";
+    toggle.append(monthlyBtn, yearlyBtn);
+    wrap.appendChild(toggle);
+  }
+  if (anyExtras) {
+    stepper = el("div", "pub-seat-stepper");
+    stepper.setAttribute("role", "group");
+    stepper.setAttribute("aria-label", "Number of seats");
+    minus = btn("pub-seat-step", "−");
+    minus.id = prefix + "-seat-minus"; minus.setAttribute("aria-label", "One fewer seat");
+    const label = el("label", "pub-sr-only", "Seats");
+    label.htmlFor = prefix + "-seat-count";
+    input = el("input", "pub-seat-count");
+    input.id = prefix + "-seat-count"; input.type = "number"; input.inputMode = "numeric";
+    input.min = String(included); input.max = String(capFor(currentPeriod())); input.step = "1"; input.value = String(initialSeats);
+    plus = btn("pub-seat-step", "+");
+    plus.id = prefix + "-seat-plus"; plus.setAttribute("aria-label", "One more seat");
+    const unit = el("span", "pub-seat-unit", "seats in total");
+    unit.id = prefix + "-seat-unit";
+    stepper.append(minus, label, input, plus, unit);
+    extraLine = el("p", "pub-biz-extra-line");
+    extraLine.id = prefix + "-extra-line"; extraLine.setAttribute("role", "status");
+    total = el("p", "pub-biz-total");
+    total.id = prefix + "-total"; total.setAttribute("role", "status");
+    minus.addEventListener("click", () => { input.value = String(seats() - 1); render(); });
+    plus.addEventListener("click", () => { input.value = String(seats() + 1); render(); });
+    input.addEventListener("change", render);
+    input.addEventListener("input", render);
+    wrap.append(stepper, extraLine, total);
+  }
+  render();
+  const start = btn(
+    planId === "business" ? "primary pub-card-action pub-start-business" : "primary pub-card-action pub-start-team",
+    planId === "business" ? "Start Business" : "Start Team",
+    () => startCheckout(planId, { seats: seats(), billingPeriod: period || undefined, checkoutStatus, button: start }, say));
+  start.id = planId === "business" ? "price-subscribe-business" : "price-subscribe-team";
+  wrap.appendChild(start);
+  return wrap;
+}
+
 export function planCard(plan, checkoutStatus, { onPick, say, picker } = {}) {
   const card = el("div", "pub-card");
   card.dataset.plan = plan.id;
@@ -255,23 +439,21 @@ export function planCard(plan, checkoutStatus, { onPick, say, picker } = {}) {
       card.appendChild(startSolo);
     }
     if (plan.id === "team") {
-      const start = btn("primary pub-card-action pub-start-team", "Start Team",
-        () => startCheckout("team", { checkoutStatus, button: start }, note));
-      start.id = "price-subscribe-team";
-      card.appendChild(start);
+      card.appendChild(extraSeatsBuyBox(plan, checkoutStatus, note, "team"));
       const more = el("p", "pub-more");
-      more.append(document.createTextNode("More than 5 people? Enterprise, "));
-      const c = el("a", "pub-more-link", "contact us");
-      c.href = "support.html";
-      more.appendChild(c);
-      more.append(document.createTextNode("."));
+      // Team sells its own extra seats now (Julie's ruling, 24 Dec
+      // 2026): with Team extras configured in the payload, the card
+      // says so and points onward only above Team's own cap (15);
+      // without configuration it keeps pointing at Business.
+      const teamRow = catalogPlan(checkoutStatus, plan);
+      more.append(document.createTextNode(
+        teamRow && teamRow.extra_seat_pence != null
+          ? "Team includes 5 people, with extra seats up to " + (teamRow.max_seats_with_extras || 15) + ". More than that? Business includes 10, with extra seats up to 20."
+          : "More than 5 people? Business includes 10, with extra seats up to 20."));
       card.appendChild(more);
     }
     if (plan.id === "business") {
-      const start = btn("primary pub-card-action pub-start-business", "Start Business",
-        () => startCheckout("business", { checkoutStatus, button: start }, note));
-      start.id = "price-subscribe-business";
-      card.appendChild(start);
+      card.appendChild(extraSeatsBuyBox(plan, checkoutStatus, note, "business"));
     }
     // FIN-078/079 config rule: Create an account renders only when
     // checkout is not paused (the paused suppression is staging config).
@@ -320,8 +502,20 @@ export function planCards(host, checkoutStatus, opts = {}) {
     // The pause sentence, painted exactly once for the whole set (D-2).
     host.appendChild(el("p", "pub-pause-msg", checkoutStatus.message));
   }
-  const extra = el("p", "pub-extra-seat", "Extra seats: " + formatMoney(EXTRA_SEAT_PENCE_PER_MONTH) + " per person a month.");
-  host.appendChild(extra);
+  // Payload-driven (extra-seats build, 24 Dec 2026): the £75 line is
+  // painted ONLY when the catalogue payload presents a plan's extra
+  // seats as buyable (extra_seat_pence non-null), at the payload's own
+  // amount and seat range — never unconditionally from the domain.js
+  // display constant. Covers Team and Business, the plans that sell
+  // extras.
+  for (const extraPlan of [PLANS.team, PLANS.business]) {
+    const row = catalogPlan(checkoutStatus, extraPlan);
+    if (row && row.extra_seat_pence != null) {
+      const capNote = row.max_seats_with_extras ? " (seats " + (row.max_seats + 1) + "–" + row.max_seats_with_extras + ")" : "";
+      host.appendChild(el("p", "pub-extra-seat", "Extra seats on " + extraPlan.name + ": " + formatMoney(row.extra_seat_pence) + " per person a month" + capNote + "."));
+    }
+  }
+  host.appendChild(el("p", "pub-yearly-line", "Yearly billing is available on the plans marked yearly at checkout, at ten times the monthly price for twelve months."));
   host.appendChild(el("p", "pub-trial-line", TRIAL_LINE));
   return host;
 }
@@ -330,7 +524,8 @@ export function planCards(host, checkoutStatus, opts = {}) {
 // a button naming the term, toggling its plain-English note.
 const GLOSSARY = [
   ["automated tasks", "An automated task is a job Gia prepares for you, you approve, and the system then carries out — filing a document, sending a chase, processing an invoice, once you have approved it. Each plan includes a set number each month."],
-  ["Meeting notes", "Meeting notes is an optional add-on. It stays off until you add it. It does not join the call. You can paste the text onto the day for free instead."],
+  ["Meeting notes", "Meeting Notes: £9.95 a month. Currently available with Solo at checkout. It stays off until you add it. It does not join the call. You can paste the text onto the day for free instead."],
+  ["Voice", "Tap the microphone to speak to Gia; tap Listen to hear her read a reply. Voice starts only when you tap — Zintria has no wake word and Gia does not listen in the background."],
   ["Automated tasks", "We warn you when you have used 80% of the included automated tasks. There is no charge for automated tasks and no maximum — passing the included number changes nothing, and your work carries on as normal."],
 ];
 export function glossary(host) {

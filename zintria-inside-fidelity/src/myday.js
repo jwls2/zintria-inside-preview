@@ -1,6 +1,6 @@
 // myday.js — My Day. Composition rebuild (20 Dec 2026, spec:
 // research/restyle-myday-composition-spec-2026-12-20.md): Julie's reference
-// composition — hero, four stat cards, visual overview, Tackle first / Gia /
+// composition — four stat cards, visual overview, Tackle first / Gia /
 // Approval queue / Today's diary / Business pulse, then the proven
 // below-fold sections in the same card language. Wave 1 behaviours
 // (M1–M23) survive; search moved to the shell topbar (app.js), the glance
@@ -418,7 +418,12 @@ function buildGlance(ctx) {
       {
         icon: "£", label: "Outstanding invoices", dest: "finance",
         intent: { filter: "outstanding", label: "Outstanding invoices", scope: "invoice" },
-        value: outstanding ? money(outstanding.reduce((n, r) => n + rowAmount(r), 0)) : "–",
+        // Money-lifecycle port (Phase 2, §5.4): the tile sums the
+        // server's balance_remaining (the one balance truth) when the
+        // row carries it — a part-paid invoice counts only what is
+        // left; demo rows without a server balance fall back to the
+        // row amount.
+        value: outstanding ? money(outstanding.reduce((n, r) => n + (r.balance_remaining != null ? Number(r.balance_remaining) : rowAmount(r)), 0)) : "–",
         foot: ctx.comp.finance === undefined ? "" : outstanding
           ? outstanding.length + " unpaid invoice" + (outstanding.length === 1 ? "" : "s")
           : "Could not load",
@@ -1105,20 +1110,6 @@ function buildRoi(ctx) {
     how.appendChild(el("p", "md-roi-explainer", me.rate_basis === "own"
       ? "Each thing Zintria does for you has an agreed time estimate — the human time that task would have taken. Money is valued at your pay rate from your staff record, and is only shown to the owner and CEO."
       : "Each thing Zintria does for you has an agreed time estimate — the human time that task would have taken. With no pay rate on your staff record, money is valued at £16.41 an hour — an Office Manager benchmark (£32,000 a year, 37.5-hour week; Manchester average £31,627, Indeed). It is only shown to the owner and CEO."));
-    // Scope, stated on the card (skeptic fix round, 24 Dec 2026):
-    // ONE scope only — the figures are one person's desk work, the
-    // office manager's / owner's full desk day, which is what the
-    // model counts and what the endpoint returns (people: 1). An
-    // earlier wording also claimed a whole-office scope; both
-    // could not be true, so that sentence is gone.
-    how.appendChild(el("p", "md-roi-explainer",
-      "These figures are one person's desk work: the office manager's full desk day — the desk work of running the office, for the person signed in. They are not the whole office's combined work, and they are not floor staff's time: floor work is not counted here."));
-    // "Saved" means the same here as on the landing page (skeptic
-    // fix, 24 Dec 2026): by-hand time minus the time you still spend
-    // checking and approving what Gia prepared. The per-task figures
-    // in the workings above are those saved figures.
-    how.appendChild(el("p", "md-roi-explainer",
-      "The minutes shown are time saved: the time each task would have taken by hand, minus the time you still spend reading, checking and approving what Gia prepared. Drafting a reply or letter takes 15 minutes by hand and 45 seconds to check, so 14.25 minutes count as saved. A short routine message counts 5 minutes by hand and 30 seconds to check, so 4.5 minutes saved; every other task likewise has a small check allowance (30 seconds for routine items, 1–2 minutes for longer ones, and 5 minutes for a quote, a governance pack or a data request — the items whose figures or personal data cost most if unchecked) taken off before counting."));
     const tbl = el("table", "md-roi-rules");
     const hr = el("tr");
     for (const h of ["What", "Minutes each", "Status"]) hr.appendChild(el("th", "", h));

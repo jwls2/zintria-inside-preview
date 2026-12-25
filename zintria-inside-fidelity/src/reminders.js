@@ -74,7 +74,7 @@ export function mountReminders(root) {
   ctx.chips = el("div", "filter-row");
   toolbar.appendChild(ctx.chips);
   ctx.countEl = el("span", "muted", "0 total tasks");
-  ctx.countEl.style.fontSize = "9px";
+  ctx.countEl.style.fontSize = "13px";
   toolbar.appendChild(ctx.countEl);
   root.appendChild(toolbar);
 

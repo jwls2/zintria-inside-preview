@@ -38,6 +38,10 @@ export const SECTIONS = Object.freeze([
   // icon and its label were never deleted; only this route entry, the
   // rail item and the My Day card were.
   { canonical: "scout",       anchor: "#ws-scout",       aliases: [] },
+  // Head-Office (Group) View, 24 Dec 2026: canonical section `group`.
+  // In NO role's section list (state.js ROLES) on purpose — the server
+  // (GET /auth/group) is the gate, exactly as SPEC §3.2 settles.
+  { canonical: "group",       anchor: "#ws-group",       aliases: [] },
   // Help (item 31): in the rail and reachable from Support.
   { canonical: "help",        anchor: "#ws-help",        aliases: [] },
 ]);
@@ -57,6 +61,7 @@ export const SECTION_LABELS = Object.freeze({
   contacts: "Contacts", clients: "Client portfolio", calendar: "Calendar",
   delegation: "Delegation & cover", activity: "Activity history", billing: "Plans & billing",
   gia: "Gia", marketing: "Launch & Growth", help: "Help",
+  group: "Head office", // static rail/back-pill label; the page H1 carries the owner's group name
 });
 export function labelFor(canonical) { return SECTION_LABELS[canonical] || canonical; }
 

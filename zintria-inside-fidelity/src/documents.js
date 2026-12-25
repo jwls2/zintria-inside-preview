@@ -138,7 +138,7 @@ export function mountDocuments(root) {
   const uploadBtn = btn("btn", "Upload a file", () => uploadIn.click());
   toolbar.append(uploadBtn, uploadIn);
   ctx.countEl = el("span", "muted", "0 saved documents");
-  ctx.countEl.style.fontSize = "9px";
+  ctx.countEl.style.fontSize = "13px";
   toolbar.append(search, ctx.countEl);
   root.appendChild(toolbar);
 
@@ -205,7 +205,7 @@ function paintTable(ctx) {
   const host = ctx.tableHost;
   host.textContent = "";
   ctx.countEl.textContent = ctx.items.length + " saved documents";
-  const table = el("table", "data-table");
+  const table = el("table", "data-table tbl-docs");
   const thead = el("thead");
   const htr = el("tr");
   for (const h of ["Document", "Type", "Last updated", "Status", ""]) htr.appendChild(el("th", null, h));
@@ -352,7 +352,7 @@ function paintRenewals(ctx) {
   card.appendChild(head);
   const body = el("div", "card-body");
   const wrap = el("div", "table-wrap");
-  const table = el("table", "data-table");
+  const table = el("table", "data-table tbl-renewals");
   const thead = el("thead"); const htr = el("tr");
   for (const h of ["What expires", "Kind", "Expires", "State", "Owner", ""]) htr.appendChild(el("th", null, h));
   thead.appendChild(htr); table.appendChild(thead);

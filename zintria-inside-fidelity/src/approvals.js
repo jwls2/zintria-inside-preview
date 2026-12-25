@@ -190,6 +190,15 @@ function apprCreated(a) {
   return m ? "Today · " + String(raw).slice(11, 16) : String(raw);
 }
 function apprDetail(a) { return a.reason || a.detail || ""; }
+// WhatsApp Connection Part A (DESIGN §5, conflict C4): a whatsapp.send
+// approval is unlike every other record here — approving EXECUTES the
+// send through governance, so the generic "nothing is sent" line is
+// false for it and is replaced, for WhatsApp actions only.
+function isWhatsAppApproval(a) {
+  if (!a) return false;
+  const p = a.prepared || {};
+  return a.action_type === "whatsapp.send" || p.action === "whatsapp.send" || /^WhatsApp to /.test(a.action_summary || "");
+}
 
 export function mountApprovals(root) {
   root.className = "approvals";
@@ -291,7 +300,7 @@ function approvalRow(ctx, a) {
   const row = el("div", "approval-row");
   const copy = el("div", "approval-copy");
   copy.appendChild(el("b", null, apprTitle(a)));
-  const small = el("small", null, apprType(a) + " · " + apprCreated(a));
+  const small = el("small", null, (isWhatsAppApproval(a) ? "WhatsApp message" : apprType(a)) + " · " + apprCreated(a));
   copy.appendChild(small);
   row.appendChild(copy);
   const acts = el("div", "inline-actions");
@@ -303,10 +312,39 @@ function approvalRow(ctx, a) {
       // buttons; the row copy no longer carries the extra detail
       // line (it lives in the modal, as in the reference).
       const body = el("div");
-      body.append(
-        el("p", "helper-text", "Prepared by Gia for your decision. " + (apprDetail(a) || "No further detail was recorded.")),
-        el("p", "helper-text", "Approving only updates this record — nothing is sent, published, booked or paid from this screen."),
-      );
+      body.appendChild(el("p", "helper-text", "Prepared by Gia for your decision. " + (apprDetail(a) || "No further detail was recorded.")));
+      if (isWhatsAppApproval(a)) {
+        // DESIGN §5.2 detail block, built only from the action's own
+        // recorded payload (prepared.payload: {to, text, template}) —
+        // a line whose fact the record does not carry is omitted.
+        const payload = (a.prepared && a.prepared.payload) || {};
+        const block = el("div");
+        block.appendChild(el("p", "helper-text", "Channel: WhatsApp"));
+        if (payload.to) block.appendChild(el("p", "helper-text", "To: " + (String(payload.to).startsWith("+") ? String(payload.to) : "+" + payload.to)));
+        if (payload.template) block.appendChild(el("p", "helper-text", "Template: " + payload.template));
+        else if (payload.text) block.appendChild(el("p", "helper-text", String(payload.text)));
+        if (payload.template) block.appendChild(el("p", "helper-text", "Sent as an approved template, because it is more than 24 hours since this customer last wrote."));
+        else if (payload.text) block.appendChild(el("p", "helper-text", "This customer wrote within the last 24 hours."));
+        const testLine = el("p", "helper-text", "");
+        testLine.hidden = true;
+        block.appendChild(testLine);
+        body.appendChild(block);
+        body.appendChild(el("p", "helper-text", "Approving sends this WhatsApp message. Rejecting means it is not sent."));
+        // Test-mode label (DESIGN §6): the connection's mode decides;
+        // read from the connections list, filled in when it arrives.
+        const connId = a.prepared && a.prepared.connection_id;
+        if (connId) {
+          req("/connections").then((j) => {
+            const rec = itemsOf(j).find((c) => c && String(c.id) === String(connId));
+            if (rec && rec.mode === "test") {
+              testLine.textContent = "Test version — approving sends to the test service only, not to real WhatsApp.";
+              testLine.hidden = false;
+            }
+          }).catch(() => { /* mode unknown: the line stays omitted */ });
+        }
+      } else {
+        body.appendChild(el("p", "helper-text", "Approving only updates this record — nothing is sent, published, booked or paid from this screen."));
+      }
       const mActs = el("div", "heading-actions");
       mActs.append(
         btn("btn", "Close", () => closeFormModal()),
@@ -325,13 +363,34 @@ function approvalRow(ctx, a) {
 
 async function decideApproval(ctx, a, decision) {
   try {
+    let waExecuteError = null;
     if (activeDemo()) {
       recordDemoDecision(a.id, decision);
     } else {
       await req("/approvals/" + encodeURIComponent(a.id) + "/decide", { method: "POST", body: { decision: decision === "Approved" ? "approve" : "reject" } });
+      if (decision === "Approved" && isWhatsAppApproval(a)) {
+        // Approving a WhatsApp action executes the send (DESIGN §5.2):
+        // the connector action is carried out through its execute
+        // endpoint, exactly as the server's other approval consumers
+        // do. A refusal here is shown verbatim, never hidden.
+        const cid = (a.prepared && a.prepared.connector_action_id)
+          || (Array.isArray(a.evidence) && a.evidence[0] && a.evidence[0].connector_action_id);
+        if (cid) {
+          try { await req("/connector-actions/" + encodeURIComponent(cid) + "/execute", { method: "POST", body: {} }); }
+          catch (err) { waExecuteError = err; }
+        }
+      }
     }
     ctx.items = ctx.items.map((x) => (String(x.id) === String(a.id) ? { ...x, status: decision } : x));
-    ctx.status.textContent = decision === "Approved" ? "Approved. Nothing was sent — the record is updated." : "Rejected. The record is updated.";
+    if (waExecuteError) {
+      ctx.status.textContent = errorStatus(waExecuteError, FALLBACK_MSG);
+    } else if (decision === "Approved" && isWhatsAppApproval(a) && !activeDemo()) {
+      // No "nothing was sent" line for WhatsApp: approving sent it
+      // (DESIGN §5.3). No delivery/read claim is made either.
+      ctx.status.textContent = "";
+    } else {
+      ctx.status.textContent = decision === "Approved" ? "Approved. Nothing was sent — the record is updated." : "Rejected. The record is updated.";
+    }
     paintApprovalsPage(ctx);
     if (!activeDemo()) { try { document.dispatchEvent(new CustomEvent("zintria:records-changed")); } catch { /* ignore */ } }
   } catch (err) {

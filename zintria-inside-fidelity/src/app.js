@@ -3,7 +3,7 @@
 // inline boot scripts — zboot veil, signed-in gating — written once, here).
 // Screens register themselves with the shell; the shell never reaches into a screen.
 
-import { SECTIONS, HOME, labelFor, bootRouter, navigate, goBack, goHome, backTarget, hasBackTarget, currentSection, onNavigate } from "./router.js";
+import { SECTIONS, HOME, labelFor, anchorFor, bootRouter, navigate, goBack, goHome, backTarget, hasBackTarget, currentSection, onNavigate } from "./router.js";
 import { loadSession, firstLoadCompat, loadGrants, loadViewedRole, applyRole, getState, setSession, setRealRole, setViewedRole, setPack, roleOptions, pickerVisible, subscribe, setDemoDismissed, loadDemoDismissed, loadWorkspaceCache, saveWorkspaceCache } from "./state.js";
 import { flushQueue, apiFetch, authHeaders } from "./api.js";
 import { mountMyDay } from "./myday.js";
@@ -27,6 +27,7 @@ import { mountApprovals } from "./approvals.js";
 import { mountContacts, mountClients, mountCalendar, mountDelegation, mountActivity, mountBilling, mountGiaPage } from "./gap-pages.js";
 import { mountMarketing } from "./marketing.js";
 import { mountScout } from "./scout.js";
+import { mountGroup } from "./group.js";
 import { mountHelp } from "./help.js";
 import { mountNoticed } from "./noticed.js";
 import { mountBillingBanner } from "./billing-banner.js";
@@ -79,7 +80,7 @@ const NAV_GROUPS = Object.freeze([
 // route) for corresponding sections; ours-only sections take a glyph
 // in the same set style (listed as mapping deviations in the results).
 const NAV_ICONS = Object.freeze({
-  gia: "✧",
+  gia: "✧", group: "⌂",
   contacts: "♧", clients: "▣", calendar: "▦", delegation: "⇄", activity: "◷", marketing: "✦", billing: "▣",
   myday: "◈", messages: "✉", team: "♙", meetings: "◷", reminders: "☷",
   docs: "▤", travel: "↗", finance: "£", zs46: "◇", reports: "▥",
@@ -507,10 +508,39 @@ function closePanelOnPhone() {
 // (the same mechanism renderSignInGate uses for #signin) — so a switch
 // never masquerades as a Back navigation, and the Back handler itself
 // is untouched: a real Back traversal still fires popstate and exits.
-function reloadOnMyDay() {
-  try { history.replaceState(null, "", "#ws-myday"); } catch { /* address stays; boot falls back to My Day */ }
+function reloadOnSection(section) {
+  try { history.replaceState(null, "", anchorFor(section)); } catch { /* address stays; boot falls back to My Day */ }
   window.location.reload();
 }
+function reloadOnMyDay() { reloadOnSection(HOME); }
+// switchToWorkspace(target, section) — THE workspace-switch helper
+// (Head-Office build, SPEC §7.4), extracted from the switcher's own
+// handlers below, which now call it too (replace-don't-layer: the
+// switcher's two inline switch sequences are deleted). `target` is a
+// demo code ("lh"/"rt"/"cn") for a demo workspace or a tenant id for a
+// real one; the landing section defaults to My Day and is named by its
+// anchor through the same replaceState+reload mechanism reloadOnMyDay
+// has always used, so boot's gated deep-link path judges the landing
+// exactly like any cold arrival. A switch into a dismissed demo is
+// refused by enterDemo and simply does not happen.
+export function switchToWorkspace(target, section = HOME) {
+  const demo = DEMOS.find((d) => d.code === target);
+  if (demo) {
+    exitDemoMode(); // enterDemo refuses while a demo is open — leave first, then enter
+    if (enterDemo(demo.code)) reloadOnSection(section);
+    return;
+  }
+  if (activeDemo()) exitDemoMode();
+  if (target && String(target) !== String(getState().tenantId)) setSession(getState().token, target);
+  reloadOnSection(section);
+}
+// The group page (and any future cross-workspace surface) reaches the
+// helper by event, never by importing the shell (the Control Panel
+// event precedent below).
+document.addEventListener("zintria:switch-workspace", (e) => {
+  const d = (e && e.detail) || {};
+  if (d.target) switchToWorkspace(d.target, d.section || HOME);
+});
 function switcherFocusable() {
   const modal = document.getElementById("ws-switcher-modal");
   if (!modal) return [];
@@ -595,9 +625,9 @@ async function openWorkspaceSwitcher() {
     for (const d of DEMOS) {
       if (dismissed.includes(d.code)) continue;
       if (active && d.code === active.code) row(d.name, "Demo workspace", "Current", null);
-      else row(d.name, d.trade + " · Demo workspace", null, () => { exitDemoMode(); if (enterDemo(d.code)) reloadOnMyDay(); }); // enterDemo refuses while a demo is open — leave first, then enter
+      else row(d.name, d.trade + " · Demo workspace", null, () => switchToWorkspace(d.code));
     }
-    if (active && getState().token) row("My workspace", "Your own workspace", null, () => { exitDemoMode(); reloadOnMyDay(); });
+    if (active && getState().token) row("My workspace", "Your own workspace", null, () => switchToWorkspace(getState().tenantId));
     focusFirstSwitcherControl();
     return;
   }
@@ -612,7 +642,7 @@ async function openWorkspaceSwitcher() {
         const name = w.display_name || w.name || "Workspace";
         const tid = w.tenant_id || w.id;
         if (tid && String(tid) === String(getState().tenantId)) row(name, "Workspace", "Current", null);
-        else if (tid) row(name, "Workspace", null, () => { setSession(getState().token, tid); reloadOnMyDay(); });
+        else if (tid) row(name, "Workspace", null, () => switchToWorkspace(tid));
         listed = true;
       }
     }
@@ -676,6 +706,54 @@ async function loadControlPanelEntry() {
 // Settings' Support section reaches the same one implementation by event,
 // never by a second code path (§4.1 item 12).
 document.addEventListener("zintria:open-control-panel", () => { openControlPanel(); });
+
+// --- Head-Office (Group) rail entry (SPEC §3.2 — the Control Panel
+// badge precedent, applied to a server fact). The entry is NOT in the
+// static NAV_GROUPS: at boot the shell asks GET /auth/group?lite=1
+// exactly once (no polling, no retry) and only a 200 paints it, as its
+// own unlabelled group at the TOP of #shell-rail; every other answer
+// paints nothing. In a demo session there is no server group, so the
+// demo rule replaces the probe: the entry paints while the session
+// holds 2+ non-dismissed demo workspaces (SPEC §9.2), and follows
+// demo entry/exit and dismissal changes in the same turn. ---
+let groupEntryEligible = false;
+function paintGroupEntry() {
+  const rail = document.getElementById("shell-rail");
+  if (!rail || rail.querySelector('[data-section="group"]')) return;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "nav-item";
+  b.textContent = tr(labelFor("group"));
+  b.dataset.section = "group";
+  b.dataset.icon = NAV_ICONS.group || "⌂";
+  b.addEventListener("click", () => { navigate("group"); });
+  rail.insertBefore(b, rail.firstChild);
+}
+function removeGroupEntry() {
+  const rail = document.getElementById("shell-rail");
+  const b = rail && rail.querySelector('[data-section="group"]');
+  if (b) b.remove();
+}
+function refreshGroupEntry() {
+  if (activeDemo()) {
+    const dismissed = getState().demoDismissed || [];
+    const live = DEMOS.filter((d) => !dismissed.includes(d.code)).length;
+    if (live >= 2) paintGroupEntry(); else removeGroupEntry();
+    return;
+  }
+  if (groupEntryEligible) paintGroupEntry();
+}
+async function loadGroupEntry() {
+  if (activeDemo()) { refreshGroupEntry(); return; }
+  const { token } = getState();
+  if (!token) return;
+  try {
+    const r = await apiFetch("/auth/group?lite=1", { headers: authHeaders() });
+    if (!r.ok) return; // absent paint is the designed answer for everyone else
+    groupEntryEligible = true;
+    paintGroupEntry();
+  } catch { /* offline at boot: no entry, no retry */ }
+}
 
 
 // --- Topbar search pill (composition rebuild §6, D-C13): the demo's
@@ -1091,6 +1169,9 @@ export function boot() {
   loadPack();
   loadWorkspaceIdentity();
   loadControlPanelEntry(); // Wave 7: ONE badge call per boot (CP1 — no polling)
+  loadGroupEntry(); // Head-Office: ONE lite probe per boot (SPEC §3.2 — no polling); demo sessions paint by the demo rule instead
+  window.addEventListener("zintria:demo-mode", refreshGroupEntry);
+  subscribe((key) => { if (key === "demoDismissed") refreshGroupEntry(); });
   initGia(); // Wave 5: the ONE Gia surface is shell-level, initialised once at boot (no router section)
   paintCurrent();
   onNavigate(paintCurrent);
@@ -1182,6 +1263,7 @@ registerScreen("marketing", { mount: (el) => mountMarketing(el) });
 registerScreen("urgent", { mount: (el) => mountUrgent(el) });
 registerScreen("blocked", { mount: (el) => mountBlocked(el) });
 registerScreen("scout", { mount: (el) => mountScout(el) });
+registerScreen("group", { mount: (el) => mountGroup(el) });
 registerScreen("help", { mount: (el) => mountHelp(el) });
 
 boot();

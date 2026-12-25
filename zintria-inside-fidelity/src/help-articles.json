@@ -3,7 +3,7 @@
   "slug": "how-much-zintria-costs",
   "title": "How much Zintria costs",
   "category": "Billing and plans",
-  "body": "Solo is \u00a339 a month for one person, with full access. Solo with Meeting notes is \u00a348.95 a month. Team is \u00a3379 a month, flat, for up to 5 people \u2014 not a price per person. Team with Meeting notes is \u00a3388.95 a month. Business is \u00a3749 a month, flat, for up to 10 people. Business with Meeting notes is \u00a3758.95 a month. Enterprise is \u00a31,875 a month plus a \u00a3499 setup fee, arranged by quote \u2014 contact us.",
+  "body": "Solo is \u00a339 a month for one person, with full access. Solo with Meeting notes is \u00a348.95 a month. Meeting Notes: \u00a39.95 a month. Currently available with Solo at checkout. Team is \u00a3379 a month, flat, for up to 5 people \u2014 not a price per person. Business is \u00a3749 a month, flat, for up to 10 people. Enterprise is \u00a31,875 a month plus a \u00a3499 setup fee, arranged by quote \u2014 contact us.",
   "source_label": "From our Pricing page",
   "source_url": "/ui/#pricing",
   "owner_only": false
@@ -12,7 +12,7 @@
   "slug": "meeting-notes-add-on",
   "title": "Meeting notes add-on",
   "category": "Billing and plans",
-  "body": "Meeting notes is an optional add-on: \u00a39.95 a month. Solo with Meeting notes is \u00a348.95 a month. Team with Meeting notes is \u00a3388.95 a month. Business with Meeting notes is \u00a3758.95 a month. It stays off unless you add it. You can paste meeting text onto your day for free instead.",
+  "body": "Meeting notes is an optional add-on: \u00a39.95 a month. Solo with Meeting notes is \u00a348.95 a month. Meeting Notes: \u00a39.95 a month. Currently available with Solo at checkout. It stays off unless you add it. You can paste meeting text onto your day for free instead.",
   "source_label": "From our Pricing page",
   "source_url": "/ui/#pricing",
   "owner_only": false
@@ -363,7 +363,7 @@
   "slug": "talking-to-zintria",
   "title": "Talking to Zintria",
   "category": "Using Zintria",
-  "body": "Press the microphone button and speak. Press the stop button to send what you said. Your browser may ask to use the microphone the first time; press Allow.",
+  "body": "Tap the microphone to talk to Gia. Tap to stop when you have finished. Your browser may ask to use the microphone the first time; press Allow.",
   "source_label": "From our help guide",
   "source_url": "/ui/#support",
   "owner_only": false

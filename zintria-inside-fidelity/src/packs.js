@@ -7,14 +7,13 @@
 // This list mirrors the server's canonical pack_list() EXACTLY — same
 // keys, same labels, same order (fix round 2, 24 Dec 2026):
 // app-src packages/industry_registry (data.json `order`/`trades`)
-// holds 26 keys: 25 specialist trades plus "general". The 25th
-// specialist trade is "funeral" (Funeral directors) — a fully built
-// registry trade (departments, records, folders, extra menu), NOT an
-// extra: the earlier "24 specialist" count in this file and in the
-// item45 units was stale and is corrected in both places. "general"
+// holds 31 keys: 30 specialist trades plus "general". The five
+// newest specialist trades (cleaning, garage, driving, gardening,
+// petservices) joined in the five-packs fix round, 24 Dec 2026.
+// "general"
 // is the fallback business type, carried separately below as
 // GENERAL_PACK so a picker can offer it without counting it among
-// the 25; its canonical label is "General" (registry label, not
+// the 30; its canonical label is "General" (registry label, not
 // "General Office"). `pack` is the industry_packs key the trade
 // resolves to on the server (registry trades[key].pack), so the
 // front end and the server name the same thing. In a signed-in
@@ -33,6 +32,7 @@ export const TRADE_PACKS = Object.freeze([
   { key: "realestate", label: "Estate Agency and Lettings", pack: "other" },
   { key: "nonprofit", label: "Non-profit / Charity", pack: "other" },
   { key: "restaurant", label: "Restaurant, café or catering", pack: "restaurant" },
+  { key: "garage", label: "Garages & MOT centres", pack: "other" },
   { key: "retail", label: "Retail", pack: "other" },
   { key: "ecommerce", label: "Ecommerce", pack: "other" },
   { key: "manufacturing", label: "Manufacturing", pack: "other" },
@@ -41,15 +41,19 @@ export const TRADE_PACKS = Object.freeze([
   { key: "salon", label: "Salon", pack: "other" },
   { key: "dental", label: "Dental", pack: "other" },
   { key: "veterinary", label: "Veterinary", pack: "other" },
+  { key: "petservices", label: "Pet services", pack: "other" },
   { key: "marketing", label: "Marketing", pack: "other" },
   { key: "it", label: "IT / Software", pack: "other" },
   { key: "freight", label: "Freight", pack: "office" },
   { key: "events", label: "Events", pack: "office" },
+  { key: "gardening", label: "Gardeners", pack: "other" },
   { key: "maintenance", label: "Maintenance", pack: "maintenance" },
+  { key: "cleaning", label: "Cleaners", pack: "other" },
+  { key: "driving", label: "Driving instructors", pack: "other" },
   { key: "funeral", label: "Funeral directors", pack: "other" },
 ]);
 export const GENERAL_PACK = Object.freeze({ key: "general", label: "General", pack: "office" });
-// Every value a picker may legitimately hold: the 25 trades + General.
+// Every value a picker may legitimately hold: the 30 trades + General.
 export const ALL_PACK_CHOICES = Object.freeze([...TRADE_PACKS, GENERAL_PACK]);
 export function packChoiceByLabel(label) {
   return ALL_PACK_CHOICES.find((p) => p.label === label) || null;

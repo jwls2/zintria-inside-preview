@@ -27,6 +27,13 @@ import { ALL_PACK_CHOICES, isKnownPackLabel } from "./packs.js";
 import { cachedAppearance, setAppearance } from "./appearance.js";
 import { activeDemo, exitDemoMode, workspaceEyebrow } from "./domain.js";
 import { showFormModal, closeFormModal } from "./modal.js";
+import { startJourney, resumeJourneyIfAny } from "./onboarding.js";
+import { demoDataset } from "./demo-data.js";
+// APPOINTMENTS BUILD (SPEC §9.4/§14 — safe additive hook; setup.js is not a
+// fidelity file): the Bookings settings section lives in the NEW
+// src/bookings-settings.js; mountSettings only adds the mount call below.
+import { mountBookingSettings } from "./bookings-settings.js";
+import { COUNTRIES as ISO_COUNTRIES, CURRENCIES as ISO_CURRENCIES, defaultCurrency } from "./countries.js";
 
 
 
@@ -185,12 +192,17 @@ async function loadSettings(ctx) {
     // actually changes the picker.
   }
   ctx.grid.textContent = "";
-  ctx.grid.append(buildProfileCard(ctx, profile), buildProductCard(ctx));
+  ctx.grid.append(buildProfileCard(ctx, profile), buildProductCard(ctx), buildIdentityCard(ctx, profile));
   ctx.extraHost.textContent = "";
-  ctx.extraHost.append(buildAppearanceCard(ctx), buildEnquiryCard(ctx));
+  ctx.extraHost.append(buildAppearanceCard(ctx), buildEnquiryCard(ctx), buildPortalCard(ctx));
   if (["owner", "ceo"].includes(displayRoleKey())) {
     ctx.extraHost.append(buildYourDataCard(ctx), buildOwnershipCard(ctx), buildSecurityCard(ctx));
   }
+  // Appointments hook: Bookings section under the settings grid — renders
+  // nothing at all for a non-appointment-shaped workspace (SPEC §13.1).
+  const bkSettingsHost = el("div", "section-spacer");
+  ctx.root.appendChild(bkSettingsHost);
+  mountBookingSettings(bkSettingsHost).catch(() => { bkSettingsHost.remove(); });
   // Ruled exception (fix-round F3): the Demo workspace section with the
   // per-demo Delete stays at the foot of Settings, behaviour unchanged.
   buildDemoDeleteException(ctx);
@@ -256,6 +268,148 @@ function buildProfileCard(ctx, profile) {
       } else {
         await req("/business-profile", { method: "PATCH", body: values });
         status.textContent = "Business settings saved.";
+      }
+    } catch (err) { status.textContent = err.message || "It could not be completed."; }
+  });
+  body.append(form, status);
+  card.appendChild(body);
+  return card;
+}
+
+
+// ---- Business identity for customer documents (invoice-delivery
+// build, 24 Dec 2026). The ONE identity home: this card reads/writes
+// GET/PUT /invoice-settings — the same organisation_settings 'invoice'
+// key the onboarding journey writes and invoice creation reads. The
+// VAT tick maps onto vat_status: ticked = registered (VAT number
+// required and shown on invoices); unticked = not_registered (the
+// number is cleared server-side and no VAT appears on documents).
+// Bank details entered here are also what chase letters use (the
+// server mirrors them into the legacy late-payment key on save).
+const IDENTITY_KEY = "zintria_b3_invoice_identity";
+
+function buildIdentityCard(ctx, profile) {
+  const card = el("section", "card");
+  const head = el("div", "card-header");
+  head.appendChild(el("div", "card-title", "Business identity — for invoices & customer documents"));
+  card.appendChild(head);
+  const body = el("div", "card-body");
+  const form = el("form", "form-grid");
+  const status = statusLine();
+  const demo = activeDemo();
+  const fields = {};
+  const add = (label, key, value, full, type) => {
+    const inp = textIn(value || "", label);
+    if (type) inp.type = type;
+    fields[key] = inp;
+    form.append(mkField(label, inp, full));
+    return inp;
+  };
+  // Country + home currency (audit item 18, redefined): picking a
+  // country sets the home currency to that country's standard; the
+  // currency can then be corrected independently.
+  const countrySel = document.createElement("select");
+  for (const c of ISO_COUNTRIES) {
+    const o = el("option", null, c.name); o.value = c.code; countrySel.appendChild(o);
+  }
+  countrySel.value = "GB";
+  fields.country = countrySel;
+  form.append(mkField("Country", countrySel, true));
+  const currencySel = document.createElement("select");
+  for (const code of ISO_CURRENCIES) {
+    const o = el("option", null, code); o.value = code; currencySel.appendChild(o);
+  }
+  currencySel.value = "GBP";
+  fields.currency = currencySel;
+  form.append(mkField("Home currency", currencySel, true));
+  countrySel.addEventListener("change", () => {
+    const dc = defaultCurrency(countrySel.value);
+    if (dc) currencySel.value = dc;
+    syncVat();
+  });
+  // VAT tick + number (number field shown only when the tick is on).
+  // VAT is a UK feature: for a non-UK country it is presented as
+  // not applicable, never as if it applied.
+  const vatNote = el("p", "w6-status", "");
+  const vatTick = document.createElement("input");
+  vatTick.type = "checkbox";
+  const vatWrap = el("div", "field full");
+  const vatLab = el("label", null, " UK VAT-registered (UK feature — tick if this business charges UK VAT)");
+  vatLab.prepend(vatTick);
+  vatLab.appendChild(document.createTextNode(""));
+  vatWrap.appendChild(vatLab);
+  form.append(vatWrap, vatNote);
+  const vatNumField = mkField("VAT number", textIn("", "GB 123 4567 89"), true);
+  fields.vat_number = vatNumField.querySelector("input");
+  form.append(vatNumField);
+  const syncVat = () => {
+    const uk = !fields.country || fields.country.value === "GB";
+    vatTick.disabled = !uk;
+    if (!uk) vatTick.checked = false;
+    vatNote.textContent = uk ? "" : "UK VAT is a UK-only feature and does not apply to a business in " + (fields.country ? fields.country.value : "") + ".";
+    vatNumField.style.display = vatTick.checked ? "" : "none";
+  };
+  vatTick.addEventListener("change", syncVat);
+  add("Name customers see", "display_name", profile && profile.name, true);
+  add("Legal name", "legal_name", "", true);
+  add("Address (as it appears on invoices)", "address", "", true);
+  add("Invoice email (replies go here)", "email", "", false, "email");
+  add("Phone", "phone", "");
+  add("Company number", "company_number", "");
+  add("Bank account name", "bank_account_name", "", true);
+  add("Bank sort code", "bank_sort_code", "");
+  add("Bank account number", "bank_account_number", "");
+  add("Invoice prefix (e.g. INV-)", "invoice_prefix", "");
+  const nextIn = textIn("1", "First invoice number"); nextIn.type = "number"; nextIn.min = "1";
+  fields.next_number = nextIn; form.append(mkField("Next invoice number", nextIn));
+  const termsIn = textIn("14", "Days"); termsIn.type = "number"; termsIn.min = "0"; termsIn.max = "365";
+  fields.default_terms_days = termsIn; form.append(mkField("Default payment terms (days)", termsIn));
+  const saveWrap = el("div", "field full");
+  const save = btn("btn btn-primary", "Save business identity");
+  save.type = "submit";
+  saveWrap.appendChild(save);
+  form.append(saveWrap);
+  const fill = (v) => {
+    if (!v) return;
+    for (const k of Object.keys(fields)) if (v[k] != null) fields[k].value = String(v[k]);
+    vatTick.checked = v.vat_status === "registered";
+    syncVat();
+  };
+  if (demo) {
+    let v = {};
+    try { v = JSON.parse(localStorage.getItem(IDENTITY_KEY) || "{}") || {}; } catch { v = {}; }
+    if (!v.display_name) {
+      const ds = (() => { try { return demoDataset(demo.code); } catch { return null; } })();
+      v = { display_name: (ds && ds.company) || (profile && profile.name) || "", legal_name: "", address: (ds && ds.identity && ds.identity.address) || "",
+            email: "", phone: "", company_number: "", bank_account_name: "", bank_sort_code: "", bank_account_number: "",
+            invoice_prefix: "INV-", next_number: 1, default_terms_days: 14, vat_status: "not_registered", vat_number: "",
+            country: "GB", currency: "GBP",
+            ...((ds && ds.identity) || {}), ...v };
+    }
+    fill(v);
+  } else {
+    (async () => {
+      try { fill(await req("/invoice-settings")); }
+      catch { status.textContent = "Business identity could not load."; }
+    })();
+  }
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const values = {};
+    for (const k of Object.keys(fields)) values[k] = fields[k].value.trim();
+    values.next_number = Number(values.next_number || 1);
+    values.default_terms_days = Number(values.default_terms_days || 14);
+    values.vat_status = vatTick.checked ? "registered" : "not_registered";
+    if (!vatTick.checked) values.vat_number = "";
+    if (vatTick.checked && !values.vat_number) { status.textContent = "Enter the VAT number, or untick VAT-registered."; return; }
+    if (!values.display_name) { status.textContent = "Enter the name customers see on invoices."; return; }
+    try {
+      if (demo) {
+        try { localStorage.setItem(IDENTITY_KEY, JSON.stringify(values)); } catch { /* storage blocked */ }
+        status.textContent = "Business identity saved. (Demo: saved in this browser only.)";
+      } else {
+        fill(await req("/invoice-settings", { method: "PUT", body: values }));
+        status.textContent = "Business identity saved. Invoices, receipts, statements and credit notes now use these details.";
       }
     } catch (err) { status.textContent = err.message || "It could not be completed."; }
   });
@@ -430,6 +584,99 @@ function buildEnquiryCard(ctx) {
       render(demo ? { ...st, ...batchStore("enquiry", {}) } : st);
     } catch (err) { body.textContent = ""; body.append(el("p", "helper-text", err.message || "Enquiry settings could not load."), status); }
   })();
+  return card;
+}
+
+// ---- Customer portal (Phase 14, 24 Dec 2026). The business's own
+// portal switch, section choices and customer access list, over
+// GET/PUT /portal/settings and /portal/customers — the same
+// organisation_settings 'portal' key the portal itself reads. Turning
+// the portal off signs every customer out at once (server-side).
+function buildPortalCard(ctx) {
+  const { card, body } = settingsCard("Customer portal", "A sign-in of their own for your customers: their invoices, quotes, appointments, documents and messages with you — under your business name, never Zintria's.");
+  const status = statusLine();
+  body.appendChild(el("p", "helper-text", "Loading…"));
+  const demo = !!activeDemo();
+  const SECTIONS = [["invoices", "Invoices"], ["quotes", "Quotes"], ["appointments", "Appointments"], ["documents", "Documents"], ["messages", "Messages"], ["children", "Children (parents)"]];
+  const render = (st, customers) => {
+    body.textContent = "";
+    const linkRow = el("div", "settings-row");
+    const lc = el("div");
+    lc.append(el("b", null, "Your portal address"), el("small", null, st.portal_url ? (location.origin + st.portal_url) : "No address yet — turn the portal on to create one."));
+    linkRow.appendChild(lc);
+    body.appendChild(linkRow);
+    const form = el("form", "form-grid");
+    const enabledIn = el("input"); enabledIn.type = "checkbox"; enabledIn.checked = !!st.enabled;
+    form.append(mkField("Customer portal is on", enabledIn));
+    const boxes = {};
+    for (const [key, label] of SECTIONS) {
+      const box = el("input"); box.type = "checkbox"; box.checked = !st.sections || st.sections[key] !== false;
+      boxes[key] = box;
+      form.append(mkField(label, box));
+    }
+    const acts = el("div", "heading-actions");
+    const save = btn("btn btn-primary", "Save portal settings"); save.type = "submit";
+    const rotate = btn("btn", "Rotate portal address", async () => {
+      try {
+        if (demo) { status.textContent = "Address rotated. (Demo: sample only.)"; return; }
+        const out = await req("/portal/settings/rotate-slug", { method: "POST", body: {} });
+        status.textContent = "Portal address rotated. The old address no longer works.";
+        render({ ...st, ...out }, customers);
+      } catch (err) { status.textContent = err.message || "It could not be completed."; }
+    });
+    acts.append(rotate, save);
+    form.append(acts);
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const sections = {};
+      for (const [key] of SECTIONS) sections[key] = boxes[key].checked;
+      try {
+        if (demo) { status.textContent = "Portal settings saved. (Demo: saved in this browser only.)"; return; }
+        const out = await req("/portal/settings", { method: "PUT", body: { enabled: enabledIn.checked, sections } });
+        status.textContent = enabledIn.checked ? "Portal settings saved." : "Portal turned off. Every customer has been signed out.";
+        render({ ...st, ...out }, customers);
+      } catch (err) { status.textContent = err.message || "It could not be completed."; }
+    });
+    body.append(form);
+    const list = el("div");
+    list.appendChild(el("b", null, "Customers with portal access"));
+    if (!customers || !customers.length) {
+      list.appendChild(el("p", "helper-text", "Nobody yet. Invite a customer from their customer record and they will appear here."));
+    }
+    for (const c of customers || []) {
+      const row = el("div", "settings-row");
+      const copy = el("div");
+      copy.append(el("b", null, c.customer_name || c.email), el("small", null, `${c.email} · ${c.kind} · ${c.status}`));
+      row.appendChild(copy);
+      if (!demo && c.status !== "revoked") {
+        row.appendChild(btn("btn btn-sm", "Resend invite", async () => {
+          try {
+            const out = await req("/portal/customers/" + encodeURIComponent(c.customer_id) + "/invite", { method: "POST", body: {} });
+            status.textContent = out.sent ? "Invite sent." : "Invite link ready: " + out.invite_link;
+          } catch (err) { status.textContent = err.message || "It could not be completed."; }
+        }));
+        row.appendChild(btn("btn btn-sm", "Revoke access", async () => {
+          try {
+            await req("/portal/customers/" + encodeURIComponent(c.customer_id) + "/revoke", { method: "POST", body: {} });
+            status.textContent = "Access revoked. They have been signed out.";
+            load();
+          } catch (err) { status.textContent = err.message || "It could not be completed."; }
+        }));
+      }
+      list.appendChild(row);
+    }
+    body.append(list, status);
+  };
+  const load = async () => {
+    try {
+      if (demo) { render({ enabled: false, sections: {}, portal_url: "" }, []); return; }
+      const st = await req("/portal/settings");
+      let customers = [];
+      try { customers = (await req("/portal/customers")).items || []; } catch { customers = []; }
+      render(st, customers);
+    } catch (err) { body.textContent = ""; body.append(el("p", "helper-text", err.message || "Portal settings could not load."), status); }
+  };
+  load();
   return card;
 }
 
@@ -679,6 +926,22 @@ export function mountSetup(root) {
   // staff form, prefilled. Mirror: open the staff form instead of
   // the chooser when ?invite= is present.
   if (new URLSearchParams(window.location.search).get("invite")) { openStaffForm(ctx); return ctx; }
+  // Onboarding Expansion (SPEC §6.3/§6.4): a signed-in owner with a
+  // journey in progress resumes it here (first unanswered question),
+  // and a finished journey shows its completed summary. Demo sessions
+  // never see the journey (T22) and keep the route chooser.
+  if (!activeDemo() && getState().token && getState().tenantId) {
+    resumeJourneyIfAny(root, () => paintRouteCards(ctx)).then((handled) => {
+      if (!handled) paintRouteCards(ctx);
+    }).catch(() => paintRouteCards(ctx));
+    return ctx;
+  }
+  paintRouteCards(ctx);
+  return ctx;
+}
+
+function paintRouteCards(ctx) {
+  const root = ctx.root;
   const heading = el("div", "page-heading");
   const headCopy = el("div", "page-head-copy");
   headCopy.append(
@@ -731,8 +994,6 @@ export function mountSetup(root) {
   explainer.appendChild(eBody);
   root.appendChild(explainer);
 
-  const note = el("div", "notice section-spacer", "This is the guided onboarding preview. It does not create a live customer account until a secure Zintria API is deployed and connected.");
-  root.appendChild(note);
   return ctx;
 }
 
@@ -884,7 +1145,7 @@ function obFormScreen(ctx, title, sub) {
 // .ob-modal scope in styles.css). Both the "Return to Zintria"
 // actions button and the "×" close the modal and stay on the form,
 // contents retained (F1). The form itself never submits anywhere.
-const OB_KIND_TEXT = Object.freeze({ business: "business setup", assistant: "assistant profile", independent: "invitation acceptance", staff: "invitation acceptance" });
+const OB_KIND_TEXT = Object.freeze({ assistant: "assistant profile", staff: "invitation acceptance" });
 function obFinishForm(body, form, submitLabel, kind) {
   const acts = el("div", "inline-actions section-spacer");
   const submit = btn("btn btn-primary", submitLabel, () => {
@@ -904,163 +1165,92 @@ function obFinishForm(body, form, submitLabel, kind) {
   body.appendChild(acts);
   form.addEventListener("submit", (ev) => { ev.preventDefault(); });
 }
+// ------------------------------------------------------------ suggested strong password (Phase 6b)
+// Julie's ruling (24 Dec 2026, live call): "When people are signing up
+// and they've got to choose a password, the system can suggest a strong
+// password for you that you can use." Generation is ENTIRELY in the
+// browser via crypto.getRandomValues (Web Crypto) — no server
+// round-trip, no fetch, nothing transmitted, and the suggestion is
+// never logged, stored (no local/session storage, no cookies) or sent
+// anywhere; it only reaches the server if the person submits the form
+// through the normal sign-up path. Character sets exclude look-alike
+// characters (i/l/o, I/L/O, 0/1) so the plain-text suggestion is easy
+// to read back and copy into a password manager. Selection is
+// unbiased: rejection sampling over random bytes (no modulo bias).
+const OB_PW_SETS = Object.freeze([
+  "abcdefghjkmnpqrstuvwxyz", // lowercase, unambiguous
+  "ABCDEFGHJKMNPQRSTUVWXYZ", // uppercase, unambiguous
+  "23456789", // digits, unambiguous
+  "!@#$%^&*()-_=+", // symbols
+]);
+const OB_PW_ALL = OB_PW_SETS.join("");
+const OB_PW_LENGTH = 24; // >= 20 by the Phase 6b brief; passes the form's minlength 12 and the server's password_problem (sessions.py: >= 8 and not a common password) by construction
+function obCryptoAvailable() {
+  return typeof crypto !== "undefined" && !!crypto && typeof crypto.getRandomValues === "function";
+}
+function obRandomBelow(max) {
+  // Rejection sampling: discard bytes at or above the largest multiple
+  // of max that fits in a byte, so every value 0..max-1 is equally likely.
+  const limit = Math.floor(256 / max) * max;
+  const buf = new Uint8Array(1);
+  let v = 0;
+  do { crypto.getRandomValues(buf); v = buf[0]; } while (v >= limit);
+  return v % max;
+}
+function obGenerateStrongPassword() {
+  const chars = OB_PW_SETS.map((set) => set[obRandomBelow(set.length)]); // at least one from each class
+  while (chars.length < OB_PW_LENGTH) chars.push(OB_PW_ALL[obRandomBelow(OB_PW_ALL.length)]);
+  for (let i = chars.length - 1; i > 0; i--) { // Fisher-Yates, unbiased indices
+    const j = obRandomBelow(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
+}
+function obPasswordField(passwordLabel, autocomplete) {
+  const acP = autocomplete ? { autocomplete: "new-password" } : {};
+  const input = obInput("ob-password", "password", { type: "password", required: true, minlength: "12", placeholder: "At least 12 characters", ...acP });
+  const field = obField(passwordLabel, "ob-password", input);
+  // Every-browser fallback: with no Web Crypto the control hides
+  // itself entirely rather than generating a weak password; typing
+  // one's own password works exactly as before either way.
+  if (!obCryptoAvailable()) return field;
+  const shown = el("p", "helper-text ob-suggested-password");
+  shown.setAttribute("aria-live", "polite");
+  shown.hidden = true;
+  const suggest = btn("btn btn-quiet btn-sm", "Suggest a strong password", () => {
+    if (!obCryptoAvailable()) { suggest.hidden = true; shown.hidden = true; return; }
+    const pw = obGenerateStrongPassword();
+    input.value = pw;
+    // Fill the confirm-password field too when the form carries one
+    // (the current sign-up forms have a single password field; this
+    // keeps the control correct if a confirm field is added).
+    const form = input.form;
+    if (form) {
+      const confirm = form.querySelector("input[name='password_confirm'], input[name='confirm_password'], input[name='password_confirmation']");
+      if (confirm) confirm.value = pw;
+    }
+    // Plain-text display, replacing any previous suggestion — no
+    // list, no history is kept.
+    shown.textContent = "Suggested password: " + pw;
+    shown.hidden = false;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  suggest.setAttribute("aria-label", "Suggest a strong password");
+  field.append(suggest, shown);
+  return field;
+}
 function obPersonalFields({ emailLabel, passwordLabel, autocomplete }) {
   const ac = autocomplete ? { autocomplete: "name" } : {};
   const acE = autocomplete ? { autocomplete: "email" } : {};
-  const acP = autocomplete ? { autocomplete: "new-password" } : {};
   return [
     obField("Your name", "ob-name", obInput("ob-name", "display_name", { required: true, placeholder: "Your full name", ...ac })),
     obField(emailLabel, "ob-email", obInput("ob-email", "email", { type: "email", required: true, placeholder: autocomplete && emailLabel === "Email address" ? "you@business.com" : "you@example.com", ...acE })),
-    obField(passwordLabel, "ob-password", obInput("ob-password", "password", { type: "password", required: true, minlength: "12", placeholder: "At least 12 characters", ...acP })),
+    obPasswordField(passwordLabel, autocomplete),
     obField("Your time zone", "ob-user-timezone", obSelect("ob-user-timezone", "preferred_timezone", obTimezonePairs(obBrowserZone()), obBrowserZone())),
     obField("Your preferred language", "ob-user-language", obSelect("ob-user-language", "preferred_language", obLanguagePairs(), obBrowserLang())),
   ];
 }
-function obCurrencyField(labelText, codes) {
-  const input = obInput("ob-currency", "currency", { value: "GBP", required: true, minlength: "3", maxlength: "3", list: "ob-currency-codes" });
-  const f = obField(labelText, "ob-currency", input);
-  const dl = document.createElement("datalist");
-  dl.id = "ob-currency-codes";
-  for (const c of codes) { const o = el("option"); o.value = c; dl.appendChild(o); }
-  f.appendChild(dl);
-  return { field: f, input };
-}
-function obSelectedPlan() {
-  try {
-    const stored = JSON.parse(sessionStorage.getItem("zintria_pr1_plan") || "null");
-    const plan = stored && stored.plan === "per_seat" ? "solo" : stored && stored.plan;
-    return Object.prototype.hasOwnProperty.call(OB_PLANS, plan) ? plan : "solo";
-  } catch { return "solo"; }
-}
-
-function openBusinessForm(ctx) {
-  obFormScreen(ctx, "Set up your business", "Your business gets its own workspace, settings, trade pack and subscription. Your login remains your personal identity.");
-  // F6: theirs' business sub renders on ONE line (their heading is
-  // 85.8px tall; the other three routes' subs wrap to two lines on
-  // both builds). Ours' self-hosted DM Sans is wider than the
-  // reference's sandbox fallback font, so the same text wraps to two
-  // lines and pushes the card +21.8px. Business-only wider measure
-  // for the sub restores theirs' one-line heading geometry; the
-  // other routes keep the shared 630px measure and do not move.
-  ctx.root.querySelector(".w6-sub").classList.add("ob-sub-business");
-  const { card, body } = obCard("Your personal login", "This identity belongs to you, not to the business.");
-  const form = el("form", "form-grid");
-  form.id = "onboarding-business-form";
-  form.append(...obPersonalFields({ emailLabel: "Email address", passwordLabel: "Password", autocomplete: true }));
-  form.appendChild(obSection("Business details"));
-  const countrySel = obSelect("ob-country", "country_code", obCountryPairs(), "GB");
-  const currency = obCurrencyField("Business currency (ISO code)", OB_CCY_BUSINESS);
-  const planSel = obSelect("ob-plan", "plan_code",
-    Object.entries(OB_PLANS).map(([code, pl]) => [code, pl.name + " · " + obMoney(pl.monthly) + "/month · " + pl.seats + " included users"]),
-    obSelectedPlan());
-  const billingSel = obSelect("ob-billing", "billing_interval", [["monthly", "Monthly"], ["yearly", "Yearly · ten monthly payments"]], "monthly");
-  const seatsIn = obInput("ob-extra-seats", "additional_seats", { type: "number", min: "0", max: "500", value: "0" });
-  const seatsField = obField("Additional seats", "ob-extra-seats", seatsIn);
-  seatsField.appendChild(el("small", "helper-text", "£75 per additional person per month. During onboarding this is a quote only; no payment is taken."));
-  const trialField = el("div", "field");
-  trialField.append(el("label", null, "Trial"), el("div", "notice", "Every plan starts with a 7-day free trial. No payment is taken by this onboarding preview."));
-  const quote = el("div", "field full");
-  quote.id = "ob-quote";
-  quote.setAttribute("aria-live", "polite");
-  form.append(
-    obField("Business or trading name", "ob-business", obInput("ob-business", "business_name", { required: true, placeholder: "Business name" })),
-    obField("Legal business name (optional)", "ob-legal", obInput("ob-legal", "legal_name", { placeholder: "Registered company name" })),
-    obField("Industry / activity", "ob-industry", obInput("ob-industry", "industry", { required: true, placeholder: "What does the business do?" })),
-    obField("Trade pack", "ob-trade", obSelect("ob-trade", "trade_pack", OB_TRADE_PACKS.map((t) => [t, t]), "General")),
-    obField("Business country", "ob-country", countrySel),
-    currency.field,
-    obField("Business time zone", "ob-biz-timezone", obSelect("ob-biz-timezone", "timezone", obTimezonePairs("Europe/London"), "Europe/London")),
-    obField("Business language", "ob-biz-language", obSelect("ob-biz-language", "language", obLanguagePairs(), "en-GB")),
-    obField("Date and number locale", "ob-locale", obSelect("ob-locale", "locale", obLanguagePairs(), "en-GB")),
-    obSection("Choose your subscription"),
-    obField("Subscription plan", "ob-plan", planSel),
-    obField("Billing frequency", "ob-billing", billingSel),
-    seatsField,
-    trialField,
-    quote,
-  );
-  const paintQuote = () => {
-    const plan = OB_PLANS[planSel.value] || OB_PLANS.team;
-    const interval = billingSel.value || "monthly";
-    const extras = Math.max(0, Math.min(500, Number(seatsIn.value || 0)));
-    const multiplier = interval === "yearly" ? 10 : 1;
-    const base = plan.monthly * multiplier;
-    const seatsCost = 7500 * multiplier * extras;
-    const setup = plan.setup || 0;
-    const total = base + seatsCost + setup;
-    const notice = el("div", "notice");
-    const b = el("b", null, "Estimated subscription after trial: " + obMoney(total) + " " + (interval === "yearly" ? "per year" : "per month") + ".");
-    notice.append(
-      b, document.createElement("br"),
-      document.createTextNode(plan.name + ": " + obMoney(base) + " base + " + obMoney(seatsCost) + " additional seats" + (setup ? " + " + obMoney(setup) + " setup" : "") + ". " + plan.seats + " included users + " + extras + " additional seats. No payment will be taken here."),
-    );
-    quote.textContent = "";
-    quote.appendChild(notice);
-  };
-  for (const c of [planSel, billingSel, seatsIn]) {
-    c.addEventListener("input", paintQuote);
-    c.addEventListener("change", paintQuote);
-  }
-  countrySel.addEventListener("change", () => {
-    const ccy = OB_COUNTRY_CCY[countrySel.value];
-    if (ccy) currency.input.value = ccy;
-  });
-  paintQuote();
-  body.appendChild(form);
-  obFinishForm(body, form, "Review business setup", "business");
-  ctx.root.appendChild(card);
-}
-
-function openIndependentForm(ctx) {
-  obFormScreen(ctx, "Set up your independent practice", "A private Zintria workspace for your own EA, virtual assistant or secretarial business. No client needs to subscribe or invite you.");
-  const { card, body } = obCard("Your personal Zintria account", "You own this account and control your private practice workspace.");
-  const form = el("form", "form-grid");
-  form.id = "onboarding-independent-form";
-  form.append(...obPersonalFields({ emailLabel: "Your email address", passwordLabel: "Create a password", autocomplete: true }));
-  form.appendChild(obSection("Your professional practice"));
-  const currency = obCurrencyField("Your practice currency", OB_CCY_INDEPENDENT);
-  // F2: theirs uses ONE document-level change listener keyed on
-  // #ob-country covering both forms; ours' independent form had no
-  // country listener at all. Same 19-entry map as business.
-  const indCountrySel = obSelect("ob-country", "country_code", obCountryPairs(), "GB");
-  indCountrySel.addEventListener("change", () => {
-    const ccy = OB_COUNTRY_CCY[indCountrySel.value];
-    if (ccy) currency.input.value = ccy;
-  });
-  const soloSection = obSection("Solo subscription");
-  const soloNotice = el("div", "notice");
-  soloNotice.append(
-    el("b", null, "Solo · £39 per month"),
-    document.createTextNode(" or £390 per year. One user, with a seven-day free trial. Your subscription covers your private practice workspace; when a client invites you into their Zintria business, that business provides your seat there. No payment is taken during this setup preview."),
-  );
-  soloSection.appendChild(soloNotice);
-  form.append(
-    obField("Practice or trading name", "ob-practice", obInput("ob-practice", "practice_name", { required: true, placeholder: "e.g. Alex Executive Support" })),
-    obField("Country where your practice operates", "ob-country", indCountrySel),
-    currency.field,
-    obField("Practice time zone", "ob-biz-timezone", obSelect("ob-biz-timezone", "timezone", obTimezonePairs("Europe/London"), "Europe/London")),
-    obField("Practice language", "ob-biz-language", obSelect("ob-biz-language", "language", obLanguagePairs(), "en-GB")),
-    obField("Date and number format", "ob-locale", obSelect("ob-locale", "locale", obLanguagePairs(), "en-GB")),
-    soloSection,
-    obField("Billing frequency", "ob-billing", obSelect("ob-billing", "billing_interval", [["monthly", "Monthly · £39"], ["yearly", "Yearly · £390 (10 monthly payments)"]], "monthly")),
-  );
-  body.appendChild(form);
-  const priv = el("div", "notice section-spacer");
-  priv.append(
-    el("b", null, "Private use:"),
-    document.createTextNode(" Zintria does not notify your clients or employers just because you create an account or use your own workspace. Only add or connect work information you are authorised to process. Connecting a company email or calendar may be visible to that company’s IT administrator, and Zintria will never hide or bypass those controls."),
-  );
-  body.appendChild(priv);
-  obFinishForm(body, form, "Create my private practice", "independent");
-  ctx.root.appendChild(card);
-  const second = obCard("One assistant login, two ways to work", "Your private practice and each invited client business remain separate.", "section-spacer");
-  second.body.append(
-    obSettingsRow("My independent practice", "Your private workspace, client list, tasks, documents and subscription.", "Yours", "connected"),
-    obSettingsRow("Client businesses", "Separate access only after the client owner invites you or grants authorised account access.", "Separate", "draft"),
-  );
-  ctx.root.appendChild(second.card);
-}
-
 function openAssistantForm(ctx) {
   obFormScreen(ctx, "Set up your assistant account", "You are the account holder. You do not need to create a pretend business or buy a separate subscription before your boss invites you.");
   const { card, body } = obCard("Your personal details", "Your language and time zone follow you between every boss’s workspace.");
@@ -1108,8 +1298,13 @@ function openStaffForm(ctx) {
 }
 
 function openRouteForm(ctx, route) {
-  if (route.key === "business") return openBusinessForm(ctx);
-  if (route.key === "independent") return openIndependentForm(ctx);
+  // Business + independent routes run the 10-step one-question journey
+  // (onboarding.js, Onboarding Expansion SPEC §3.1). Assistant + staff
+  // join a workspace whose owner runs that journey; their forms are
+  // unchanged.
+  if (route.key === "business" || route.key === "independent") {
+    return startJourney(ctx.root, route.key, { onRoutes: () => mountSetup(ctx.root) });
+  }
   if (route.key === "assistant") return openAssistantForm(ctx);
   return openStaffForm(ctx);
 }
